@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "react-frontend-template",
+  "name": "React Frontend Template",
+  "version": "0.1.0",
+  "description": "React Frontend Template application.",
+  "icon": "/favicon.svg",
+  "entry": {
+    "standaloneUrl": "/app",
+    "embedUrl": "/embed",
+    "manifestUrl": "/integration/manifest.json"
+  },
+  "integrationMode": [
+    "url",
+    "iframe"
+  ],
+  "authMode": "bearer-postmessage",
+  "capabilities": {
+    "supportsPostMessage": true,
+    "supportsThemeSync": true,
+    "supportsAutoResize": true
+  },
+  "preferredSize": {
+    "minWidth": 960,
+    "minHeight": 640
+  }
+}

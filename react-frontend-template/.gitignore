@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env.*.local
+.env.private
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.vite/
+.runtime/

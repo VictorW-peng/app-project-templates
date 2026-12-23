@@ -1,0 +1,162 @@
+.reference-examples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+}
+
+.reference-examples h2,
+.reference-examples p {
+  margin-block-start: 0;
+}
+
+.reference-examples__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+}
+
+.reference-examples__toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 160px auto;
+  gap: var(--app-space-3);
+  align-items: center;
+}
+
+.reference-examples__permission-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--app-space-3);
+}
+
+.reference-examples__metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  gap: var(--app-space-3);
+}
+
+.reference-examples__metric-grid .ant-statistic {
+  min-width: 0;
+  padding: var(--app-space-4);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-bg-container);
+}
+
+.reference-examples__workflow-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+}
+
+.reference-examples__form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+
+.reference-examples__line-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-3);
+}
+
+.reference-examples__line-list-header,
+.reference-examples__form-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+}
+
+.reference-examples__line-item {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(96px, 120px) minmax(120px, 140px) minmax(180px, 1fr) 40px;
+  gap: var(--app-space-3);
+  align-items: end;
+  padding: var(--app-space-4);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-bg-container);
+}
+
+.reference-examples__line-item .ant-form-item {
+  margin-bottom: 0;
+}
+
+.reference-examples__link-button {
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--app-color-link-text);
+}
+
+.reference-examples .ant-tag-success {
+  color: var(--app-color-success-text);
+}
+
+.reference-examples .ant-btn-dangerous {
+  color: var(--app-color-danger-text);
+}
+
+.reference-examples__drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.reference-examples__form-error {
+  margin-bottom: 20px;
+}
+
+.reference-examples__full-width {
+  width: 100%;
+}
+
+.reference-examples .reference-examples__footer-note {
+  margin-block-end: 0;
+}
+
+.reference-examples__upload-tools {
+  margin-top: var(--app-space-3);
+}
+
+.reference-examples__filter-input {
+  width: 240px;
+}
+
+.reference-examples__filter-select {
+  width: 120px;
+}
+
+@media (width <= 959px) {
+  .reference-examples__toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-examples__metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-examples__permission-row {
+    justify-content: flex-start;
+  }
+
+  .reference-examples__workflow-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reference-examples__form-grid,
+  .reference-examples__line-item {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-examples__line-list-header,
+  .reference-examples__form-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

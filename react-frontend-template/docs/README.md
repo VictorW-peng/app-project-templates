@@ -1,0 +1,10 @@
+# 前端基座文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [guide.md](guide.md) | 安装、启动、路由、模块化开发、嵌入与验证 |
+| [module-contract.md](module-contract.md) | 可插拔模块契约：manifest、注册表、守卫与身份事件 |
+| [host-contract.md](host-contract.md) | 外部模块（agent 等）依赖的宿主稳定接口 |
+| [standards/](standards/) | 前端与 UI 规范（随基座分发） |
+
+AGENTS.md 定义修改规则；代码与测试决定当前行为。

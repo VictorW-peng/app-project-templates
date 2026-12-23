@@ -1,0 +1,59 @@
+# AGENTS.md
+
+Windows 原生操作按 [Windows 入口](windows/README.md) 使用本目录 `windows/*.ps1`；Linux 沿用 `.sh`。依赖按本机重新安装；`start/restart/stop.ps1` 管理 `.runtime/windows/` 的专属进程记录。继承仓库根 [`AGENTS.md`](../AGENTS.md)。
+
+本目录是**可插拔前端工程基座**：平台层（认证、权限、配置、HTTP、错误、可观测、嵌入、极简壳）沉淀在
+`src/platform`、`src/shared`、`src/app`；业务能力一律以模块接入 `src/modules/<id>/`。
+模块接入规则见 [模块契约](docs/module-contract.md)；挂载外部模块（如 agent 对话）见 [宿主契约](docs/host-contract.md)。
+
+## 修改页面与模块前必读
+
+- 页面与交互遵循 [`AI UI 设计与样式工程标准`](docs/standards/frontend/ai-ui-design-engineering-standard.md)；
+- 芯境 UI 规范 V3.2（HTML 参考）是默认视觉档，业务样式只用映射后的 `--app-*` Token；
+- 新增业务功能遵循 [`AI 业务功能开发标准`](docs/standards/frontend/ai-feature-development-standard.md)；
+- 设计简报模板：[`ai-ui-design-brief.md`](docs/standards/templates/frontend/ai-ui-design-brief.md)。
+
+## 边界规则
+
+- 页面与能力放 `src/modules/<feature>/`，先建 `manifest.ts` 再在 `src/app/modules/registry.ts` 登记；
+- 两个以上真实复用点才下沉 `src/shared/`；平台层（`src/platform`、`src/shared`、`src/app`）**永不 import 模块**；
+- 平台通过 `runtime.auth.subscribe` 发布身份事件，模块挂载时订阅；平台不感知具体模块；
+- 不引入第二套路由、全局状态库、UI 系统或 runtime 配置源。
+
+## 配置与安全
+
+- 配置源 `runtime-config/runtime-config.<env>.json`（local/test/production）+ `public/runtime-config.json`，schema 同步修改；
+- 业务请求必须走 runtime `apiClient`；接口类型以 `src/generated/api/` 为准，不手工修改；
+- token 默认仅内存（`auth.tokenStorage`），`session-storage` 需在配置中显式选择；不得进入 URL、日志、cookie 或 localStorage；
+- iframe 消息同时校验精确 origin allowlist 与 Zod schema；
+- `.env*` 按主题中文分段，逐项注释；`build.env` 只保存非敏感构建默认值。
+
+## 认证契约
+
+登录、登出、当前用户、改密统一走 `standards/auth-contract.md` 的 `/api/auth/*`；
+错误响应为 `{"error":{code,message,details}}`，错误码词表见 `src/shared/api/api-error.ts`。
+生产 `permissions.localDefaults` 必须为空。
+
+## 脚本契约
+
+- `install.sh` 依据 `package-lock.json` 重建依赖；`start.sh` 仅 local/test，PID 与日志在 `.runtime/`；
+- `build.sh` 读取 `build.env` 生成带 SHA256 清单的 `dist/`；`publish.sh` 只发布到显式绝对 `DEPLOY_ROOT/frontend`；
+- 本地启停只能 `bash ./start.sh local|test` / `bash ./stop.sh`；禁止直接 `npm run dev`、`kill`、`pkill`。
+
+## OpenAPI
+
+`openapi/openapi.json` 是提交的契约快照；`npm run api:sync` 优先用 `OPENAPI_SOURCE`（Java Springdoc）
+或相邻 `backend/` 的 uv 导出，否则从快照生成 `src/generated/api/`。契约变化必须重新同步并提交。
+
+## 完成前验证
+
+```bash
+npm run api:check
+npm run lint
+npm run lint:styles
+npm test
+npm run build
+```
+
+入口、路由、runtime、嵌入或代理变化时追加 `npm run test:e2e`。构建预算（`build:budget`）
+失败说明生产包混入了 devOnly 模块或超限，必须修根因，不得调预算放过。
