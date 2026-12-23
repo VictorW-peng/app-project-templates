@@ -6,7 +6,7 @@ Linux 统一使用 `bash service.sh`，Windows 使用 `./service.ps1`，先读 [
 
 - 初始化项目先读 [初始化指南](docs/initialization.md)，确认服务用途、认证归属、API 路径和外部依赖；只询问未决项，记录到 [能力选择](docs/feature-selection.md)。
 - 开发功能先读 [开发指南](docs/development.md)，正式业务先填写 [功能设计模板](../standards/templates/service-feature-design.md)。修改前检查 git status、已有接口和测试。
-- JDK 17.0.20、Maven 3.9.16；Spring Boot 基线见 pom.xml，版本调整须单独验证。本工程是单模块，按真实领域组织包，不复制若依组织、菜单、用户库或多模块依赖。
+- JDK 17、Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16）；Spring Boot 基线见 pom.xml，版本调整须单独验证。本工程是单模块，按真实领域组织包，不复制若依组织、菜单、用户库或多模块依赖。
 - API 适配只负责协议、参数和响应；业务逻辑进入实际领域 Service，需要数据库时使用独立 Mapper/XML。保持 Controller → Service → Mapper，业务对象不直接充当输入输出模型；不引入 MyBatis-Plus 或通用 BaseCRUD。
 - 只允许 local、test、production。业务 API 使用 `/api`，健康 `/health`。本地示例仅 local 注册；生产新增接口须先落实认证与权限设计。
 - 数据库、Redis、调度和认证尚未接入，增加前确认能力选择。数据库结构与种子交 DBA；应用、构建、启停和默认测试不得执行 DDL、迁移、种子或自动修复。

@@ -2,7 +2,7 @@
 
 ## 从源码开发
 
-使用 JDK 17.0.20 和 Maven 3.9.16，默认读取 `.mvn/maven-settings.xml`，依赖缓存放在当前用户目录。Linux 需要 Bash、flock、setsid、curl、ps 和 /proc。Windows 使用同名动作，把 `bash service.sh` 换成 `./service.ps1`，只在 local、test 启动开发实例。
+使用 JDK 17 和 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），默认读取 `.mvn/maven-settings.xml`，依赖缓存放在当前用户目录。Linux 需要 Bash、flock、setsid、curl、ps 和 /proc。Windows 使用同名动作，把 `bash service.sh` 换成 `./service.ps1`，只在 local、test 启动开发实例。
 
 ```bash
 bash service.sh install

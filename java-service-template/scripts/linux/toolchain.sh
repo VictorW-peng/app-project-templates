@@ -7,11 +7,11 @@ check_java() {
 }
 
 check_toolchain() {
-  command -v javac >/dev/null || fail "JDK 17.0.20 is required."
+  command -v javac >/dev/null || fail "JDK 17 is required."
   local details
-  details="$(mvn --version)" || fail "Maven 3.9.16 is required."
-  [[ "$details" == *'Apache Maven 3.9.16 '* && "$details" == *'Java version: 17.0.20,'* ]] \
-    || fail "Use JDK 17.0.20 and Maven 3.9.16."
+  details="$(mvn --version)" || fail "Maven 3.9.x is required."
+  [[ "$details" == *'Apache Maven 3.9.'* && "$details" == *'Java version: 17.'* ]] \
+    || fail "Use JDK 17 and Maven 3.9.x."
   MAVEN=(mvn --batch-mode --no-transfer-progress)
   # Maven 3.9 processes MAVEN_ARGS itself.
   if [[ -z ${MAVEN_ARGS:-} ]]; then

@@ -20,7 +20,7 @@
 
 业务遵循 Controller → Service → Mapper，统一进入 platform-business；权限码与权限种子一致，Springdoc 是 API 事实源。正式业务先按[开发指南](development.md)完成设计，再实现与测试。
 
-环境包括 local、test、production；基线 JDK 17.0.20/Maven 3.9.16。升级需明确维护任务和对应验证，不因文档整理升级依赖。
+环境包括 local、test、production；工具链 JDK 17/Maven 3.9.x。升级需明确维护任务和对应验证，不因文档整理升级依赖。
 
 在独立验证副本执行[开发命令](README.md)，Windows 先读 [PowerShell 入口](../scripts/windows/README.md)。初始化时只检查文件、路径、权限、文档链接与忽略规则。
 

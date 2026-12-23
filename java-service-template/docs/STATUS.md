@@ -10,6 +10,7 @@
 
 ## 最近验证
 
+- Windows 11，PowerShell 7，使用本机 JDK 17.0.12 与 Maven 3.9.9 复验。工具链门禁已放宽为 JDK 17 与 Maven 3.9.x，构建镜像仍钉 17.0.20 / 3.9.16。`install`、`verify`（控制脚本 21 项、Java 6 项）与 `build production` 通过；`start local` 就绪 15013，`/health` UP、示例接口缺参 422、带参 200、404 `errorCode`、`/v3/api-docs` 两路径，`stop` 正常。
 - Windows 11，PowerShell 5.1，独立副本临时使用 Microsoft JDK 17.0.20、Maven 3.9.16 和本机离线依赖。通过 `./service.ps1 install`、`verify`、`build production`，控制脚本 21 项和 Java 6 项通过，含 EnvironmentGuardTest、LocalApiTest 与 ProductionApiTest。PowerShell 7 复验 `verify` 也通过。未修改系统默认工具链。
 - Windows 使用测试端口 25713 验证 `start test`、`status`、`restart test`、`/health`、`stop`。运行时拒绝 `restart production`，原实例仍健康。
 - WSL CentOS 10 通过 Bash 语法、Linux 控制契约、生产配置契约、清理契约和 Compose 配置解析。

@@ -19,7 +19,7 @@ Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承�
 
 ## 配置与运行前提
 
-工具链为 JDK 17.0.20、Maven 3.9.16，通过 JAVA_HOME 和 PATH 定位。先准备 PostgreSQL 与选定的缓存后端；Oracle 默认关闭。应用和工程脚本不创建数据库、表、迁移或种子。
+工具链要求 JDK 17 与 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），通过 JAVA_HOME 和 PATH 定位。先准备 PostgreSQL 与选定的缓存后端；Oracle 默认关闭。应用和工程脚本不创建数据库、表、迁移或种子。
 
 | 文件 | 用途 |
 | --- | --- |

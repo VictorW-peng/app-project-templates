@@ -14,7 +14,7 @@ docker compose down
 
 上面前两行是两种选择。第一行用当前目录生成镜像，第二行按本地 compose.yaml 构建并启动。无需 .git、业务清单、已有 dist 或宿主编译环境。修改了应用源码但未提交时，本地镜像仍包含这些改动。`example:local` 是镜像标签。只在本项目的独立 Compose 实例执行 down。
 
-应用端口 15011，探针 /api/actuator/health/readiness。源码及打包使用 JDK 17.0.20 与 Maven 3.9.16，运行 JAR 使用 Java 17。注入生产数据库、令牌密钥和选定的缓存配置。镜像通过 /app/data 持久化上传文件，运行用户 10001 必须可写。
+应用端口 15011，探针 /api/actuator/health/readiness。源码及打包要求 JDK 17 与 Maven 3.9.x（构建镜像钉 17.0.20 与 3.9.16），运行 JAR 使用 Java 17。注入生产数据库、令牌密钥和选定的缓存配置。镜像通过 /app/data 持久化上传文件，运行用户 10001 必须可写。
 
 ## Linux 运行
 

@@ -20,7 +20,7 @@
 .\service.ps1 clean
 ```
 
-只允许 local 和 test 原生启停，production 仅可作本机构建参数。环境变量优先于本机覆盖和标准配置。请勿把凭据写进工程。需要 JDK 17.0.20 和 Maven 3.9.16，保持项目 .mvn/maven-settings.xml 及现有工具链校验。build 跳过测试，须单独 verify。
+只允许 local 和 test 原生启停，production 仅可作本机构建参数。环境变量优先于本机覆盖和标准配置。请勿把凭据写进工程。需要 JDK 17 和 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），保持项目 .mvn/maven-settings.xml 及现有工具链校验。build 跳过测试，须单独 verify。
 
 进程记录、锁和后台日志位于 `.runtime/windows/`。工作进程用专属 Job Object 管理子进程树，停止前验证工作目录、创建时间、可执行路径和随机标记。归属异常则保留状态供排查，禁止按端口或进程名结束服务。
 

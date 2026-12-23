@@ -2,7 +2,7 @@
 
 Linux 入口为 `bash service.sh`，Windows 入口为 `./service.ps1`，详见 [Windows 说明](scripts/windows/README.md)。
 
-独立 Spring Boot HTTP 服务模板，单 Maven 模块，无 React、若依管理体系、数据库或 Redis 依赖。工具链沿用仓库 JDK 17.0.20 / Maven 3.9.16，Spring Boot 4.0.3。
+独立 Spring Boot HTTP 服务模板，单 Maven 模块，无 React、若依管理体系、数据库或 Redis 依赖。工具链沿用仓库 JDK 17 / Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），Spring Boot 4.0.3。
 
 - [文档入口](docs/README.md)
 - [初始化新项目](docs/initialization.md)

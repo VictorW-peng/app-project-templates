@@ -2,7 +2,7 @@
 
 ## 运行前提
 
-- 使用 Java 17。Linux 原生脚本依赖 Bash、flock、setsid、ps、curl 和 /proc。源码构建还需 JDK 17.0.20、Maven 3.9.16 和可用的 Maven Central 或本地缓存。
+- 使用 Java 17。Linux 原生脚本依赖 Bash、flock、setsid、ps、curl 和 /proc。源码构建还需 JDK 17、Maven 3.9.x 和可用的 Maven Central 或本地缓存。
 - 配置依次采用进程变量、同环境本机覆盖、`.env.private` 和 `.env.<环境>`。按数据读取配置。正式包只带生产默认值，真实配置由进程环境或只读挂载提供。不得把密码写入 JDBC 地址或命令参数。
 - `APP_ENV=production`。原生默认监听 127.0.0.1:15011，可通过 `SERVER_ADDRESS`、`SERVER_PORT` 指定生产对外监听 0.0.0.0 和端口。避免额外激活 Spring profile。context-path 固定为 `/api`。
 - 注入 `DATABASE_URL`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 和 `TOKEN_SECRET`。默认 `CACHE_TYPE=redis`，准备 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。选用 `database` 时须由 DBA 预建缓存表。Oracle 默认关闭，启用时配置 ORACLE_DATABASE_URL、ORACLE_DATABASE_USERNAME 和 ORACLE_DATABASE_PASSWORD。三套标准配置保留兼容外部 worker 的开关，未使用时显式设 `PYTHON_SERVICE_ENABLED=false`，启用时提供实际地址和共享令牌。

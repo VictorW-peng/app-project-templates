@@ -5,7 +5,7 @@ function Get-MavenTools {
     else { $java = Require-Tool 'java.exe' }
     if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $java) 'javac.exe'))) { throw 'A complete JDK is required, including javac.exe.' }
     $boot = @(Get-ChildItem -LiteralPath (Join-Path $mavenHome 'boot') -Filter 'plexus-classworlds-*.jar')
-    if ($boot.Count -ne 1) { throw 'Expected a complete Maven 3.9.16 installation.' }
+    if ($boot.Count -ne 1) { throw 'Expected a complete Maven 3.9.x installation.' }
     $script:Java = $java
     # Launch Maven's Java entry directly, so paths and arguments never pass through cmd.exe.
     $script:MavenPrefix = @()
@@ -13,7 +13,7 @@ function Get-MavenTools {
     $script:MavenPrefix += @('-classpath', $boot[0].FullName, "-Dclassworlds.conf=$mavenHome/bin/m2.conf", "-Dmaven.home=$mavenHome",
         "-Dmaven.multiModuleProjectDirectory=$script:Root", 'org.codehaus.plexus.classworlds.launcher.Launcher')
     $version = Invoke-Tool $java ($script:MavenPrefix + @('--version')) -Capture
-    if ($version -notmatch 'Apache Maven 3\.9\.16(?:\s|$)' -or $version -notmatch 'Java version: 17\.0\.20(?:,|\s|$)') { throw 'Use JDK 17.0.20 and Maven 3.9.16, matching the existing Linux baseline.' }
+    if ($version -notmatch 'Apache Maven 3\.9\.\d+(?:\s|$)' -or $version -notmatch 'Java version: 17\.') { throw 'Use JDK 17 and Maven 3.9.x; the build image pins 17.0.20 and 3.9.16.' }
     $script:MavenArgs = @('--batch-mode', '--no-transfer-progress')
     if ($env:MAVEN_ARGS) { $script:MavenArgs += @($env:MAVEN_ARGS -split '\s+' | Where-Object { $_ }) }
     else { $script:MavenArgs += @('--settings', (Join-Path $script:Root '.mvn/maven-settings.xml')) }

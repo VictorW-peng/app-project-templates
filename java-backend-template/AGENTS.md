@@ -6,7 +6,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 
 ## 技术事实
 
-本项目是 Spring Boot 4 应用后端模板：RuoYi 3.9.2 分层裁剪为认证基座，加上 `platform-business` 业务承载模块。技术基线为 JDK 17.0.20、Maven 3.9.16、PostgreSQL、原生 MyBatis XML + PageHelper；缓存可选 Redis 或 PostgreSQL 数据库缓存，Oracle 为可选扩展数据源。认证接口实现[认证契约](../standards/auth-contract.md)的 `/api/auth/*` 五端点，认证错误统一为 `{ "error": { "code", "message", "details" } }`；不提供注册、刷新令牌和管理后台界面。不要恢复管理 Controller、代码生成器、Quartz、Excel 导入导出、设备识别等管理面能力，也不要改回 MySQL 或 MyBatis-Plus。
+本项目是 Spring Boot 4 应用后端模板：RuoYi 3.9.2 分层裁剪为认证基座，加上 `platform-business` 业务承载模块。技术基线为 JDK 17、Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16）、PostgreSQL、原生 MyBatis XML + PageHelper；缓存可选 Redis 或 PostgreSQL 数据库缓存，Oracle 为可选扩展数据源。认证接口实现[认证契约](../standards/auth-contract.md)的 `/api/auth/*` 五端点，认证错误统一为 `{ "error": { "code", "message", "details" } }`；不提供注册、刷新令牌和管理后台界面。不要恢复管理 Controller、代码生成器、Quartz、Excel 导入导出、设备识别等管理面能力，也不要改回 MySQL 或 MyBatis-Plus。
 
 ## 开始前
 
@@ -18,7 +18,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 ## 源码边界
 
 - 本工程根是 Maven 多模块源码：`platform-common`（公共无业务语义类型）、`platform-core`（安全、验证码、缓存、数据源等基础设施）、`platform-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`platform-server`（启动聚合与认证 Controller）、`platform-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
-- 后端工具链基线为 JDK 17.0.20 与 Maven 3.9.16；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
+- 后端工具链要求 JDK 17 与 Maven 3.9.x，构建镜像钉 JDK 17.0.20 与 Maven 3.9.16 以保证可复现；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
 - 数据库结构和种子仅位于 [docs/database/](docs/database/README.md)，由 DBA 执行；应用和工程脚本不得建库、建表、迁移、写种子或修复数据。
 - 本工程维护 Dockerfile、部署模板与交付脚本。外部部署、代理和服务器运行目录仍需单独授权。
 
