@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$(dirname "$0")/scripts/common.sh"
 source "${ROOT}/scripts/toolchain.sh"
-DEFAULT_PORT=18084
+DEFAULT_PORT=15013
 lock_runtime
 load_local "$@"
 check_toolchain

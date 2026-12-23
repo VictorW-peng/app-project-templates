@@ -2,7 +2,7 @@
 
 ## 环境
 
-SERVICE_ENV 仅 local、test、production，默认 local；SERVICE_HOST 默认 127.0.0.1，SERVICE_PORT 默认 18084，SERVICE_LOG_LEVEL 默认 info。生产必须显式注入 SERVICE_ENV=production；也可通过 Spring 的标准配置机制指定单一 production profile。敏感配置由运行环境注入。
+SERVICE_ENV 仅 local、test、production，默认 local；SERVICE_HOST 默认 127.0.0.1，SERVICE_PORT 默认 15013，SERVICE_LOG_LEVEL 默认 info。生产必须显式注入 SERVICE_ENV=production；也可通过 Spring 的标准配置机制指定单一 production profile。敏感配置由运行环境注入。
 
 本地 start/restart 接受 local、test，固定回环监听；读取 `.env.local` 支持的非敏感键，进程环境优先。JAR 本身不读取 dotenv。非法或混合 Spring profile 在应用装配时拒绝。
 

@@ -21,7 +21,7 @@ bash ./stop.sh
 bash ./build.sh production
 ```
 
-默认端口 18083。`/health` 返回存活状态；local 提供 `/api/example/greeting?name=Ada`、`/docs` 和 `/openapi.json`，test/production 不注册示例及文档路由。
+默认端口 15014。`/health` 返回存活状态；local 提供 `/api/example/greeting?name=Ada`、`/docs` 和 `/openapi.json`，test/production 不注册示例及文档路由。
 
 CLI 模式执行 `bash ./install.sh cli`，不安装 FastAPI/Uvicorn；通过 `PYTHONPATH=src .venv/bin/python -m service_app check-config` 验证配置，不启动 HTTP。CLI 业务在该入口增加子命令；HTTP 生命周期脚本只接受 http 安装模式。verify 在 cli 模式跳过 HTTP 测试，其余检查仍执行。
 

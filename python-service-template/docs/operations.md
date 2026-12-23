@@ -2,7 +2,7 @@
 
 ## 环境
 
-SERVICE_ENV 仅 local、test、production，默认 local；SERVICE_HOST 默认 127.0.0.1，SERVICE_PORT 默认 18083，SERVICE_LOG_LEVEL 默认 info。生产必须显式注入 SERVICE_ENV=production。敏感配置未来按模块加入，由环境注入。
+SERVICE_ENV 仅 local、test、production，默认 local；SERVICE_HOST 默认 127.0.0.1，SERVICE_PORT 默认 15014，SERVICE_LOG_LEVEL 默认 info。生产必须显式注入 SERVICE_ENV=production。敏感配置未来按模块加入，由环境注入。
 
 本地 start/restart 接受 local、test，固定回环监听；读取 `.env.local` 支持的非敏感键，进程环境优先。直接运行 Python 不会读取 dotenv，由调用者注入环境。
 

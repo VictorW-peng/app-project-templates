@@ -35,7 +35,7 @@ class LocalApiTest {
     void rejectsInvalidInput() throws Exception {
         for (String suffix : new String[] {"", "?name=", "?name=" + "x".repeat(81)}) {
             var response = get("/api/example/greeting" + suffix);
-            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(response.statusCode()).isEqualTo(422);
             assertThat(response.body()).isEqualTo("{\"errorCode\":\"INVALID_REQUEST\"}");
         }
     }

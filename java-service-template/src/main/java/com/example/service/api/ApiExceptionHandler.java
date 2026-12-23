@@ -20,7 +20,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler({MissingServletRequestParameterException.class,
             HandlerMethodValidationException.class, ConstraintViolationException.class})
     public ResponseEntity<ErrorResponse> invalidRequest(Exception exception) {
-        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_REQUEST"));
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(new ErrorResponse("INVALID_REQUEST"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

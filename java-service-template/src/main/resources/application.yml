@@ -5,7 +5,7 @@ spring:
     active: ${SERVICE_ENV:local}
 server:
   address: ${SERVICE_HOST:127.0.0.1}
-  port: ${SERVICE_PORT:18084}
+  port: ${SERVICE_PORT:15013}
   shutdown: graceful
   error:
     include-message: never

@@ -21,7 +21,7 @@ bash ./stop.sh
 bash ./build.sh production
 ```
 
-默认端口 18084。`/health` 返回存活状态；local 提供 `/api/example/greeting?name=Ada` 和 `/v3/api-docs`，test/production 不注册示例和 OpenAPI 路由。当前没有正式业务接口或用户权限体系。
+默认端口 15013。`/health` 返回存活状态；local 提供 `/api/example/greeting?name=Ada` 和 `/v3/api-docs`，test/production 不注册示例和 OpenAPI 路由。当前没有正式业务接口或用户权限体系。
 
 直接维护可提交的 `.env.local`、`.env.test`、`.env.production`，无需复制配置示例；只支持其中列出的非敏感键，格式为不带引号的 `KEY=value`；进程环境优先。start 会先构建再启动单 JVM，更新代码使用 restart；生产由外部服务管理器注入配置。
 

@@ -127,7 +127,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
                 Import-DataEnv (Join-Path $script:Root ".env.$Environment")
                 $env:SERVICE_ENV = $Environment
                 if (-not $env:SERVICE_HOST) { $env:SERVICE_HOST = '127.0.0.1' }
-                if (-not $env:SERVICE_PORT) { $env:SERVICE_PORT = '18083' }
+                if (-not $env:SERVICE_PORT) { $env:SERVICE_PORT = '15014' }
                 if ($env:SERVICE_HOST -ne '127.0.0.1') { throw 'Standalone development scripts bind to 127.0.0.1.' }
                 $listenHost = $env:SERVICE_HOST; $port = [int]$env:SERVICE_PORT
                 $argsList = @('-m', 'service_app', 'serve')

@@ -11,5 +11,5 @@ class Settings(BaseSettings):
 
     env: Literal["local", "test", "production"] = "local"
     host: str = Field(default="127.0.0.1", min_length=1)
-    port: int = Field(default=18083, ge=1, le=65535)
+    port: int = Field(default=15014, ge=1, le=65535)
     log_level: Literal["debug", "info", "warning", "error"] = "info"

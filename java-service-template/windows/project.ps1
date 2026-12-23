@@ -64,7 +64,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
                 $env:SERVICE_ENV = $Environment
                 if (-not $env:SERVICE_HOST) { $env:SERVICE_HOST = '127.0.0.1' }
                 if ($env:SERVICE_HOST -ne '127.0.0.1') { throw 'Standalone development scripts bind to 127.0.0.1.' }
-                $port = 18084; if ($env:SERVICE_PORT) { $port = [int]$env:SERVICE_PORT }
+                $port = 15013; if ($env:SERVICE_PORT) { $port = [int]$env:SERVICE_PORT }
                 Invoke-Maven @('-Dmaven.test.skip=true', 'package')
                 Start-OwnedService $script:Java @('-jar', (Join-Path $script:Root 'target/java-service-template.jar')) '127.0.0.1' $port '/health' -Environment $Environment
             }
