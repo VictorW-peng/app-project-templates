@@ -28,6 +28,7 @@ def test_settings_expose_only_generic_groups() -> None:
     }
     assert settings.app.api_prefix == "/api"
     assert settings.database.pool_pre_ping is True
+    assert settings.database.connect_timeout_seconds == 3
     assert settings.scheduler.enabled is True
 
 

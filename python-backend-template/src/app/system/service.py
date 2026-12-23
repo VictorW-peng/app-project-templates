@@ -34,7 +34,7 @@ class AuthService:
     def login(self, username: str, password: str, client_ip: str | None) -> tuple[str, AuthenticatedUser]:
         record = self._repository.find_login_user(username)
         if record is None or not verify_password(password, str(record.get("password_hash", ""))):
-            raise AuthenticationError("username or password is incorrect")
+            raise InvalidCredentialsError("username or password is incorrect")
         user = self._load_user(record)
         if user.status != 1:
             raise AuthenticationError("user account is disabled")

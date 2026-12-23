@@ -1,6 +1,6 @@
 # Java 应用后端状态
 
-更新于 2026-12-23。
+更新于 2026-12-24。
 
 ## 当前实现
 
@@ -10,6 +10,8 @@
 
 ## 最近验证
 
+- Windows 11，PowerShell 7，本机 JDK 17.0.12 / Maven 3.9.9。修复认证契约偏差：无令牌访问 `/auth/me`、`/auth/password` 与无令牌 logout 返回 401 `unauthenticated`（业务接口按接口规范改为真实 401），参数校验失败返回 400 `invalid_request`，logout 成功与令牌已失效均返回 204；种子口令改为 `admin/admin123` 以满足 8 位策略。新增 `AuthenticationEntryPointImplTest`、`LogoutSuccessHandlerImplTest`、`AuthControllerAdviceTest`，`verify` 通过（控制 21 项，Maven 56 项中 50 项通过、6 项跳过）。对接临时 PostgreSQL 17 验证库（`CACHE_TYPE=database`，无 Redis）：captcha、login、me、logout、password 共 13 个场景与认证契约一致，前端基座经默认代理完成登录与登出。验证库已删除。
+- Windows 11，PowerShell 7，使用本机 JDK 17.0.12 与 Maven 3.9.9 复验。工具链门禁已放宽为 JDK 17 与 Maven 3.9.x，构建镜像仍钉 17.0.20 / 3.9.16。通过 `./service.ps1 install`、`verify`（控制脚本 21 项，Maven 49 项中 43 项通过、6 项跳过）与 `build production`。`start local` 预检拒绝占位凭据；提供隔离测试值后 Spring 启动至数据源初始化，因本机无 PostgreSQL 而退出，未验证真实启动。
 - Windows 11，PowerShell 5.1，独立副本临时使用 Microsoft JDK 17.0.20、Maven 3.9.16 和本机离线依赖。通过 `./service.ps1 install`、`verify` 和 `build production`。Windows 控制脚本 21 项通过，Mapper 检查通过，Maven 共 49 项，43 项通过，6 项真实数据库或缓存集成测试跳过，含 9 项通过的 AuthControllerContractTest。未修改系统默认工具链。
 - WSL CentOS 10 通过 Bash 语法、Linux 控制契约、Compose 配置解析与无真实凭据的配置预检。缺少凭据的场景按预期拒绝。
 - WSL CentOS 10 使用原生 Git 2.52.0 通过 7 项发布契约测试，临时业务仓按真实标签导出本工程源码成功。

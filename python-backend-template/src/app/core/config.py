@@ -59,6 +59,7 @@ class DatabaseSettings(BaseModel):
     pool_timeout_seconds: int = Field(default=30, ge=1)
     pool_recycle_seconds: int = Field(default=1800, ge=0)
     pool_pre_ping: bool = Field(default=True)
+    connect_timeout_seconds: int = Field(default=3, ge=1, le=120)
 
     @field_validator("url")
     @classmethod

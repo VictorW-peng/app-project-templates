@@ -1,7 +1,7 @@
 -- Java React Template / RuoYi v3.9.2 PostgreSQL 建表和初始化数据模板。
 -- 适用场景：数据库和用户已创建后，仅在尚未初始化的目标业务库内执行一次。
 -- 执行边界：本文件只作为 DBA/运维输入，应用、install/start/build 脚本不得自动执行。
--- 安全要求：默认开发管理员账号为 admin/admin；生产上线前必须修改密码并审计权限。
+-- 安全要求：默认开发管理员账号为 admin/admin123（满足登录口令 8 位策略）；生产上线前必须修改密码并审计权限。
 -- 基线日期：2026-09-14；包含全部平台表、共享缓存表、索引、基础数据和身份序列起点。
 -- Redis / database 两种缓存模式共用本基线，Redis 模式不会使用缓存表。
 -- 本模板仅用于新建环境；已有库禁止重跑，不重复插入种子或重置序列。
@@ -252,7 +252,7 @@ COMMENT ON TABLE sys_oper_log IS 'Operation audit log';
 COMMENT ON TABLE sys_logininfor IS 'Login audit log';
 
 -- 02.4 基础数据：组织、管理员、系统参数、字典、菜单及按钮权限。
--- 保留既有种子值，执行前由 DBA 审核；开发管理员 admin/admin 不得直接用于生产。
+-- 保留既有种子值，执行前由 DBA 审核；开发管理员 admin/admin123 不得直接用于生产。
 
 INSERT INTO sys_dept
     (dept_id, parent_id, ancestors, dept_name, order_num, status, del_flag, create_by, create_time)
@@ -270,7 +270,7 @@ INSERT INTO sys_user
      avatar, password, status, del_flag, pwd_update_date, create_by, create_time, remark)
 VALUES
     (1, 100, 'admin', '系统管理员', '00', '', '', '2', '',
-     '$2a$10$EFozimuyxu7fFvxetfMfiOHETa4GfwsoqjBosFnivFG8fDIuYsVju', '0', '0', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP,
+    '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '0', '0', CURRENT_TIMESTAMP, 'system', CURRENT_TIMESTAMP,
      '开发默认管理员账号，生产上线前必须修改密码');
 
 INSERT INTO sys_user_role (user_id, role_id) VALUES (1, 1);

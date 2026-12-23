@@ -82,12 +82,16 @@ def test_auth_service_issues_and_revokes_memory_of_session() -> None:
 def test_auth_service_rejects_wrong_credentials_and_permissions() -> None:
     service = AuthService(FakeSystemRepository())
 
-    with pytest.raises(AuthenticationError):
+    # 契约：用户名或密码错误返回 401 invalid_credentials，而不是 unauthenticated。
+    with pytest.raises(InvalidCredentialsError):
         service.login("operator", "wrong-password", None)
 
     _token, user = service.login("operator", "correct-password", None)
     with pytest.raises(PermissionDeniedError):
         service.require_permission(user, "system:role:list")
+
+    with pytest.raises(AuthenticationError):
+        service.current_user("Bearer unknown-token")
 
 
 def test_expired_session_is_not_accepted() -> None:

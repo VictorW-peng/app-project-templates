@@ -50,3 +50,18 @@ def test_engine_translates_the_logical_app_schema() -> None:
     assert create_engine.call_args.kwargs["execution_options"] == {
         "schema_translate_map": {"app": "business_app"}
     }
+
+
+def test_engine_bounds_the_connect_time_with_the_driver_specific_argument() -> None:
+    postgres = DatabaseSettings(url="postgresql+psycopg://user:pass@db/app")
+    oracle_settings = DatabaseSettings(
+        url="oracle+oracledb://user:pass@db:1521/?service_name=FREEPDB1",
+        schema="business_app",
+    )
+
+    with patch("app.db.session.create_engine") as create_engine:
+        build_engine(postgres)
+        build_engine(oracle_settings)
+
+    assert create_engine.call_args_list[0].kwargs["connect_args"] == {"connect_timeout": 3}
+    assert create_engine.call_args_list[1].kwargs["connect_args"] == {"tcp_connect_timeout": 3}

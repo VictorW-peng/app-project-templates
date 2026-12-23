@@ -6,6 +6,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import DatabaseSettings
 
 
+def _connect_args(settings: DatabaseSettings) -> dict[str, int]:
+    # psycopg 使用 connect_timeout（秒），python-oracledb 使用 tcp_connect_timeout（秒）。
+    key = "tcp_connect_timeout" if settings.dialect == "oracle" else "connect_timeout"
+    return {key: settings.connect_timeout_seconds}
+
+
 def build_engine(settings: DatabaseSettings) -> Engine:
     return create_engine(
         settings.url,
@@ -14,6 +20,7 @@ def build_engine(settings: DatabaseSettings) -> Engine:
         pool_timeout=settings.pool_timeout_seconds,
         pool_recycle=settings.pool_recycle_seconds,
         pool_pre_ping=settings.pool_pre_ping,
+        connect_args=_connect_args(settings),
         execution_options={"schema_translate_map": {"app": settings.schema}},
     )
 

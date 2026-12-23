@@ -137,4 +137,5 @@ def test_change_password_validates_payload() -> None:
         headers={"Authorization": "Bearer access-token"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "invalid_request"
