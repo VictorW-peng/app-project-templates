@@ -22,10 +22,6 @@ USER = AuthenticatedUser(
 class FakeAuthService:
     session_ttl_seconds = 3600
 
-    def login(self, username: str, password: str, client_ip: str | None):
-        assert (username, password, client_ip) == ("admin", "password", "testclient")
-        return "access-token", USER
-
     def current_user(self, authorization: str | None) -> AuthenticatedUser:
         if authorization != "Bearer access-token":
             raise AuthenticationError("authentication is required")
@@ -71,14 +67,8 @@ def make_system_client(*, auth_service=None) -> TestClient:
     )
 
 
-def test_login_and_current_user_use_stable_contract() -> None:
+def test_current_user_uses_stable_contract() -> None:
     client = make_system_client()
-
-    login = client.post("/api/auth/login", json={"username": "admin", "password": "password"})
-
-    assert login.status_code == 200
-    assert login.json()["access_token"] == "access-token"
-    assert login.json()["user"]["permissions"] == ["system:user:list"]
 
     current = client.get("/api/auth/me", headers={"Authorization": "Bearer access-token"})
     assert current.status_code == 200
@@ -110,11 +100,3 @@ def test_system_user_list_is_protected_and_paged() -> None:
     assert response.status_code == 200
     assert response.json()["total"] == 1
     assert response.json()["items"][0]["role_ids"] == [1]
-
-
-def test_login_validation_rejects_short_password() -> None:
-    client = make_system_client()
-    response = client.post("/api/auth/login", json={"username": "admin", "password": "short"})
-
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "validation_error"

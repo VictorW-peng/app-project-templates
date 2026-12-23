@@ -1,9 +1,13 @@
 package com.platform.core.manager.factory;
 
 import java.util.TimerTask;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import com.platform.common.constant.Constants;
+import com.platform.common.core.domain.model.LoginAuditRecord;
+import com.platform.common.core.service.UserDirectory;
 import com.platform.common.utils.LogUtils;
 import com.platform.common.utils.ServletUtils;
 import com.platform.common.utils.StringUtils;
@@ -11,15 +15,11 @@ import com.platform.common.utils.http.UserAgentUtils;
 import com.platform.common.utils.ip.AddressUtils;
 import com.platform.common.utils.ip.IpUtils;
 import com.platform.common.utils.spring.SpringUtils;
-import com.platform.system.domain.SysLogininfor;
 import com.platform.system.domain.SysOperLog;
-import com.platform.system.service.ISysLogininforService;
 import com.platform.system.service.ISysOperLogService;
 
 /**
- * 异步工厂（产生任务用）
- * 
- * @author platform
+ * 异步工厂（产生任务用）；登录审计通过 UserDirectory 端口落库。
  */
 public class AsyncFactory
 {
@@ -39,6 +39,7 @@ public class AsyncFactory
     {
         final String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
         final String ip = IpUtils.getIpAddr();
+        final boolean success = StringUtils.equalsAny(status, Constants.LOGIN_SUCCESS, Constants.LOGOUT, Constants.REGISTER);
         return new TimerTask()
         {
             @Override
@@ -57,25 +58,9 @@ public class AsyncFactory
                 String os = UserAgentUtils.getOperatingSystem(userAgent);
                 // 获取客户端浏览器
                 String browser = UserAgentUtils.getBrowser(userAgent);
-                // 封装对象
-                SysLogininfor logininfor = new SysLogininfor();
-                logininfor.setUserName(username);
-                logininfor.setIpaddr(ip);
-                logininfor.setLoginLocation(address);
-                logininfor.setBrowser(browser);
-                logininfor.setOs(os);
-                logininfor.setMsg(message);
-                // 日志状态
-                if (StringUtils.equalsAny(status, Constants.LOGIN_SUCCESS, Constants.LOGOUT, Constants.REGISTER))
-                {
-                    logininfor.setStatus(Constants.SUCCESS);
-                }
-                else if (Constants.LOGIN_FAIL.equals(status))
-                {
-                    logininfor.setStatus(Constants.FAIL);
-                }
-                // 插入数据
-                SpringUtils.getBean(ISysLogininforService.class).insertLogininfor(logininfor);
+                // 登录审计只写 sys_logininfor，由 system 模块完成落库
+                LoginAuditRecord record = new LoginAuditRecord(username, success, message, ip, browser, os);
+                SpringUtils.getBean(UserDirectory.class).recordLoginAudit(record);
             }
         };
     }

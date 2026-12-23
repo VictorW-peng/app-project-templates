@@ -34,6 +34,15 @@ class SystemRepository:
             ),
         }
 
+    def find_user_password(self, user_id: int) -> str | None:
+        with self._session_factory() as session:
+            row = self._sql.fetch_one(
+                session, "system.user.find_password", {"user_id": user_id}
+            )
+        if row is None or row.get("password_hash") is None:
+            return None
+        return str(row["password_hash"])
+
     def create_user(self, *, data: dict[str, Any], actor_id: str) -> dict[str, Any]:
         with self._session_factory() as session:
             try:

@@ -34,5 +34,9 @@ class AuthenticationError(ApplicationError):
     code = "unauthenticated"
 
 
+class InvalidCredentialsError(ApplicationError):
+    code = "invalid_credentials"
+
+
 class PermissionDeniedError(ApplicationError):
     code = "permission_denied"

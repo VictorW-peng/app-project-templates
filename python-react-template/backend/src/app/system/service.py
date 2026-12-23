@@ -5,12 +5,17 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from app.core.errors import AuthenticationError, PermissionDeniedError
+from app.core.errors import (
+    AuthenticationError,
+    InvalidCredentialsError,
+    PermissionDeniedError,
+)
 from app.system.repository import SystemRepository
 from app.system.security import (
     AuthenticatedUser,
     create_session_token,
     hash_session_token,
+    hash_password,
     require_bearer_token,
     utc_now,
     verify_password,
@@ -55,6 +60,16 @@ class AuthService:
     def logout(self, authorization: str | None) -> None:
         token = require_bearer_token(authorization)
         self._repository.revoke_session(hash_session_token(token))
+
+    def change_password(self, user: AuthenticatedUser, old_password: str, new_password: str) -> None:
+        current_hash = self._repository.find_user_password(user.id)
+        if current_hash is None or not verify_password(old_password, current_hash):
+            raise InvalidCredentialsError("old password is incorrect")
+        self._repository.reset_user_password(
+            user.id,
+            password_hash=hash_password(new_password),
+            actor_id=str(user.id),
+        )
 
     def require_permission(self, user: AuthenticatedUser, permission: str) -> AuthenticatedUser:
         if "*" in user.permissions or permission in user.permissions:

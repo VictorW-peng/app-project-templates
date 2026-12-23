@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.core.errors import AuthenticationError, PermissionDeniedError
+from app.core.errors import AuthenticationError, InvalidCredentialsError, PermissionDeniedError
 from app.system.security import hash_password, verify_password
 from app.system.service import AuthService
 
@@ -25,6 +25,15 @@ class FakeSystemRepository:
 
     def find_user_permissions(self, _user_id: int):
         return {"roles": ["admin"], "permissions": ["system:user:list"]}
+
+    def find_user_password(self, user_id: int):
+        return self.user["password_hash"] if user_id == self.user["id"] else None
+
+    def reset_user_password(self, user_id: int, *, password_hash: str, actor_id: str):
+        if user_id != self.user["id"]:
+            return False
+        self.user["password_hash"] = password_hash
+        return True
 
     def create_session(self, *, user_id, token_hash, expires_at, client_ip):
         self.sessions[token_hash] = {
@@ -91,3 +100,17 @@ def test_expired_session_is_not_accepted() -> None:
 
     with pytest.raises(AuthenticationError):
         service.current_user(f"Bearer {token}")
+
+
+def test_change_password_updates_hash_and_rejects_wrong_old_password() -> None:
+    repository = FakeSystemRepository()
+    service = AuthService(repository)
+    token, user = service.login("operator", "correct-password", None)
+
+    with pytest.raises(InvalidCredentialsError):
+        service.change_password(user, "wrong-password", "next-password")
+
+    service.change_password(user, "correct-password", "next-password")
+    assert repository.user["password_hash"].startswith("scrypt$")
+    assert not verify_password("correct-password", repository.user["password_hash"])
+    assert verify_password("next-password", repository.user["password_hash"])

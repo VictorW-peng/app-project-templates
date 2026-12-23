@@ -2,19 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.bootstrap.state import get_state
-from app.api.runtime_state_schemas import ErrorResponse
 from app.core.errors import InvalidRequestError, ResourceNotFoundError
-from app.system.dependencies import get_current_user, require_permission
+from app.system.dependencies import require_permission
 from app.system.schemas import (
-    AuthSessionResponse,
     DepartmentItem,
     DepartmentCreateRequest,
     DepartmentUpdateRequest,
-    LoginRequest,
-    LoginResponse,
     MenuItem,
     MenuCreateRequest,
     MenuUpdateRequest,
@@ -30,41 +26,9 @@ from app.system.schemas import (
     UserUpdateRequest,
 )
 from app.system.security import AuthenticatedUser, hash_password
-from app.system.service import user_to_dict
 
 
-router = APIRouter(tags=["system"])
 system_router = APIRouter(prefix="/system", tags=["system"])
-
-
-def _client_ip(request: Request) -> str | None:
-    client = request.client
-    return client.host if client else None
-
-
-@router.post("/auth/login", response_model=LoginResponse, responses={401: {"model": ErrorResponse}})
-def login(body: LoginRequest, request: Request) -> dict:
-    state = get_state(request)
-    token, user = state.auth_service.login(body.username, body.password, _client_ip(request))
-    return {
-        "access_token": token,
-        "expires_in": state.auth_service.session_ttl_seconds,
-        "user": user_to_dict(user),
-    }
-
-
-@router.get("/auth/me", response_model=AuthSessionResponse, responses={401: {"model": ErrorResponse}})
-def current_user(user: Annotated[AuthenticatedUser, Depends(get_current_user)]) -> dict:
-    return {"user": user_to_dict(user)}
-
-
-@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT, responses={401: {"model": ErrorResponse}})
-def logout(
-    request: Request,
-    authorization: Annotated[str | None, Header()] = None,
-) -> Response:
-    get_state(request).auth_service.logout(authorization)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @system_router.get(
@@ -299,9 +263,6 @@ def delete_menu(
     if not get_state(request).system_repository.delete_menu(menu_id, actor_id=str(user.id)):
         raise ResourceNotFoundError("menu not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-router.include_router(system_router)
 
 
 def _tree(rows: list[dict]) -> list[dict]:

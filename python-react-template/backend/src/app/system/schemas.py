@@ -33,11 +33,23 @@ class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "Bearer"
     expires_in: int
+    captcha_required: bool = False
     user: PermissionUser
 
 
 class AuthSessionResponse(BaseModel):
     user: PermissionUser
+
+
+class CaptchaResponse(BaseModel):
+    captcha_required: bool = False
+
+
+class PasswordChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    old_password: str = Field(min_length=8, max_length=256)
+    new_password: str = Field(min_length=8, max_length=256)
 
 
 class UserListQuery(BaseModel):

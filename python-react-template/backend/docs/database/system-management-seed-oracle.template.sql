@@ -11,6 +11,7 @@ DECLARE
     v_role_menu_id NUMBER;
     v_dept_menu_id NUMBER;
     v_menu_menu_id NUMBER;
+    v_all_perm_menu_id NUMBER;
     v_user_id NUMBER;
 BEGIN
     INSERT INTO sys_department (
@@ -74,6 +75,15 @@ BEGIN
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'bootstrap', 'bootstrap', 0
     ) RETURNING id INTO v_menu_menu_id;
 
+    INSERT INTO sys_menu (
+        parent_id, menu_name, menu_type, path, component, permission, icon,
+        order_num, visible, status, created_at, updated_at, created_by, updated_by, is_deleted
+    ) VALUES (
+        v_system_menu_id, 'REPLACE_WITH_ALL_PERMISSION_NAME', 'F', NULL, NULL,
+        '*:*:*', 'key', 0, 0, 1,
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'bootstrap', 'bootstrap', 0
+    ) RETURNING id INTO v_all_perm_menu_id;
+
     INSERT ALL
         INTO sys_role_menu (role_id, menu_id, created_by, updated_by, is_deleted)
             VALUES (v_role_id, v_system_menu_id, 'bootstrap', 'bootstrap', 0)
@@ -85,6 +95,8 @@ BEGIN
             VALUES (v_role_id, v_dept_menu_id, 'bootstrap', 'bootstrap', 0)
         INTO sys_role_menu (role_id, menu_id, created_by, updated_by, is_deleted)
             VALUES (v_role_id, v_menu_menu_id, 'bootstrap', 'bootstrap', 0)
+        INTO sys_role_menu (role_id, menu_id, created_by, updated_by, is_deleted)
+            VALUES (v_role_id, v_all_perm_menu_id, 'bootstrap', 'bootstrap', 0)
     SELECT 1 FROM dual;
 
     INSERT INTO sys_user (

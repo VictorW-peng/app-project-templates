@@ -8,7 +8,7 @@ Windows 原生安装、启停、验证、构建和清理分别使用 [前端 Win
 
 前后端分别在自己的目录使用 build.sh [local|test|production]，默认 production。发布使用各自 publish.sh，需显式目标目录与相应授权；生产配置模板为 backend/.env.production，真实配置由运行环境注入。
 
-PUBLIC_PATH 与部署应用根一致；本地前端 8002、后端 8000。依赖、认证、数据库与其他模板分别维护，实际检查和待验收项见 docs/STATUS.md。
+PUBLIC_PATH 与部署应用根一致；本地后端 15012。依赖、认证、数据库与其他模板分别维护，实际检查和待验收项见 docs/STATUS.md。
 
 ## 1. 开始前准备
 

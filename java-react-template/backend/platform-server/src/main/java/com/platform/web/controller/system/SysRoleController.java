@@ -24,7 +24,7 @@ import com.platform.common.core.page.TableDataInfo;
 import com.platform.common.enums.BusinessType;
 import com.platform.common.utils.StringUtils;
 import com.platform.common.utils.poi.ExcelUtil;
-import com.platform.core.web.service.SysPermissionService;
+import com.platform.common.core.service.UserDirectory;
 import com.platform.core.web.service.TokenService;
 import com.platform.system.domain.SysUserRole;
 import com.platform.system.service.ISysDeptService;
@@ -47,7 +47,7 @@ public class SysRoleController extends BaseController
     private TokenService tokenService;
 
     @Autowired
-    private SysPermissionService permissionService;
+    private UserDirectory userDirectory;
 
     @Autowired
     private ISysUserService userService;
@@ -133,7 +133,7 @@ public class SysRoleController extends BaseController
             if (StringUtils.isNotNull(loginUser.getUser()) && !loginUser.getUser().isAdmin())
             {
                 loginUser.setUser(userService.selectUserByUserName(loginUser.getUser().getUserName()));
-                loginUser.setPermissions(permissionService.getMenuPermission(loginUser.getUser()));
+                loginUser.setPermissions(userDirectory.findPermissions(loginUser.getUser().getUserId()));
                 tokenService.setLoginUser(loginUser);
             }
             return success();

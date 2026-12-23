@@ -14,6 +14,7 @@ DECLARE
     v_role_menu_id BIGINT;
     v_dept_menu_id BIGINT;
     v_menu_menu_id BIGINT;
+    v_all_perm_menu_id BIGINT;
     v_user_id BIGINT;
 BEGIN
     INSERT INTO app.sys_department (
@@ -77,10 +78,20 @@ BEGIN
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'bootstrap', 'bootstrap', 0
     ) RETURNING id INTO v_menu_menu_id;
 
+    INSERT INTO app.sys_menu (
+        parent_id, menu_name, menu_type, path, component, permission, icon,
+        order_num, visible, status, created_at, updated_at, created_by, updated_by, is_deleted
+    ) VALUES (
+        v_system_menu_id, 'REPLACE_WITH_ALL_PERMISSION_NAME', 'F', NULL, NULL,
+        '*:*:*', 'key', 0, 0, 1,
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'bootstrap', 'bootstrap', 0
+    ) RETURNING id INTO v_all_perm_menu_id;
+
     INSERT INTO app.sys_role_menu (role_id, menu_id, created_by, updated_by, is_deleted)
     SELECT v_role_id, menu_id, 'bootstrap', 'bootstrap', 0
     FROM unnest(ARRAY[
-        v_system_menu_id, v_user_menu_id, v_role_menu_id, v_dept_menu_id, v_menu_menu_id
+        v_system_menu_id, v_user_menu_id, v_role_menu_id, v_dept_menu_id, v_menu_menu_id,
+        v_all_perm_menu_id
     ]) AS menu_ids(menu_id);
 
     INSERT INTO app.sys_user (

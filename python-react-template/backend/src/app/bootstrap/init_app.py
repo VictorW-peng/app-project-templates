@@ -6,9 +6,10 @@ from fastapi import FastAPI
 
 from app.api.error_handlers import install_error_handlers
 from app.api.health import metrics_endpoint, router as health_router
+from app.api.auth import router as auth_router
 from app.api.runtime_states import router as runtime_states_router
 from app.api.scheduler import router as scheduler_router
-from app.api.system import router as system_router
+from app.api.system import system_router
 from app.bootstrap.state import AppState
 from app.bootstrap.static_files import SpaStaticFiles
 from app.core.config import Settings, get_settings
@@ -85,6 +86,7 @@ def create_app(
             include_in_schema=False,
         )
     app.include_router(health_router)
+    app.include_router(auth_router, prefix=resolved.app.api_prefix)
     app.include_router(runtime_states_router, prefix=resolved.app.api_prefix)
     app.include_router(system_router, prefix=resolved.app.api_prefix)
     app.include_router(scheduler_router)

@@ -3,22 +3,26 @@ package com.platform.core.web.service;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
 import com.platform.common.constant.CacheConstants;
 import com.platform.common.constant.Constants;
-import com.platform.common.core.domain.model.LoginUser;
 import com.platform.common.core.cache.CacheService;
+import com.platform.common.core.domain.model.LoginUser;
 import com.platform.common.utils.ServletUtils;
 import com.platform.common.utils.StringUtils;
 import com.platform.common.utils.http.UserAgentUtils;
 import com.platform.common.utils.ip.AddressUtils;
 import com.platform.common.utils.ip.IpUtils;
 import com.platform.common.utils.uuid.IdUtils;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -57,7 +61,7 @@ public class TokenService
     /**
      * 获取用户身份信息
      * 
-     * @return 用户信息
+     * @return 用户身份信息
      */
     public LoginUser getLoginUser(HttpServletRequest request)
     {
@@ -127,7 +131,7 @@ public class TokenService
     /**
      * 验证令牌有效期，相差不足20分钟，自动刷新缓存
      * 
-     * @param loginUser 登录信息
+     * @param loginUser
      * @return 令牌
      */
     public void verifyToken(LoginUser loginUser)
@@ -141,9 +145,17 @@ public class TokenService
     }
 
     /**
+     * 令牌有效期（分钟），供认证契约返回 expires_in。
+     */
+    public int getExpireMinutes()
+    {
+        return expireTime;
+    }
+
+    /**
      * 刷新令牌有效期
      * 
-     * @param loginUser 登录信息
+     * @param loginUser
      */
     public void refreshToken(LoginUser loginUser)
     {
@@ -157,7 +169,8 @@ public class TokenService
     /**
      * 设置用户代理信息
      * 
-     * @param loginUser 登录信息
+     * @param loginUser 用户信息
+     * @return 用户信息
      */
     public void setUserAgent(LoginUser loginUser)
     {
@@ -171,7 +184,7 @@ public class TokenService
 
     /**
      * 从数据声明生成令牌
-     *
+     * 
      * @param claims 数据声明
      * @return 令牌
      */
@@ -185,7 +198,7 @@ public class TokenService
 
     /**
      * 从令牌中获取数据声明
-     *
+     * 
      * @param token 令牌
      * @return 数据声明
      */
@@ -199,7 +212,7 @@ public class TokenService
 
     /**
      * 从令牌中获取用户名
-     *
+     * 
      * @param token 令牌
      * @return 用户名
      */
@@ -211,7 +224,7 @@ public class TokenService
 
     /**
      * 获取请求token
-     *
+     * 
      * @param request
      * @return token
      */

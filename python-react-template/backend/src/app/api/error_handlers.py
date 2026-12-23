@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.core.errors import (
     ApplicationError,
     AuthenticationError,
+    InvalidCredentialsError,
     InvalidRequestError,
     PermissionDeniedError,
     ResourceAlreadyExistsError,
@@ -27,7 +28,7 @@ async def _application_error_handler(
 ) -> JSONResponse:
     status_code = 500
     headers = None
-    if isinstance(exc, AuthenticationError):
+    if isinstance(exc, (AuthenticationError, InvalidCredentialsError)):
         status_code = 401
         headers = {"WWW-Authenticate": "Bearer"}
     elif isinstance(exc, PermissionDeniedError):

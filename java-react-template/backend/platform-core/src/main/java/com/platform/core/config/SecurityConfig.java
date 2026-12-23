@@ -13,6 +13,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.filter.CorsFilter;
 import com.platform.core.config.properties.PermitAllUrlProperties;
 import com.platform.core.security.filter.JwtAuthenticationTokenFilter;
@@ -102,7 +104,7 @@ public class SecurityConfig
                     requests.requestMatchers(method, urls.toArray(String[]::new)).permitAll());
                 permitAllUrl.getUrls().forEach(url -> requests.requestMatchers(url).permitAll());
                 // 登录与验证码允许匿名访问；本项目不开放自助注册。
-                requests.requestMatchers("/login", "/captchaImage").permitAll()
+                requests.requestMatchers("/auth/login", "/auth/captcha").permitAll()
                     // 负载均衡器与 Prometheus 只需要只读状态和抓取数据。
                     .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                         "/actuator/health/readiness", "/actuator/prometheus").permitAll()
@@ -116,7 +118,10 @@ public class SecurityConfig
                     .anyRequest().authenticated();
             })
             // 添加Logout filter
-            .logout(logout -> logout.logoutUrl("/logout").logoutSuccessHandler(logoutSuccessHandler))
+            .logout(logout -> logout.logoutRequestMatcher(new OrRequestMatcher(
+                    PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/logout"),
+                    PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/auth/logout")))
+                    .logoutSuccessHandler(logoutSuccessHandler))
             // 添加JWT filter
             .addFilterBefore(authenticationTokenFilter, UsernamePasswordAuthenticationFilter.class)
             // 添加CORS filter
