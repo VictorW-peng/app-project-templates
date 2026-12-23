@@ -186,7 +186,8 @@ class AuthControllerContractTest
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.id").value(1))
                 .andExpect(jsonPath("$.user.roles[0]").value("admin"))
-                .andExpect(jsonPath("$.user.permissions[1]").value("agent:run"));
+                .andExpect(jsonPath("$.user.permissions.length()").value(2))
+                .andExpect(jsonPath("$.user.permissions").value(org.hamcrest.Matchers.containsInAnyOrder("system:user:list", "agent:run")));
         verify(tokenService).refreshToken(principal);
     }
 

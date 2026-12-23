@@ -22,7 +22,6 @@ import org.slf4j.LoggerFactory;
 import com.platform.common.constant.Constants;
 import com.platform.common.utils.StringUtils;
 import com.platform.common.utils.RequestContext;
-import com.platform.common.utils.SensitiveDataMasker;
 import org.springframework.http.MediaType;
 
 /**
@@ -72,7 +71,7 @@ public class HttpUtils
         try
         {
             String urlNameString = StringUtils.isNotBlank(param) ? url + "?" + param : url;
-            log.debug("sendGet - {}", SensitiveDataMasker.mask(urlNameString));
+            log.debug("sendGet - {}", urlNameString);
             URL realUrl = new URL(urlNameString);
             URLConnection connection = realUrl.openConnection();
             connection.setRequestProperty("accept", "*/*");
@@ -86,7 +85,7 @@ public class HttpUtils
             {
                 result.append(line);
             }
-            log.debug("recv - {}", SensitiveDataMasker.mask(result.toString()));
+            log.debug("recv - {}", result.toString());
         }
         catch (ConnectException e)
         {
@@ -168,7 +167,7 @@ public class HttpUtils
             {
                 result.append(line);
             }
-            log.debug("recv - {}", SensitiveDataMasker.mask(result.toString()));
+            log.debug("recv - {}", result.toString());
         }
         catch (ConnectException e)
         {
@@ -218,7 +217,7 @@ public class HttpUtils
         String urlNameString = url + "?" + param;
         try
         {
-            log.debug("sendSSLPost - {}", SensitiveDataMasker.mask(urlNameString));
+            log.debug("sendSSLPost - {}", urlNameString);
             SSLContext sc = SSLContext.getInstance("SSL");
             sc.init(null, new TrustManager[] { new TrustAnyTrustManager() }, new java.security.SecureRandom());
             URL console = new URL(urlNameString);
@@ -245,7 +244,7 @@ public class HttpUtils
                     result.append(new String(ret.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8));
                 }
             }
-            log.debug("recv - {}", SensitiveDataMasker.mask(result.toString()));
+            log.debug("recv - {}", result.toString());
             conn.disconnect();
             br.close();
         }

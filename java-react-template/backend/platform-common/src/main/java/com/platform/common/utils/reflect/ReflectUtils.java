@@ -8,7 +8,6 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Date;
 import org.apache.commons.lang3.Validate;
-import org.apache.poi.ss.usermodel.DateUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.platform.common.core.text.Convert;
@@ -201,7 +200,7 @@ public class ReflectUtils
                         }
                         else
                         {
-                            args[i] = DateUtil.getJavaDate((Double) args[i]);
+                            args[i] = new java.util.Date(Math.round((((Double) args[i]) - 25569.0) * 86400000.0));
                         }
                     }
                     else if (cs[i] == boolean.class || cs[i] == Boolean.class)

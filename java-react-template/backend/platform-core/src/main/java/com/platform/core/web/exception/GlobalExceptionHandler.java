@@ -15,7 +15,6 @@ import com.platform.common.constant.HttpStatus;
 import com.platform.common.core.domain.AjaxResult;
 import com.platform.common.core.text.Convert;
 import com.platform.common.error.CommonErrorCode;
-import com.platform.common.exception.DemoModeException;
 import com.platform.common.exception.ServiceException;
 import com.platform.common.exception.base.BaseException;
 import com.platform.common.exception.user.UserException;
@@ -164,14 +163,5 @@ public class GlobalExceptionHandler
         log.error(e.getMessage(), e);
         String message = e.getBindingResult().getFieldError().getDefaultMessage();
         return AjaxResult.error(CommonErrorCode.INVALID_ARGUMENT, message);
-    }
-
-    /**
-     * 演示模式异常
-     */
-    @ExceptionHandler(DemoModeException.class)
-    public AjaxResult handleDemoModeException(DemoModeException e)
-    {
-        return AjaxResult.error(CommonErrorCode.FORBIDDEN, "演示模式，不允许操作");
     }
 }

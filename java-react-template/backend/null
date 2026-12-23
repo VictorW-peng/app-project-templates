@@ -1,0 +1,43 @@
+18:09:12.950 [main] WARN com.platform.common.integration.python.PythonServiceClient -- Python service returned non-success status=401, pythonErrorCode=PYTHON_WORKER_UNAUTHORIZED, requestId=null
+18:09:13.205 [main] INFO org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor -- Inconsistent constructor declaration on bean with name 'pythonServiceClient': single autowire-marked constructor flagged as optional - this constructor is effectively required since there is no default constructor to fall back to: public com.platform.common.integration.python.PythonServiceClient(com.platform.common.integration.python.PythonServiceProperties)
+18:09:17.316 [main] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.0.1.Final
+18:09:17.931 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:17.933 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:17.936 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 2 ms
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+18:09:25.768 [main] INFO org.springframework.scheduling.config.TaskSchedulerRouter -- No TaskScheduler/ScheduledExecutorService bean found for scheduled processing
+18:09:25.905 [main] WARN org.springframework.context.annotation.AnnotationConfigApplicationContext -- Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'oracleDataSource' defined in com.platform.core.config.OracleDataSourceConfig: Failed to instantiate [com.alibaba.druid.pool.DruidDataSource]: Factory method 'oracleDataSource' threw exception with message: ORACLE_DATABASE_URL must be a JDBC Thin URL without embedded credentials
+18:09:25.916 [main] WARN org.springframework.context.annotation.AnnotationConfigApplicationContext -- Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'oracleDataSource' defined in com.platform.core.config.OracleDataSourceConfig: Failed to instantiate [com.alibaba.druid.pool.DruidDataSource]: Factory method 'oracleDataSource' threw exception with message: Invalid Oracle connection pool sizes
+18:09:25.931 [main] WARN org.springframework.context.annotation.AnnotationConfigApplicationContext -- Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'oracleDataSource' defined in com.platform.core.config.OracleDataSourceConfig: Failed to instantiate [com.alibaba.druid.pool.DruidDataSource]: Factory method 'oracleDataSource' threw exception with message: Oracle connection timeouts must be positive milliseconds
+18:09:26.041 [main] INFO com.alibaba.druid.pool.DruidDataSource -- {dataSource-0} closing ...
+18:09:26.050 [main] WARN org.springframework.context.annotation.AnnotationConfigApplicationContext -- Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'oracleDataSource' defined in com.platform.core.config.OracleDataSourceConfig: Failed to instantiate [com.alibaba.druid.pool.DruidDataSource]: Factory method 'oracleDataSource' threw exception with message: ORACLE_DATABASE_PASSWORD is required when Oracle is enabled
+18:09:26.320 [main] INFO com.platform.core.web.filter.RequestIdFilter -- HTTP request completed status=200 durationMs=0
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+18:09:31.889 [main] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.0.1.Final
+18:09:32.407 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.409 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.414 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 3 ms
+18:09:32.790 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.790 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.790 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:09:32.818 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.818 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.818 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:09:32.849 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.849 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.849 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:09:32.946 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.946 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.947 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+18:09:32.969 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.969 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.970 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:09:32.990 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:32.991 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:32.991 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:09:33.016 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:33.016 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:33.016 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+18:09:33.047 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+18:09:33.047 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+18:09:33.048 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
