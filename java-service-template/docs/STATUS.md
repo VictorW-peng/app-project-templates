@@ -1,0 +1,24 @@
+# java-service-template 当前状态
+
+更新日期：2026-11-10。
+
+## 当前实现
+
+- build.sh / windows/build.ps1 只构建应用产物，测试与 lint 通过 verify 或独立测试命令执行；测试源码保留在项目内，构建产物排除测试目录。local/test/production 仍按原环境语义构建。
+- 本套直接复制、独立使用；完整保留本套脚本、配置、测试与 DBA 输入，公共规范按初始化指南复制并调整引用。采用公共 Java/Spring Boot 写法，单模块、接口、权限选配及数据边界由本套开发指南确定。
+- 独立 Spring Boot 服务，无数据库、缓存或正式认证；test/production 不注册 local 示例和 OpenAPI。
+- 直接维护可提交的 .env.local、.env.test、.env.production；标准配置只含默认值和占位值，不保留 example 副本。本机私有覆盖被 Git 忽略且不入包。
+- Linux 与 Windows 脚本各自维护依赖和进程，test 可构建与启停，production 由外部交付流程管理。
+
+## 最近验证
+
+- 本轮构建/测试分离：Linux verify 的 6 项 Java 测试及 Shell/清理契约通过，test 构建通过；日志确认跳过测试资源复制、测试编译和执行，JAR 无测试类。Windows 调用脚本语法通过，Java 工具链缺失，未实际构建。
+- 以下为此前工程验证记录；当前目标环境、外部依赖及部署验收仍按实际证据另行记录。
+- Linux verify（6 项 Java 测试与 Shell/清理契约）、test JAR 构建、启动/健康/停止通过；test 的示例与 OpenAPI 均返回 404。
+- Windows 公共脚本语法与 20 项进程/清理契约通过；Windows Java 构建/运行未执行。
+- 仓库 21 份标准配置均存在且未被 Git 忽略，28 个私有覆盖路径仍被忽略；源码导出选择全部标准配置，不包含私有文件。79 份 PowerShell 脚本在 5.1/7 解析通过。
+
+## 待办与边界
+
+- Windows 缺 JDK 17.0.20、Maven 3.9.16；Mac、目标部署、真实业务及回滚未验收。
+- 本轮构建/测试分离及此前规范整理已完成；本地提交与远程同步状态以 Git 记录为准。旧公司传输包保持原样；仓库改名和交付边界见 [仓库入口](../../README.md)。

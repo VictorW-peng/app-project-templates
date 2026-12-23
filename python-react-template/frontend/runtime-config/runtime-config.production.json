@@ -1,0 +1,35 @@
+{
+  "app": {
+    "id": "python-react-template",
+    "name": "Python React Template",
+    "env": "production",
+    "version": "0.1.0"
+  },
+  "platform": {
+    "embedMode": "standalone",
+    "enableThemeSync": true,
+    "enableAutoResize": true,
+    "postMessageOriginAllowlist": []
+  },
+  "api": {
+    "baseUrl": "/api",
+    "timeoutMs": 10000
+  },
+  "auth": {
+    "required": true,
+    "loginPath": "/login"
+  },
+  "integration": {
+    "defaultAdapter": "native"
+  },
+  "permissions": {
+    "localDefaults": []
+  },
+  "ui": {
+    "theme": "light",
+    "brandColor": "#2563eb"
+  },
+  "observability": {
+    "consoleLog": false
+  }
+}

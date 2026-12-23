@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "java-react-template",
+  "name": "Java React Template",
+  "version": "0.1.0",
+  "description": "Java React Template application.",
+  "icon": "/favicon.svg",
+  "entry": {
+    "standaloneUrl": "/app",
+    "embedUrl": "/embed",
+    "manifestUrl": "/integration/manifest.json"
+  },
+  "integrationMode": [
+    "url",
+    "iframe"
+  ],
+  "authMode": "bearer-postmessage",
+  "capabilities": {
+    "supportsPostMessage": true,
+    "supportsThemeSync": true,
+    "supportsAutoResize": true
+  },
+  "preferredSize": {
+    "minWidth": 960,
+    "minHeight": 640
+  }
+}

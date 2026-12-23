@@ -1,0 +1,29 @@
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      password: ${REDIS_PASSWORD:}
+      timeout: 10s
+  datasource:
+    druid:
+      master:
+        url: ${DATABASE_URL}
+        username: ${DATABASE_USERNAME}
+        password: ${DATABASE_PASSWORD}
+
+token:
+  secret: ${TOKEN_SECRET}
+
+logging:
+  structured:
+    format:
+      console: ${LOG_CONSOLE_FORMAT:logstash}
+      file: ${LOG_FILE_FORMAT:logstash}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

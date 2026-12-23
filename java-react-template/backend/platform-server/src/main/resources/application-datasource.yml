@@ -1,0 +1,50 @@
+spring:
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driverClassName: org.postgresql.Driver
+    druid:
+      oracle:
+        enabled: ${ORACLE_ENABLED:false}
+        url: ${ORACLE_DATABASE_URL:}
+        username: ${ORACLE_DATABASE_USERNAME:}
+        password: ${ORACLE_DATABASE_PASSWORD:}
+        initialSize: ${ORACLE_POOL_INITIAL_SIZE:0}
+        minIdle: ${ORACLE_POOL_MIN_IDLE:0}
+        maxActive: ${ORACLE_POOL_MAX_ACTIVE:8}
+        maxWait: ${ORACLE_POOL_MAX_WAIT_MS:10000}
+        connectTimeout: ${ORACLE_CONNECT_TIMEOUT_MS:5000}
+        socketTimeout: ${ORACLE_SOCKET_TIMEOUT_MS:30000}
+      slave:
+        enabled: false
+        url: ''
+        username: ''
+        password: ''
+      initialSize: ${DB_POOL_INITIAL_SIZE:2}
+      minIdle: ${DB_POOL_MIN_IDLE:2}
+      maxActive: ${DB_POOL_MAX_ACTIVE:20}
+      maxWait: ${DB_POOL_MAX_WAIT_MS:60000}
+      connectTimeout: ${DB_CONNECT_TIMEOUT_MS:30000}
+      socketTimeout: ${DB_SOCKET_TIMEOUT_MS:60000}
+      timeBetweenEvictionRunsMillis: ${DB_POOL_EVICTION_INTERVAL_MS:60000}
+      minEvictableIdleTimeMillis: ${DB_POOL_MIN_EVICTABLE_IDLE_MS:300000}
+      maxEvictableIdleTimeMillis: ${DB_POOL_MAX_EVICTABLE_IDLE_MS:900000}
+      validationQuery: ${DB_VALIDATION_QUERY:SELECT 1}
+      testWhileIdle: ${DB_TEST_WHILE_IDLE:true}
+      testOnBorrow: ${DB_TEST_ON_BORROW:false}
+      testOnReturn: ${DB_TEST_ON_RETURN:false}
+      webStatFilter:
+        enabled: false
+      statViewServlet:
+        enabled: false
+      filter:
+        stat:
+          enabled: true
+          db-type: postgresql
+          log-slow-sql: true
+          slow-sql-millis: ${DB_SLOW_SQL_MILLIS:1000}
+          merge-sql: false
+        wall:
+          enabled: true
+          db-type: postgresql
+          config:
+            multi-statement-allow: false

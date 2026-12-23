@@ -1,0 +1,106 @@
+:root {
+  color-scheme: light;
+
+  --app-font-family-sans:
+    -apple-system, blinkmacsystemfont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', arial,
+    sans-serif;
+  --app-font-family-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
+  --app-font-size-xs: 12px;
+  --app-font-size-sm: 13px;
+  --app-font-size-body: 14px;
+  --app-font-size-md: 15px;
+  --app-font-size-lg: 16px;
+  --app-font-size-card-title: 17px;
+  --app-font-size-section-title: 22px;
+  --app-font-size-page-title: 34px;
+  --app-font-size-mobile-title: 20px;
+  --app-font-weight-regular: 400;
+  --app-font-weight-medium: 500;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 700;
+
+  --app-color-brand: #2563eb;
+  --app-color-on-brand: #fff;
+  --app-brand-color: var(--app-color-brand);
+  --app-color-brand-active: #1d4ed8;
+  --app-color-success: #039855;
+  --app-color-success-text: #166534;
+  --app-color-warning: #f97316;
+  --app-color-danger: #dc2626;
+  --app-color-danger-text: #b42318;
+  --app-color-text-heading: #0f172a;
+  --app-color-text: #111827;
+  --app-color-text-secondary: #667085;
+  --app-color-text-placeholder: #667085;
+  --app-color-link-text: #1d4ed8;
+  --app-color-bg-page: #f5f7fa;
+  --app-color-bg-page-layer: #f5f7fa;
+  --app-color-bg-container: #fff;
+  --app-color-bg-control: #fff;
+  --app-color-border: rgb(203 216 235 / 82%);
+  --app-color-focus: rgb(68 133 255 / 88%);
+
+  --app-radius-sm: 8px;
+  --app-radius-md: 10px;
+  --app-radius-container: 12px;
+  --app-radius-control: 6px;
+  --app-radius-overlay: 8px;
+  --app-radius-full: 999px;
+  --app-shadow-container: 0 2px 8px rgb(15 23 42 / 5%);
+  --app-shadow-overlay: 0 24px 64px rgb(15 23 42 / 16%);
+  --app-shadow-focus: 0 0 0 3px rgb(37 99 235 / 18%);
+
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-5: 20px;
+  --app-space-6: 24px;
+  --app-space-8: 32px;
+  --app-space-10: 40px;
+  --app-space-12: 48px;
+  --app-control-height: 40px;
+  --app-control-height-lg: 48px;
+  --app-layout-page-inline: 48px;
+  --app-layout-page-block: 36px;
+  --app-layout-container-inline: 26px;
+  --app-layout-container-block: 24px;
+  --app-content-max-width: 1600px;
+  --app-motion-fast: 120ms;
+  --app-motion-normal: 200ms;
+  --app-focus-width: 2px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --app-color-text-heading: #f8fafc;
+  --app-color-text: #e5e7eb;
+  --app-color-text-secondary: #a8b2c1;
+  --app-color-text-placeholder: #7c8798;
+  --app-color-bg-page: #0f172a;
+  --app-color-bg-page-layer: #0f172a;
+  --app-color-bg-container: rgb(30 41 59 / 92%);
+  --app-color-bg-control: #1e293b;
+  --app-color-border: rgb(148 163 184 / 28%);
+  --app-shadow-container: 0 18px 40px rgb(0 0 0 / 22%);
+  --app-shadow-overlay: 0 24px 64px rgb(0 0 0 / 38%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] {
+    color-scheme: dark;
+
+    --app-color-text-heading: #f8fafc;
+    --app-color-text: #e5e7eb;
+    --app-color-text-secondary: #a8b2c1;
+    --app-color-text-placeholder: #7c8798;
+    --app-color-bg-page: #0f172a;
+    --app-color-bg-page-layer: #0f172a;
+    --app-color-bg-container: rgb(30 41 59 / 92%);
+    --app-color-bg-control: #1e293b;
+    --app-color-border: rgb(148 163 184 / 28%);
+    --app-shadow-container: 0 18px 40px rgb(0 0 0 / 22%);
+    --app-shadow-overlay: 0 24px 64px rgb(0 0 0 / 38%);
+  }
+}

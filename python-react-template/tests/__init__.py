@@ -1,0 +1,1 @@
+"""Template-only contract tests."""

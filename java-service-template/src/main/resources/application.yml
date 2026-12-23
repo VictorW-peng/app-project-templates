@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: java-service-template
+  profiles:
+    active: ${SERVICE_ENV:local}
+server:
+  address: ${SERVICE_HOST:127.0.0.1}
+  port: ${SERVICE_PORT:18084}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+logging:
+  level:
+    root: ${SERVICE_LOG_LEVEL:INFO}
+springdoc:
+  api-docs:
+    enabled: false

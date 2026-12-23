@@ -1,0 +1,144 @@
+# Java React Template common configuration.
+platform:
+  cache:
+    type: ${CACHE_TYPE:redis}
+    key-prefix: "${CACHE_KEY_PREFIX:${REDIS_KEY_PREFIX:app-service-platform-java:${APP_ENV:local}:}}"
+    database:
+      cleanup-interval-ms: ${CACHE_DB_CLEANUP_INTERVAL_MS:60000}
+      cleanup-batch-size: ${CACHE_DB_CLEANUP_BATCH_SIZE:1000}
+  redis:
+    key-prefix: "${platform.cache.key-prefix}"
+  name: Java React Template
+  version: 0.1.0
+  copyrightYear: 2026
+  profile: ${APP_UPLOAD_DIR:./.runtime/uploads}
+  addressEnabled: false
+  captchaType: math
+  executor:
+    core-pool-size: ${ASYNC_CORE_POOL_SIZE:8}
+    max-pool-size: ${ASYNC_MAX_POOL_SIZE:32}
+    queue-capacity: ${ASYNC_QUEUE_CAPACITY:500}
+    keep-alive-seconds: ${ASYNC_KEEP_ALIVE_SECONDS:60}
+    scheduled-pool-size: ${SCHEDULED_POOL_SIZE:2}
+    shutdown-await-seconds: ${ASYNC_SHUTDOWN_AWAIT_SECONDS:30}
+  python-service:
+    enabled: ${PYTHON_SERVICE_ENABLED:false}
+    base-url: ${PYTHON_SERVICE_BASE_URL:http://127.0.0.1:18081}
+    internal-token: ${PYTHON_SERVICE_INTERNAL_TOKEN:}
+    connect-timeout-millis: ${PYTHON_SERVICE_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-millis: ${PYTHON_SERVICE_READ_TIMEOUT_MS:30000}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  servlet:
+    context-path: /api
+  tomcat:
+    uri-encoding: UTF-8
+    accept-count: ${TOMCAT_ACCEPT_COUNT:200}
+    max-connections: ${TOMCAT_MAX_CONNECTIONS:8192}
+    connection-timeout: ${TOMCAT_CONNECTION_TIMEOUT:20s}
+    threads:
+      max: ${TOMCAT_MAX_THREADS:200}
+      min-spare: ${TOMCAT_MIN_SPARE_THREADS:10}
+
+logging:
+  file:
+    name: ${LOG_FILE:./.runtime/logs/platform-backend.json.log}
+  structured:
+    format:
+      console: ${LOG_CONSOLE_FORMAT:}
+      file: ${LOG_FILE_FORMAT:logstash}
+  level:
+    com.platform: info
+    org.springframework: warn
+
+user:
+  password:
+    maxRetryCount: 5
+    lockTime: 10
+
+spring:
+  application:
+    name: java-react-template-backend
+  profiles:
+    active: ${APP_ENV:local}
+    include: datasource
+  messages:
+    basename: i18n/messages
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,cache
+      show-details: when-authorized
+      show-components: when-authorized
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${APP_ENV:local}
+
+token:
+  header: Authorization
+  expireTime: ${TOKEN_EXPIRE_MINUTES:30}
+
+mybatis:
+  typeAliasesPackage: com.platform.**.domain
+  mapperLocations: classpath*:mapper/**/*Mapper.xml
+  configLocation: classpath:mybatis/mybatis-config.xml
+
+pagehelper:
+  # 每次分页从当前路由的 JDBC 元数据识别方言，避免首次查询将后续数据库锁定。
+  autoRuntimeDialect: true
+  autoDialectClass: old
+  closeConn: true
+  reasonable: true
+  supportMethodsArguments: true
+  params: count=countSql
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    tags-sorter: alpha
+  group-configs:
+    - group: system
+      display-name: System API
+      paths-to-match: '/**'
+      packages-to-scan: com.platform.web.controller,com.platform.business
+
+referer:
+  enabled: false
+  allowed-domains: localhost,127.0.0.1
+
+xss:
+  enabled: true
+  excludes: ''
+  urlPatterns: /system/*,/monitor/*

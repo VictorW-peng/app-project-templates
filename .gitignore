@@ -1,0 +1,44 @@
+# Local and generated Python files
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/.venv/
+**/.venv-windows/
+python-mcp-template/**/.env
+
+# Node.js and frontend build outputs
+**/node_modules/
+**/dist/
+**/.vite/
+**/*.tsbuildinfo
+
+# Java and Maven build outputs
+**/target/
+**/.mvn/timing.properties
+
+# Runtime state, logs and test reports
+**/.runtime/
+**/logs/
+**/*.log
+**/test-results/
+**/playwright-report/
+coverage/
+output/
+
+# Local tools and editors
+.codex-temp/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local private overrides
+**/.env.*.local
+**/.env.private
+
+# Archived machine configuration
+archive/**/.env.local
+archive/**/.env.production

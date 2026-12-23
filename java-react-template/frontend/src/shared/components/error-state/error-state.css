@@ -1,0 +1,30 @@
+.error-state {
+  display: flex;
+  min-height: 240px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-3);
+  padding: var(--app-space-8);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-bg-container);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.error-state__icon {
+  color: var(--app-color-warning);
+  font-size: var(--app-font-size-page-title);
+}
+
+.error-state strong {
+  color: var(--app-color-text-heading);
+  font-size: var(--app-font-size-card-title);
+}
+
+.error-state p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--app-color-text-secondary);
+}

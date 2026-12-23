@@ -1,0 +1,6 @@
+# Template .env.local/.env.test/.env.production are versioned defaults.
+.env.*.local
+.env.private
+.runtime/
+**/target/
+*.log

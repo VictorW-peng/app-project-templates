@@ -1,0 +1,26 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.bootstrap.init_app import create_app
+from tests.conftest import build_test_settings
+
+
+def test_full_startup_exposes_runtime_surfaces_and_dev_artifacts(monkeypatch) -> None:
+    monkeypatch.setattr("app.api.health.check_database", lambda _url: True)
+    app = create_app(settings=build_test_settings())
+    project_root = Path(__file__).resolve().parents[2]
+
+    with TestClient(app) as client:
+        readiness = client.get("/health/readiness")
+        metrics = client.get("/metrics")
+        scheduler = client.get("/internal/scheduler/status")
+
+    assert readiness.status_code == 200
+    assert metrics.status_code == 200
+    assert scheduler.status_code == 200
+    assert scheduler.json()["jobs"] == []
+    assert (project_root / ".env.local").exists()
+    assert (project_root / ".env.production").exists()
+    assert "DATABASE__URL" in (project_root / "README.md").read_text(encoding="utf-8")
+    assert "Prometheus" in (project_root / "README.md").read_text(encoding="utf-8")

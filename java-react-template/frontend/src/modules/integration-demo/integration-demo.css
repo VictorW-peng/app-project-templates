@@ -1,0 +1,17 @@
+.integration-demo {
+  display: grid;
+  gap: var(--app-space-6);
+}
+
+.integration-demo__adapter {
+  min-width: 0;
+  padding: var(--app-layout-container-block) var(--app-layout-container-inline);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-bg-container);
+}
+
+.integration-demo__adapter h3 {
+  margin: 0 0 var(--app-space-4);
+  font-size: var(--app-font-size-card-title);
+}
