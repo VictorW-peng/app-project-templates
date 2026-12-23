@@ -40,4 +40,4 @@
 | UI 与数据 | Ant Design 6.3.6、Ant Design Icons 6.1.1、Day.js 1.11.20、TanStack Query 5.99.2、Zod 4.3.6 |
 | 接口与测试 | @hey-api/openapi-ts 0.97.3、Vitest 4.1.5、MSW 2.13.5、Playwright Test 1.59.1 |
 
-两套模板均声明包管理器为 npm 11.9.0。完整版本见 [Java 版依赖清单](../../java-react-template/frontend/package.json)和 [Python 版依赖清单](../../python-react-template/frontend/package.json)。独立后台的菜单、认证和路径配置见 [Java 前端指南](../../java-react-template/frontend/docs/guide.md)；运行时配置和宿主嵌入协议见 [Python 前端指南](../../python-react-template/frontend/docs/guide.md)。
+依赖版本以本基座 package.json 为准；认证契约见 [应用认证契约](../../../standards/auth-contract.md)，模块接入见 [模块契约](../module-contract.md)。

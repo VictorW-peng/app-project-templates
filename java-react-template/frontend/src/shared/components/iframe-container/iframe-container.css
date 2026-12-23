@@ -1,7 +1,0 @@
-.iframe-container {
-  width: 100%;
-  min-height: 480px;
-  border: 0;
-  border-radius: var(--app-radius-container);
-  background: var(--app-color-bg-control);
-}

@@ -40,12 +40,11 @@ class GenericDocumentationTests(unittest.TestCase):
     def test_shared_reference_materials_exist(self):
         for name in (
             "python/python-development-standard.md",
-            "frontend/ai-ui-design-engineering-standard.md",
-            "frontend/ai-feature-development-standard.md",
+            "java/alibaba-java-taishan-coding-standard.md",
+            "java/spring-boot-common-development-standard.md",
             "database/postgresql-database-standard-v1.1.md",
-            "ui/xinjing-integrated-ai-app-ui-standard-20260604.md",
-            "ui/xinjing-integrated-ai-app-ui-standard-v3.2.html",
-            "templates/frontend/ai-ui-design-brief.md", "templates/service-feature-design.md",
+            "auth-contract.md",
+            "templates/service-feature-design.md",
         ):
             self.assertTrue((LIBRARY / name).is_file(), name)
 

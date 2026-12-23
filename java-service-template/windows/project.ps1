@@ -53,7 +53,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
                 Copy-Item -LiteralPath (Join-Path $script:Root ".env.$Environment") -Destination (Join-Path $script:Root "dist/.env.$Environment") -Force
                 Copy-Item -LiteralPath (Join-Path $script:Root 'docs/operations.md') -Destination (Join-Path $script:Root 'dist/README.md') -Force
                 Write-Manifest (Join-Path $script:Root 'dist') 'SHA256SUMS'
-            } elseif (-not (Test-Path -LiteralPath (Join-Path $script:Root 'platform-server/target/java-react-template-backend.jar'))) { throw 'Expected backend JAR is missing.' }
+            } elseif (-not (Test-Path -LiteralPath (Join-Path $script:Root 'platform-server/target/java-backend-template.jar'))) { throw 'Expected backend JAR is missing.' }
         }
         'start' {
             Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required:($script:JavaKind -eq 'web')

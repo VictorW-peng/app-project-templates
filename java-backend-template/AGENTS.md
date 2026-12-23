@@ -1,0 +1,61 @@
+# Java 后端工程协作规则
+
+Windows 原生安装、构建、验证、启停和清理使用 [Windows 入口](windows/README.md) 中的同名 PowerShell 脚本；Linux 沿用下文 `.sh`。两者保持同一工具链基线，依赖与进程记录按操作系统分开维护。
+
+本文件是本工程的后端协作契约；维护仓库内同时遵循上级规则，复制为独立项目后作为本项目根契约。文内工程路径以维护仓库根为基准，独立项目按本项目根目录理解。开发入口见 [后端文档](docs/README.md)。
+
+## 技术事实
+
+本项目是 Spring Boot 4 应用后端模板：RuoYi 3.9.2 分层裁剪为认证基座，加上 `platform-business` 业务承载模块。技术基线为 JDK 17.0.20、Maven 3.9.16、PostgreSQL、原生 MyBatis XML + PageHelper；缓存可选 Redis 或 PostgreSQL 数据库缓存，Oracle 为可选扩展数据源。认证接口实现[认证契约](../standards/auth-contract.md)的 `/api/auth/*` 五端点，认证错误统一为 `{ "error": { "code", "message", "details" } }`；不提供注册、刷新令牌和管理后台界面。不要恢复管理 Controller、代码生成器、Quartz、Excel 导入导出、设备识别等管理面能力，也不要改回 MySQL 或 MyBatis-Plus。
+
+## 开始前
+
+- 若目录已初始化 Git，先运行 `git status --short` 并保留已有改动。
+- 先搜索现有 Controller、Service、Mapper/XML、权限码和测试，再修改；开发约定见[开发指南](docs/development.md)，接口与错误码见[接口规范](docs/api.md)。
+- 环境为 `local`、`test`、`production`；context-path 固定为 `/api`，端口默认 15011。三份标准 .env 文件可提交，私有值经进程环境或忽略的同环境覆盖文件提供。
+- 派生项目先阅读[使用与派生指南](docs/project-guide.md)，并按[能力选配](docs/feature-selection.md)记录缓存后端、Oracle、Python 服务等选项与验收结果；产品版本、框架基线和第三方版本分别管理，禁止全仓文本替换。
+
+## 源码边界
+
+- 本工程根是 Maven 多模块源码：`platform-common`（公共无业务语义类型）、`platform-core`（安全、验证码、缓存、数据源等基础设施）、`platform-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`platform-server`（启动聚合与认证 Controller）、`platform-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
+- 后端工具链基线为 JDK 17.0.20 与 Maven 3.9.16；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
+- 数据库结构和种子仅位于 [docs/database/](docs/database/README.md)，由 DBA 执行；应用和工程脚本不得建库、建表、迁移、写种子或修复数据。
+- 外部部署、Docker、代理和服务器运行目录不属于本仓库，除非用户明确扩展范围。
+
+## 修改规则
+
+- 保持 Controller -> Service -> Mapper 结构及 Spring Security 权限注解；新业务接口必须使用 Request DTO、Response VO 和显式 Assembler。
+- PostgreSQL Mapper 禁止引入 `IFNULL`、`FIND_IN_SET`、`DATE_FORMAT`、`INSERT IGNORE`、反引号等 MySQL 专用语法。
+- 平台主库保持 PostgreSQL；可选 Oracle 扩展数据源使用独立 Mapper/XML 和 `@DataSource(DataSourceType.ORACLE)`，遵循[多数据源接入](docs/operations/datasources.md)，不得将平台表路由到 Oracle 或在本地事务内跨库。
+- 业务接口默认权限码 `business:<resource>:<action>`，与 `@PreAuthorize` 和 DBA 权限种子一致；匿名、仅登录、权限控制三级按[接口规范](docs/api.md)明确标注。
+- 认证端点的路径、请求响应形状、错误码与[认证契约](../standards/auth-contract.md)保持一致；接口变化同步契约测试和 Springdoc OpenAPI，不引入第二套响应包装。
+- 新 HTTP 客户端传播 `X-Request-ID`；健康检查、Prometheus、结构化日志和容量配置遵循[可观测性文档](docs/operations/observability.md)。
+- 不得随意修改框架基线、依赖版本、锁文件、构建脚本、启停脚本或环境模板中的既有变量语义。框架基线包括 RuoYi 残余分层、Spring Boot、Java/Maven 工具链、Maven 插件、数据库驱动和分页/缓存等基础组件版本。只有当前任务明确要求、现有版本/脚本已被验证为问题根因，或新增功能确实必须调整时，才可最小范围修改；修改前说明原因和影响，修改后同步相关文档并完成对应验证。
+- 不提交真实数据库密码、Redis 密码、Token secret、账号或种子密码。
+- 所有 `.env`、`.env.<env>` 和环境变量模板必须按运行、数据库、缓存、认证、日志、容量等主题使用中文标题和空行分段；每个配置项在紧邻上一行添加中文备注，至少说明用途；涉及时间、容量或数量时写明单位和默认策略，涉及密码、Token、密钥或连接凭据时标明敏感级别与注入要求。新增、删除或重命名变量时同步对应环境模板和配置文档。
+
+## 业务二开规则
+
+- 已预建 business 业务模块，Maven 名称为 `platform-business`，根包为 `com.platform.business`。普通自定义业务统一在此按领域开发，修改前阅读 [business 模块规则](platform-business/AGENTS.md) 和该目录 README，不重复创建业务承载模块。
+- 不要按每张表或每个 CRUD 拆 Maven 模块；只有领域边界、依赖和发布职责已经独立时，才可再拆领域模块。
+- `platform-system` 只维护认证所需的用户、角色、菜单权限和登录日志，不承载具体业务；`platform-core` 与 `platform-common` 不得承载业务语义。
+- 自定义业务的 Controller、Request DTO、Response VO、Assembler、Domain、Service、Mapper 和领域错误码全部放在 `platform-business/src/main/java/com/platform/business/<domain>/`，Controller 使用同领域 `controller/` 子包；Mapper XML 放在 `platform-business/src/main/resources/mapper/business/<domain>/`。server 只负责启动聚合及认证接口，不承载自定义业务 Controller。
+- 依赖方向保持 `platform-server -> platform-business -> platform-common`；确需读取平台用户、角色模型时，`platform-business` 才依赖 `platform-system`，不得反向依赖 `platform-server`。
+- 正式业务编码前复制并填写[后端功能设计模板](docs/designs/template.md)，至少明确范围、角色、接口权限矩阵、数据模型、事务、并发、缓存、敏感数据、外部依赖、测试和发布回滚；未决项不得由 AI 擅自补成事实。
+
+## 操作规则
+
+- 依赖、构建、验证、启停和清理使用本目录脚本：`bash ./install.sh`、`bash ./build.sh`、`bash ./verify.sh`、`bash ./start.sh local|test`、`bash ./restart.sh local|test`、`bash ./stop.sh`、`bash ./clean.sh`；Windows 使用 `./windows/` 同名入口。
+- 不直接杀进程，不绕过 PID 身份检查。
+- 不连接或修改远程服务器、生产数据库、容器和代理，除非用户明确授权。
+- 删除、终止进程、覆盖发布目录或数据库写入前，先核对精确目标、影响和回滚方式。
+
+## 最低验证
+
+- 完整验证运行 `bash ./verify.sh`（Windows `./windows/verify.ps1`）；若本机缺少基线 JDK/Maven，至少完成 POM/XML 解析和 PostgreSQL 语法静态扫描，并明确报告未编译原因与实际使用的工具链版本。
+- 接口变化验证认证/权限设计、路径、请求和响应，以及契约测试与 OpenAPI 一致。
+- 纯文档整理检查相对链接、旧路径和受影响脚本语法。
+
+完成说明必须列出变更摘要、关键文件、验证结果、未验证项和剩余风险。
+
+跨项目通用要求可查阅[公共规范库](../standards/README.md)；本项目自己的初始化、框架/业务规范和契约测试仍由本项目维护。

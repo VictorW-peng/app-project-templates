@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createAppRuntime } from '../../src/bootstrap/create-app-runtime';
 
 const config = {
-  app: { id: 'python-react-template', name: 'Python React Template', env: 'local', version: '0.1.0' },
+  app: { id: 'react-frontend-template', name: 'React Frontend Template', env: 'local', version: '0.1.0' },
   platform: {
     embedMode: 'standalone',
     enableThemeSync: true,
