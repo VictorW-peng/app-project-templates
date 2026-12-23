@@ -10,4 +10,4 @@ Windows 原生操作见 [前端脚本](frontend/windows/README.md) 与 [后端�
 - [模板初始化指南](docs/template-initialization.md)：仅维护/派生模板时使用。
 - [协作规则](AGENTS.md)、[当前状态](docs/STATUS.md)。
 
-前后端在自己的目录使用 build.sh [local|test|production]，默认 production；没有仓库根统一发布层。MCP 位于独立 python-mcp-template 工程，不共享虚拟环境。真实凭据由运行环境注入，数据库结构与种子由 DBA 审核执行。
+前后端在自己的目录使用 build.sh [local|test|production]，默认 production；没有仓库根统一发布层。真实凭据由运行环境注入，数据库结构与种子由 DBA 审核执行。

@@ -6,7 +6,6 @@
 **/.mypy_cache/
 **/.venv/
 **/.venv-windows/
-python-mcp-template/**/.env
 
 # Node.js and frontend build outputs
 **/node_modules/

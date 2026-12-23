@@ -8,7 +8,6 @@
 | --- | --- | --- | --- |
 | java-react-template/ | 原完整版 Java + React，保留若依管理体系 | [Java 规则](java-react-template/AGENTS.md) | [Java 文档](java-react-template/docs/README.md) |
 | python-react-template/ | 恢复的原 FastAPI + React 框架 | [Python 规则](python-react-template/AGENTS.md) | [Python 文档](python-react-template/docs/README.md) |
-| python-mcp-template/ | 独立纯 Python MCP，无 React | [MCP 规则](python-mcp-template/AGENTS.md) | [MCP 文档](python-mcp-template/docs/README.md) |
 | java-service-template/ | 独立 Spring Boot 服务，无前端与若依管理体系 | [独立 Java 规则](java-service-template/AGENTS.md) | [独立 Java 文档](java-service-template/docs/README.md) |
 | python-service-template/ | 独立 Python HTTP/CLI 模板，无前端 | [独立 Python 规则](python-service-template/AGENTS.md) | [独立 Python 文档](python-service-template/docs/README.md) |
 
@@ -26,8 +25,8 @@
 - 凭据不提交、不写进文档、日志、URL 或交付模板。新增/变更 .env 和变量模板按主题使用中文标题和空行，每个变量上一行注明用途、单位、默认策略；敏感项注明运行环境注入。
 - 各程序直接维护并提交 `.env.local`、`.env.test`、`.env.production`，不另设 example 副本。标准文件仅含可提交默认值和占位值；本机覆盖 `.env.<环境>.local`、`.env.private` 保持 Git 忽略且不入包。Java 后端已有私有配置由同环境覆盖文件承接，进程环境优先。
 - 安装、启停、构建、验证和清理使用所在目录脚本。人工启停不得直接使用 uvicorn、npm run dev、kill/pkill/killall，不绕过 PID 身份校验；测试框架临时子进程按本版规则管理。
-- 各程序在自己的目录 build.sh 构建，Java 后端完整验证用 verify.sh；不恢复仓库根 release 聚合，不要求先提交或工作区干净。Python/MCP 虚拟环境和依赖分别维护，不跨系统复制 node_modules、.venv 或运行缓存。
-- npm/Corepack 源以项目 .npmrc 为准，默认官方 npm；Python/MCP 按自己的受控依赖配置，不修改全局源、不为换源升级版本。具体安装约束见各工程规则。
+- 各程序在自己的目录 build.sh 构建，Java 后端完整验证用 verify.sh；不恢复仓库根 release 聚合，不要求先提交或工作区干净。Python 虚拟环境和依赖分别维护，不跨系统复制 node_modules、.venv 或运行缓存。
+- npm/Corepack 源以项目 .npmrc 为准，默认官方 npm；Python 按自己的受控依赖配置，不修改全局源、不为换源升级版本。具体安装约束见各工程规则。
 - 不擅自操作远程服务器、生产数据库、容器、代理或外部发布目录。删除、终止进程、数据库写入或发布覆盖前核对精确目标、影响和回滚方式；已有授权不重复询问。
 - 根 standards/ 只维护可复用的通用规范与通用空白模板；项目自己的框架/业务规范、初始化指南、专项设计模板和实际设计在所属项目 docs/ 维护，契约测试在所属项目 tests/ 维护。AGENTS 是就近执行规则，源码旁模块 README 保留；不把项目专属要求抽成公共强制项。
 - 实质进展更新所涉及工程的 docs/STATUS.md；只保留当前实现、最近验证和待办，历史变更通过 Git 追溯，不逐轮复制状态快照，也不在仓库根堆叠交接和进度文件。
@@ -36,6 +35,6 @@
 
 ## 验证与交付说明
 
-- 前端行为变化最低运行 lint、lint:styles、npm test、build；Java/Python 后端、独立服务与 MCP 运行所在目录 verify.sh。接口变化验证认证/权限设计、路径、请求和响应及 OpenAPI 一致；未接入权限体系的模板不得虚构权限码已验证。
+- 前端行为变化最低运行 lint、lint:styles、npm test、build；Java/Python 后端与独立服务运行所在目录 verify.sh。接口变化验证认证/权限设计、路径、请求和响应及 OpenAPI 一致；未接入权限体系的模板不得虚构权限码已验证。
 - 纯文档整理检查链接、旧路径、文档/复制契约测试及受影响脚本语法；不因此重复完整业务构建或扩展手机、截图和响应式验收。
 - 缺少环境或真实依赖时报告具体限制。完成时说明变更、关键文件、实际检查、未验证项与剩余风险，区分文件生成、检查通过、运行成功与目标验收。
