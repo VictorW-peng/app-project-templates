@@ -52,6 +52,10 @@
 - 流式响应（SSE）路径须关闭代理缓冲与缓存，透传 `Authorization`、`Last-Event-ID`；
 - 生产网关同源转发，认证头透传策略与基座一致。
 
+Linux 原生和镜像均使用 [Nginx 站点模板](../deploy/nginx/site.conf.template)。上游地址仅接受 HTTP(S) 源地址，例如 `http://backend:15011`，不带账号、路径、查询参数或尾斜杠。构建路径为 `/orders/` 时，`/orders/api/auth/me` 转发至 `API_PROXY_TARGET` 的 `/api/auth/me`，`/orders/api/health/liveness` 转发至 `/health/liveness`。配置 `AGENT_PROXY_TARGET` 后，`/orders/api/agent/events` 优先转发至 Agent 的 `/api/events` 并关闭响应缓冲。未配置时走通用 API 规则。
+
+浏览器刷新应用页面可回退首页。配置、静态文件不存在时返回 404，API 保留上游的状态码和响应体。生产部署需在实际前缀下核对 `runtime-config.json` 和 `integration/manifest.json`。
+
 ## 明确不提供
 
 - 全局状态库、第二套路由、主题切换器（基座按配置单一主题）；

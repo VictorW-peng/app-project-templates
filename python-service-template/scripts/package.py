@@ -1,16 +1,31 @@
-"""Build a source archive with locked dependencies and an explicit allowlist."""
+"""Build the Linux runtime archive from the explicit source allowlist."""
 
-import hashlib
+import sys
 import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = [
-    "pyproject.toml", "uv.lock", "uv.toml", "README.md", "AGENTS.md",
-    ".gitignore", ".gitattributes", ".env.local", ".env.test", ".env.production",
-    "install.sh", "start.sh", "restart.sh", "stop.sh", "verify.sh", "build.sh", "clean.sh",
+    "pyproject.toml", "uv.lock", "uv.toml", "README.md",
+    ".env.local", ".env.test", ".env.production",
+    "service.sh", "scripts/linux/service.sh", "scripts/linux/project.sh",
 ]
-EXCLUDED_DIRECTORIES = {"tests", "__pycache__", ".pytest_cache", ".ruff_cache"}
+
+
+def runtime_files(*, production_only=False):
+    candidates = [ROOT / name for name in ROOT_FILES]
+    candidates.extend((ROOT / "src").rglob("*.py"))
+    for path in sorted(candidates):
+        relative = path.relative_to(ROOT)
+        if production_only and relative.as_posix() in {".env.local", ".env.test"}:
+            continue
+        if "tests" in relative.parts or "__pycache__" in relative.parts:
+            continue
+        if path.resolve() != path or path.is_symlink():
+            raise ValueError("Refusing symlink source")
+        if not path.is_file():
+            raise ValueError(f"Missing runtime file: {relative}")
+        yield relative
 
 
 def package() -> Path:
@@ -19,31 +34,23 @@ def package() -> Path:
         raise ValueError("Refusing symlink dist directory")
     dist.mkdir(exist_ok=True)
     output = dist / "python-service-template.tar.gz"
-    checksum = dist / "SHA256SUMS"
-    if output.is_symlink() or checksum.is_symlink():
+    if output.is_symlink():
         raise ValueError("Refusing symlink build output")
-    files = [ROOT / name for name in ROOT_FILES]
-    # Independently copied projects may keep their adopted standards locally.
-    files.extend(
-        path for path in (ROOT / "standards").rglob("*")
-        if path.is_file() and path.suffix in {".md", ".html"}
-    )
-    for folder in ["src", "scripts", "docs", "windows"]:
-        files.extend(
-            path for path in (ROOT / folder).rglob("*")
-            if path.is_file() and not EXCLUDED_DIRECTORIES.intersection(
-                path.relative_to(ROOT).parts
-            ) and path.suffix != ".pyc"
-        )
+    files = list(runtime_files())
     with tarfile.open(output, "w:gz") as archive:
-        for path in sorted(files):
-            if path.is_symlink():
-                raise ValueError("Refusing symlink source")
-            archive.add(path, arcname=path.relative_to(ROOT), recursive=False)
-    checksum.write_text(f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output.name}\n")
-    print(f"Built {output.name} with SHA256SUMS (source archive; wheels not included)")
+        for relative in files:
+            archive.add(ROOT / relative, arcname=relative, recursive=False)
+    print(f"Built {output.name} (locked sources, no wheels)")
     return output
 
 
 if __name__ == "__main__":
-    package()
+    if len(sys.argv) == 1:
+        package()
+    else:
+        from shutil import copy2
+
+        destination = Path(sys.argv[1])
+        for relative in runtime_files(production_only=True):
+            (destination / relative).parent.mkdir(exist_ok=True, parents=True)
+            copy2(ROOT / relative, destination / relative)

@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    env_file:
+      - .env.production
+    environment:
+      APP__ENV: production
+      SERVER__HOST: "0.0.0.0"
+      SERVER__PORT: "15012"
+      DATABASE__URL:
+      DATABASE__SCHEMA: "${DATABASE__SCHEMA:-app}"
+      SCHEDULER__ENABLED: "${SCHEDULER__ENABLED:-false}"
+    ports:
+      - "127.0.0.1:15012:15012"

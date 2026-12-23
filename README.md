@@ -1,6 +1,6 @@
 # 应用项目代码模板
 
-一个可插拔前端基座、两套应用后端模板和两套独立服务模板。各程序在自己的目录构建，源码与外部部署项目分开维护。
+一个可插拔前端基座、两套应用后端模板和两套独立服务模板。各程序在自己的目录构建，支持独立生产部署，也可由外部项目组合编排。
 
 通用规范集中在 [standards/](standards/README.md)（Java/Python 编码、数据库通则、[认证契约](standards/auth-contract.md)、设计模板）；前端规范随前端基座自带（react-frontend-template/docs/standards/）。
 
@@ -16,7 +16,7 @@
 
 | 程序 | 默认端口 |
 | --- | --- |
-| react-frontend-template（开发服务器） | 15010 |
+| react-frontend-template（开发服务器和生产站点） | 15010 |
 | java-backend-template | 15011 |
 | python-backend-template | 15012 |
 | java-service-template | 15013 |
@@ -38,7 +38,7 @@ app-service-platform/
 
 ## 派生规则
 
-五套模板分别独立使用。按本套初始化指南直接复制源码、开发工具、测试、锁文件、Windows/Linux 脚本及三份标准配置；项目名称和能力选择按实际业务改写。
+五套模板分别独立使用。按本套初始化指南直接复制源码、开发工具、测试、锁文件、Windows/Linux 脚本、容器和部署文件、template.json 及三份标准配置，派生业务项目后创建 application.json；项目名称和能力选择按实际业务改写。
 
 - 需要登录与业务数据的应用 → `react-frontend-template + java-backend-template` 或 `+ python-backend-template`；
 - agent 等 AI 能力模块挂载进前端基座，其服务作为独立服务模板部署；
@@ -46,34 +46,42 @@ app-service-platform/
 
 README 负责使用入口，AGENTS 定义就近执行规则，开发指南定义架构、接口、数据与完成标准。新项目验收从实际结果开始记录。
 
-## Windows 原生入口
+## 从源码构建 Docker 镜像
 
-六个可运行目录各自提供 `windows/`，使用 PowerShell 5.1 或 7，直接调用本机工具链。Linux 保留原 Shell 入口。安装、验证、构建、启停和清理的 Windows 用法见各工程 windows/README.md。Windows 进程记录与日志放在各程序 `.runtime/windows/`，Python 默认虚拟环境为 `.venv-windows/`。
+进入任一工程目录，具备 Docker、Linux 容器构建环境及依赖源访问能力即可构建。无需在宿主预装该程序的开发工具链，也无需提前生成 JAR、dist 或离线依赖包。
 
-## 三套环境配置
+```bash
+cd java-service-template
+docker build -t example:local .
+```
 
-六个运行目录直接提供可提交的 `.env.local`、`.env.test`、`.env.production`。local 用于开发，test 用于测试，production 用于生产；配置只保存默认值与占位值，真实地址、账号和凭据由环境注入。test 不启用 local 示例/默认权限。
+需要同时构建和启动时，改用该工程的 `docker compose up -d --build`，用 `docker compose ps`、`docker compose logs -f`、`docker compose down` 管理本地实例。应用后端启动需要另行准备数据库等依赖，详见各工程指南。
 
-Linux 使用 `bash ./start.sh test`、`bash ./restart.sh test`，Windows 使用 `./windows/start.ps1 test`、`./windows/restart.ps1 test`；切换环境先停止或重启，构建使用 `build.sh test` 或 `windows/build.ps1 test`。生产启停仍由外部交付流程管理。
+## 原生命令
 
-Git 与源码包包含三份标准配置，排除 `.env.<环境>.local`、`.env.private` 等本机文件。
-
-## 各工程构建
-
-| 执行目录 | 命令 | 主要产物 |
+| 操作 | Windows | Linux |
 | --- | --- | --- |
-| react-frontend-template/ | `bash ./build.sh production` | dist/，含 SHA256 清单 |
-| java-backend-template/ | `bash ./build.sh`；完整验证 `bash ./verify.sh` | platform-server jar |
-| python-backend-template/ | `bash ./build.sh production` | dist/，含源码、锁定依赖与启动入口 |
-| java-service-template/ | `bash ./build.sh production`；完整验证 `bash ./verify.sh` | dist/app.jar、SHA256SUMS |
-| python-service-template/ | `bash ./build.sh production`；完整验证 `bash ./verify.sh` | dist 归档和 SHA256SUMS |
+| 安装、验证 | `.\service.ps1 install`、`.\service.ps1 verify` | `bash service.sh install`、`bash service.sh verify` |
+| 前台开发 | `.\service.ps1 run local` | `bash service.sh run local` |
+| 后台运行 | `.\service.ps1 start test` | `bash service.sh start test` |
+| 状态、日志 | `.\service.ps1 status`、`.\service.ps1 logs` | `bash service.sh status`、`bash service.sh logs` |
+| 重启、停止 | `.\service.ps1 restart local`、`.\service.ps1 stop` | `bash service.sh restart local`、`bash service.sh stop` |
+| 构建、清理 | `.\service.ps1 build production`、`.\service.ps1 clean` | `bash service.sh build production`、`bash service.sh clean` |
 
-在目标目录执行 install.sh 准备依赖，start/restart/stop 管理开发服务。各程序 build.sh 与 Windows build.ps1 只生成应用产物，不自动执行测试或 lint。后端与独立服务通过 verify.sh / windows/verify.ps1 单独验证；前端使用 typecheck、lint、lint:styles、npm test。测试源码保留在模板中。
+前台运行时 Ctrl+C 停服，跟随日志时 Ctrl+C 只退出查看。Windows 原生运行支持 local 和 test，详见各工程 scripts/windows/README.md。Linux 还支持 production 启停、预检与可选的 systemd 托管。Windows 运行状态位于 .runtime/windows/，Python 环境为 .venv-windows/，与 Linux 独立维护。
 
-两套应用后端对应 app-deploy-platform 的 Java/Python Docker 或原生目录；独立服务按各自运行说明交给外部服务管理器。真实数据库、权限、代理与业务须另行验收，构建成功不代表目标部署完成。
+工程提交的 .env.local、.env.test、.env.production 仅含非敏感默认项和占位符。真实配置通过目标环境提供，私有覆盖文件、宿主依赖和运行状态均不入包。构建不会替代验证，应用启停和验证不执行数据库初始化。
 
-## 清理入口
+## 发布与迁移
 
-react-frontend-template 在根提供 clean.sh；两个后端与两个独立服务在各自目录提供 clean.sh。各工程的清理范围见自身说明；独立服务保留配置、虚拟环境及运行日志，只删除构建/检查产物。存在 PID 记录时先按所在工程的 stop.sh 处理，不通过清理脚本终止进程。
+本地构建使用命令执行时的源码，包括尚未提交的修改，不要求 Git 标签。正式交付在 Linux 业务工程目录使用 `python3 scripts/release.py`，校验检出的业务标签、干净工作区、application.json 和 template.json。原生包与镜像可从同一业务版本分别发布。生产 Compose 只运行已发布镜像。
 
-模板名称、展示身份和包元数据采用统一命名。既有数据库与 Redis 命名空间保留兼容约定，派生业务时按实际隔离需求配置。修改过程由 Git 追溯。
+| 工程 | 原生交付物 | 发布说明 |
+| --- | --- | --- |
+| React | 静态资源、集成清单与 Nginx 站点配置 | [前端](react-frontend-template/docs/delivery.md) |
+| Java 应用后端 | Spring Boot JAR | [Java 后端](java-backend-template/docs/delivery.md) |
+| Python 应用后端 | 锁定的源码和离线 wheels 或依赖清单 | [Python 后端](python-backend-template/docs/delivery.md) |
+| Java 独立服务 | Spring Boot JAR | [Java 服务](java-service-template/docs/delivery.md) |
+| Python 独立服务 | HTTP 或 CLI 源码及锁文件 | [Python 服务](python-service-template/docs/delivery.md) |
+
+**一次性切换。** 升级前在旧版本中先安全停服。旧的各操作 .sh 和 windows/*.ps1 不提供兼容入口，请按上表迁移。两个 Python 模板升级后须在各自环境重新运行一次 `install`，记录当前依赖输入。前端和 Python 后端移除 publish.sh，原来依赖 DEPLOY_ROOT 的流水线改为接收版本化原生包或镜像及 Compose 目录。现有外部目录由部署方保留和管理。升级失败时用上一版本的代码、配置和部署文件恢复。

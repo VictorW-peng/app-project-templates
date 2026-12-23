@@ -21,14 +21,20 @@ REQUIRED_PATHS = (
     ".env.production",
     "pyproject.toml",
     "uv.lock",
-    "install.sh",
-    "build.sh",
-    "verify.sh",
-    "start.sh",
-    "stop.sh",
-    "clean.sh",
-    "publish.sh",
-    "restart.sh",
+    "service.sh",
+    "service.ps1",
+    "scripts/linux/project.sh",
+    "scripts/linux/service.sh",
+    "scripts/start.sh",
+    "scripts/release.py",
+    "template.json",
+    "Dockerfile",
+    ".dockerignore",
+    "compose.yaml",
+    "deploy/compose/compose.yaml",
+    "deploy/compose/deploy.sh",
+    "tests/ops/service-contract.sh",
+    "docs/STATUS.md",
     "scripts/export_openapi.py",
     "src/app/bootstrap/init_app.py",
     "src/app/api/auth.py",
@@ -40,13 +46,13 @@ REQUIRED_PATHS = (
     "docs/docs/STATUS.md",
     "docs/docs/template-initialization.md",
     "docs/database/README.md",
-    "windows/README.md",
-    "windows/install.ps1",
-    "windows/build.ps1",
-    "windows/verify.ps1",
-    "windows/start.ps1",
-    "windows/stop.ps1",
-    "windows/clean.ps1",
+    "scripts/windows/README.md",
+    "scripts/windows/common.ps1",
+    "scripts/windows/project.ps1",
+    "scripts/windows/worker.ps1",
+    "scripts/windows/process-job.cs",
+    "scripts/windows/tests/control.tests.ps1",
+    "scripts/windows/collect_linux_wheels.py",
 )
 
 IGNORED_DIRECTORIES = {
@@ -121,8 +127,8 @@ class TemplateContractTests(unittest.TestCase):
         agents = (TEMPLATE_ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
         self.assertIn("禁止自动建库、建 schema、建表", agents)
-        self.assertIn("bash ./start.sh local", agents)
-        self.assertIn("bash ./stop.sh", agents)
+        self.assertIn("bash service.sh start local", agents)
+        self.assertIn("bash service.sh stop", agents)
         self.assertIn(".venv-windows", agents)
         self.assertIn("src/app/bootstrap/", agents)
 

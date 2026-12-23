@@ -3,8 +3,8 @@
 本模块只在 Vite `local` 开发环境注册 `/app/reference-examples` 路由。它用于帮助开发人员
 和代码 Agent 查找当前脚手架认可的实现方式，不代表真实业务数据或后端接口。
 业务功能开发还必须遵循
-[`AI 业务功能开发标准`](../../../../../docs/standards/frontend/ai-feature-development-standard.md) 和
-[`AI UI 设计与样式工程标准`](../../../../../docs/standards/frontend/ai-ui-design-engineering-standard.md)。
+[`AI 业务功能开发标准`](../../../docs/standards/frontend/ai-feature-development-standard.md) 和
+[`AI UI 设计与样式工程标准`](../../../docs/standards/frontend/ai-ui-design-engineering-standard.md)。
 
 ## 1. 按任务选择样例
 
@@ -63,4 +63,4 @@
 
 正式业务落地时，先复制 `scripts/module-contract.example.json` 填写业务契约，再生成模块骨架。
 样例中的名称、字段、权限、接口路径、状态值和金额只表达工程模式，不能作为真实需求提交。
-端到端模块结构可参考 [业务模块蓝图](../../../docs/templates/business-module-blueprint.md)。
+模块目录、清单和注册方式见[模块契约](../../../docs/module-contract.md)。

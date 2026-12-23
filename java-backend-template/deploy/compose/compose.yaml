@@ -1,0 +1,20 @@
+services:
+  app:
+    image: "${RELEASE_IMAGE:?missing release image}"
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 60s
+    env_file:
+      - "${APP_ENV_FILE:?set APP_ENV_FILE}"
+    environment:
+      APP_ENV: production
+      SERVER_ADDRESS: "0.0.0.0"
+      SERVER_PORT: "15011"
+      APP_UPLOAD_DIR: /app/data
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-15011}:15011"
+    volumes:
+      - uploads:/app/data
+
+volumes:
+  uploads:

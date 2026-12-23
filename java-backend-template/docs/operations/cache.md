@@ -19,7 +19,7 @@ database 模式不会创建 Redis 客户端，不需要 Redis 地址或密码，
 1. 新建环境先由 DBA 执行 [完整初始化](../database/postgresql-schema-and-seed.template.sql)，其中已包含缓存表，无需单独建表 SQL。表应由应用账号拥有，或由 DBA 授予 SELECT、INSERT、UPDATE、DELETE 权限。应用和工程脚本不会自动建表。
 2. 在维护窗口停止全部后端实例，设置 `CACHE_TYPE=database`。
 3. 设置新的 `CACHE_KEY_PREFIX`，同一应用所有实例保持一致。主库连接沿用 DATABASE_URL、DATABASE_USERNAME、DATABASE_PASSWORD。
-4. 所有实例使用对应环境的 `bash ./start.sh local` 或生产启动流程启动，检查 readiness、登录、退出、字典和参数缓存刷新。
+4. 所有实例使用对应环境的 `bash service.sh start local` 或生产启动流程启动，检查 readiness、登录、退出、字典和参数缓存刷新。
 
 源码中的 `.env.local` / `.env.production` 保持默认 Redis；只有修改开关并重启才切换。
 
@@ -44,7 +44,7 @@ TTL 由 PostgreSQL 时间判断，过期后立即不可读，物理删除允许�
 
 ## 验证与容量
 
-执行 `bash ./verify.sh`。可选真库测试要求 DBA 事先在专用本机空测试库执行完整初始化，准备包含缓存表的测试环境，再显式注入以下变量；用户名和密码不得写入仓库：
+执行 `bash service.sh verify`。可选真库测试要求 DBA 事先在专用本机空测试库执行完整初始化，准备包含缓存表的测试环境，再显式注入以下变量；用户名和密码不得写入仓库：
 
 ```dotenv
 # 本机独立测试库 JDBC URL，仅接受 localhost 或 127.0.0.1；未设置则跳过真库测试。
@@ -69,7 +69,7 @@ TTL 由 PostgreSQL 时间判断，过期后立即不可读，物理删除允许�
 - 命名空间只隔离逻辑 key，不提供 Redis ACL、内存、CPU 或连接数隔离；运维仍需配置受控账号和容量。前缀不得包含密码、Token 或隐私，日志不输出缓存值。
 - 不同应用/环境使用不同前缀，同一应用所有实例保持一致。更换前缀会使现有登录态、验证码及安全计数不可见；需重新登录并评估回滚时旧状态重新有效的风险，不自动清理旧 key。
 
-开发检查覆盖非法前缀、单键与批量操作、中文键、Hash 字段、Lua KEYS、TTL 及命名空间隔离；使用本项目 verify.sh，真实缓存和容量测试在受控环境另行验收。
+开发检查覆盖非法前缀、单键与批量操作、中文键、Hash 字段、Lua KEYS、TTL 及命名空间隔离；使用本项目 `bash service.sh verify`，真实缓存和容量测试在受控环境另行验收。
 
 ## 验收边界
 

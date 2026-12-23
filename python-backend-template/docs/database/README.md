@@ -9,8 +9,7 @@
 - `system-management-seed-postgresql.template.sql`：PostgreSQL 管理员、角色、菜单和关系的种子模板。
 - `system-management-seed-oracle.template.sql`：Oracle 管理员、角色、菜单和关系的种子模板。
 
-这些文件不是应用迁移，也不会被 `install.sh`、`start.sh`、`build.sh`、`publish.sh`
-或应用启动代码自动执行。执行前必须由 DBA 根据目标环境审核、备份并纳入数据库变更单。
+这些文件仅作 DBA 输入，不会被应用或脚本执行。执行前必须由 DBA 根据目标环境审核、备份并纳入数据库变更单。
 
 ## 初始化顺序
 

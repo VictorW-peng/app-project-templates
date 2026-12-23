@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    environment:
+      SERVICE_ENV: production
+      SERVICE_HOST: 0.0.0.0
+      SERVICE_PORT: "15013"
+    ports:
+      - "127.0.0.1:15013:15013"
+    stop_grace_period: 45s

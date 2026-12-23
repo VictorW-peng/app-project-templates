@@ -16,7 +16,7 @@
 
 ## 共同约定
 
-- Windows 原生操作使用各程序 `windows/` 中的 PowerShell 入口，先读该目录 README；Linux 继续使用原 `.sh`。Windows 状态在 `.runtime/windows/`，Python 默认 `.venv-windows/`；验证记录区分操作系统。
+- Windows 原生使用工程根 `service.ps1`，先读 `scripts/windows/README.md`。Linux 使用 `bash service.sh`。Windows 状态在 `.runtime/windows/`，Python 默认 `.venv-windows/`；验证记录区分操作系统。
 - 先检查当前文件和 git status，搜索已有实现、权限与测试，保留未提交工作、真实配置和凭据。
 - 端口分配：前端 15010、Java 后端 15011、Python 后端 15012、Java 服务 15013、Python 服务 15014。只允许 local、test、production 三套环境。
 - 业务 API 统一使用 `/api` 前缀；认证接口遵循 [standards/auth-contract.md](standards/auth-contract.md)，两个后端实现同一契约。
@@ -25,18 +25,18 @@
 - 凭据不提交、不写进文档、日志、URL 或交付模板。新增/变更 .env 变量按主题使用中文标题和空行分段，每个变量上一行注明用途、单位、默认策略；敏感项注明运行环境注入。
 - 各程序直接维护并提交 `.env.local`、`.env.test`、`.env.production`；本机覆盖 `.env.<环境>.local`、`.env.private` 保持 Git 忽略且不入包。
 - 安装、启停、构建、验证和清理使用所在目录脚本。人工启停不得直接使用 uvicorn、npm run dev、kill/pkill/killall，不绕过 PID 身份校验；测试框架临时子进程按本版规则管理。
-- 各程序在自己的目录 build.sh 构建，后端完整验证用 verify.sh；不恢复仓库根 release 聚合，不要求先提交或工作区干净。Python 虚拟环境和依赖分别维护，不跨系统复制 node_modules、.venv 或运行缓存。
+- 各程序在自己的目录用 `service.sh build` 或 `service.ps1 build` 构建，完整验证用 `verify`。可直接从当前源码 `docker build`，无需提交或干净工作区。正式发布仅在 Linux 用工程内 `scripts/release.py` 从业务 Git 标签取源码，要求整个业务仓库干净、当前提交与标签一致、模板和业务清单校验通过。禁止仓库根聚合发布。Python 虚拟环境和依赖分别维护，不跨系统复制 node_modules、.venv 或运行缓存。
 - npm/Corepack 源以项目 .npmrc 为准；Python 按自己的受控依赖配置，不修改全局源、不为换源升级版本。
-- 不擅自操作远程服务器、生产数据库、容器、代理或外部发布目录。删除、终止进程、数据库写入或发布覆盖前核对精确目标、影响和回滚方式。
+- Windows 仅支持 local、test 原生运行，允许 production 本地构建。Linux 另支持原生生产运行和 Compose 部署。生产部署使用版本化产物，配置和凭据在目标环境提供。取消旧命令和外部目录复制入口，不擅自操作远程服务器、生产数据库、容器、代理或外部发布目录。删除、终止进程、数据库写入或发布覆盖前核对精确目标、影响和回滚方式。
 - 根 standards/ 只维护可复用的通用规范、认证契约与通用模板；项目自己的框架/业务规范、初始化指南和契约测试在所属项目内维护。
 - 实质进展更新所涉及工程的 docs/STATUS.md；只保留当前实现、最近验证和待办，历史变更通过 Git 追溯。
 
 ## 派生规则
 
-五套模板分别独立使用。完整 Web 应用 = `react-frontend-template + java-backend-template`（或 `+ python-backend-template`）；agent 等 AI 能力模块挂载进前端基座；旁挂算法或工具服务用独立服务模板。按本套初始化指南直接复制、改写项目身份和目标文档；保留本套脚本、配置、锁文件、测试与 DBA 输入，采用的公共规范复制到目标并调整引用。修改规范时同步所属项目的初始化契约。
+五套模板分别独立使用。完整 Web 应用 = `react-frontend-template + java-backend-template`（或 `+ python-backend-template`）；agent 等 AI 能力模块挂载进前端基座；旁挂算法或工具服务用独立服务模板。按本套初始化指南直接复制、改写项目身份和目标文档；保留本套脚本、Dockerfile、.dockerignore、compose.yaml、deploy/、template.json、配置、锁文件、测试与 DBA 输入，按本套 docs/delivery.md 创建业务 application.json，采用的公共规范复制到目标并调整引用。修改规范时同步所属项目的初始化契约。
 
 ## 验证与交付说明
 
-- 前端行为变化最低运行 api:check、lint、lint:styles、npm test、build；Java/Python 后端与独立服务运行所在目录 verify.sh。接口变化验证认证/权限设计、路径、请求和响应及 OpenAPI 一致。
+- 前端行为变化最低运行 api:check、lint、lint:styles、npm test、build；Java/Python 后端与独立服务运行所在目录 `bash service.sh verify` 或 `./service.ps1 verify`，另行记录 Linux 发布与真实镜像验证结果。接口变化验证认证/权限设计、路径、请求和响应及 OpenAPI 一致。
 - 纯文档整理检查链接、旧路径、文档/复制契约测试及受影响脚本语法。
 - 缺少环境或真实依赖时报告具体限制。完成时说明变更、关键文件、实际检查、未验证项与剩余风险，区分文件生成、检查通过、运行成功与目标验收。

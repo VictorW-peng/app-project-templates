@@ -8,7 +8,7 @@ const config = {
     embedMode: 'standalone',
     enableThemeSync: true,
     enableAutoResize: true,
-    postMessageOriginAllowlist: ['http://127.0.0.1:8001'],
+    postMessageOriginAllowlist: ['http://127.0.0.1:15010'],
   },
   api: { baseUrl: '/api', timeoutMs: 10000 },
   auth: { required: false, loginPath: '/login' },

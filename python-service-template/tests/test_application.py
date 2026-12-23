@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
+
 import pytest
 
-pytest.importorskip("fastapi", reason="HTTP extra is not installed in CLI mode")
+mode = Path(sys.prefix) / ".service-mode"
+if mode.is_file() and mode.read_text().strip() == "cli":
+    pytest.skip("HTTP extra is disabled in CLI mode", allow_module_level=True)
 
 from fastapi.testclient import TestClient  # noqa: E402
 

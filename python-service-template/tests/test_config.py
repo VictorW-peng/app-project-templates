@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -23,6 +24,16 @@ def test_process_environment_and_cli(monkeypatch):
     assert Settings().port == 19083
     result = subprocess.run(
         [sys.executable, "-m", "service_app", "check-config"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, check=True, env={**os.environ, "PYTHONPATH": "src"},
     )
     assert result.stdout.strip() == "Configuration valid (production)"
+
+
+def test_invalid_cli_configuration_is_redacted():
+    result = subprocess.run(
+        [sys.executable, "-m", "service_app", "check-config"],
+        env={**os.environ, "PYTHONPATH": "src", "SERVICE_PORT": "private-value"},
+        capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "private-value" not in result.stderr

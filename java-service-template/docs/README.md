@@ -7,6 +7,8 @@
 | [开发指南](development.md) | 开发分层、接口、错误、数据与测试约定 |
 | [功能设计模板](../../standards/templates/service-feature-design.md) | 正式业务开发前填写 |
 | [运行说明](operations.md) | 工具链、配置、启停、构建与生产边界 |
+| [Windows 操作](../scripts/windows/README.md) | PowerShell 入口与进程控制 |
+| [交付流程](delivery.md) | 业务清单、正式版本、部署和回退 |
 | [状态记录](STATUS.md) | 实际验证和遗留事项 |
 
 源码与规则分别见 [工程说明](../README.md) 和 [AGENTS](../AGENTS.md)。

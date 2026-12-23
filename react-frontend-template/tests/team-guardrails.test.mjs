@@ -5,7 +5,7 @@ import test from 'node:test';
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 const readme = readFileSync('docs/guide.md', 'utf8');
 const agents = readFileSync('AGENTS.md', 'utf8');
-const standardsRoot = existsSync('docs/standards/README.md') ? 'docs/standards' : (existsSync('../standards/README.md') ? '../standards' : '../../standards');
+const standardsRoot = 'docs/standards';
 
 test('check script covers lint tests build and e2e', () => {
   assert.equal(
@@ -101,7 +101,7 @@ test('frontend governance requires the generic AI UI engineering standard', () =
   assert.equal(existsSync(standardPath), true);
   assert.equal(existsSync(briefPath), true);
   assert.match(agents, /docs\/standards\/frontend\/ai-ui-design-engineering-standard\.md/);
-  assert.match(readme, /docs\/standards\/frontend\/ai-ui-design-engineering-standard\.md/);
+  assert.match(readme, /\]\(standards\/frontend\/ai-ui-design-engineering-standard\.md\)/);
 
   const standard = readFileSync(standardPath, 'utf8');
   assert.match(standard, /AI UI 设计与样式工程标准/);

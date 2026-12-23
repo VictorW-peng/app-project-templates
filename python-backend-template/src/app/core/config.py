@@ -5,12 +5,14 @@
 业务系统自己的配置应在对应业务模块中扩展，不放入通用框架基线。
 """
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 from app.db.dialect import DatabaseDialect, database_dialect
 from app.observability.config import ObservabilitySettings
@@ -86,7 +88,7 @@ class SchedulerSettings(BaseModel):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        hide_input_in_errors=True,
         env_file_encoding="utf-8",
         case_sensitive=False,
         env_nested_delimiter="__",
@@ -99,7 +101,19 @@ class Settings(BaseSettings):
     scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
     observability: ObservabilitySettings = Field(default_factory=ObservabilitySettings)
 
+    @model_validator(mode="after")
+    def validate_production(self) -> "Settings":
+        if self.app.env == "production":
+            password = make_url(self.database.url).password
+            if password in (None, "", "replace-me"):
+                raise ValueError("Provide the production database connection at runtime")
+        return self
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    return Settings()
+    environment = os.getenv("APP__ENV")
+    if environment not in {"local", "test", "production"}:
+        raise ValueError("APP__ENV must be local, test or production")
+    defaults = Path(__file__).resolve().parents[3] / f".env.{environment}"
+    return Settings(_env_file=defaults)

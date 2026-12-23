@@ -56,12 +56,12 @@ platform-server → platform-business → platform-common
 在 `java-backend-template/` 工程根使用项目脚本：
 
 ```bash
-bash ./install.sh
-bash ./verify.sh
-bash ./start.sh local
+bash service.sh install
+bash service.sh verify
+bash service.sh start local
 ```
 
-依赖准备后日常不需重复 install；模块 POM 有变化时重新 install，再执行 build。完整打包使用 `bash ./build.sh`；重启/停止使用 `bash ./restart.sh local`、`bash ./stop.sh`。本模块没有独立启动类或端口，继承项目的 local/production 配置。
+依赖准备后日常不需重复 install；模块 POM 有变化时重新 install，再执行 build。完整打包使用 `bash service.sh build production`；重启/停止使用 `bash service.sh restart local`、`bash service.sh stop`。本模块没有独立启动类或端口，继承项目的 local/test/production 配置。
 
 新增功能验证正常/异常业务规则、事务回滚、数据范围、目标数据库 SQL 和普通用户 401/403/成功场景。API 变化从 Springdoc 同步 OpenAPI 快照并更新契约测试。没有实际业务逻辑时不添加虚构接口或占位测试。
 

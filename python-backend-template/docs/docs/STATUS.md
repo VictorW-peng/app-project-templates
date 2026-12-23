@@ -11,15 +11,17 @@
 - 不包含 Alembic 或自动建表；三份 `.env.<环境>` 只含可提交占位值，Windows 使用 `.venv-windows/`。
 - `tests-template/` 维护模板自身契约测试（目录结构、旧标识清零、模板边界），不进入目标业务项目。
 
+- Linux、Windows 使用 `service.sh`、`service.ps1`。生产环境使用 Linux 原生运行包或容器镜像。应用从标准环境文件和进程变量读取配置，生产拒绝模板口令，后台启动按数据库就绪判断。预检不运行调度器。
+
 ## 最近验证
 
-- Windows：`uv run pytest -q`（`$env:PYTHONPATH='src'`）78 passed、11 skipped（Linux 专项用例跳过），0 failed；测试覆盖认证契约、配置校验、SQL Mapper、调度、可观测性与交付边界。
-- `uv run pytest tests-template -q` 模板契约测试通过；模板目录内已无旧路径与旧标识引用。
-- 以下为此前工程验证记录；当前目标环境、外部依赖及部署验收仍按实际证据另行记录。原全栈时期的前端验证记录随前端拆分移出，由 react-frontend-template 自行维护。
+- Windows 原生隔离副本，Python 3.13.9、uv 0.9.26。使用 `.\service.ps1 install`、`verify`、`build production`。控制器契约 21 项通过，Ruff 通过，pytest 80 项通过，18 项 Linux 及发布专项跳过，模板契约 6 项通过。index 和 wheels 模式均成功，后者收集 26 个 Linux x86_64 运行依赖包。
+- WSL CentOS 10 下，Linux 控制器契约与 Compose 配置通过。独立导出 Docker 构建上下文，确认仅包含锁定元数据、必要脚本、生产默认配置、Python 源码和应用 SQL。
+- Linux 隔离容器使用 Python 3.13.18、uv 0.9.26。锁定依赖离线安装后，通过 `bash service.sh verify`、index 构建与清理检查。控制器契约和 Ruff 通过，pytest 通过 91 项，当时因容器未装 Git 跳过 5 项发布专项，另有 6 项模板契约通过。
+- 在禁用网络的 Linux 容器复制 Windows 生成的 wheels 产物，执行 `bash service.sh install production` 成功。确认生产预检拒绝模板口令。
+- WSL CentOS 10 使用 Git 2.52.0 单独运行 7 项 Linux 发布契约，全部通过。从临时业务仓的 v1.0.0 标签生成正式 source 包（后端 index），检查发布清单、运行入口、配置与依赖锁通过。
+- 后端运行镜像构建通过。从临时业务标签发布镜像归档和 Compose 目录，`prepare --load` 成功，`check` 拒绝未配置的生产环境。用断网容器验证生产预检拒绝占位凭据。关闭调度后将连接指向容器内不可达的回环端口，应用监听 0.0.0.0:15012，/health/liveness 返回 200，/health/readiness 返回 503。
 
 ## 待办与边界
 
-- 真实数据库、目标部署、回滚和外部集成验收仍需按实际环境记录；Windows 尚未连接真实数据库启动。
-- runtime_states 演示链路是可替换参考，不构成业务功能承诺。
-- 依赖基线沿用 `uv.lock` 锁定版本，未升级；换源或升级需按 AGENTS 依赖规则另行执行。
-- 本地提交与远程同步状态以 Git 记录为准。
+未连接真实数据库，未验收生产就绪、外部认证联调、正式版本切换与回退。多实例部署前需指定调度实例。

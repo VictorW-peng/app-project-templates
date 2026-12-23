@@ -13,8 +13,15 @@ describe('frontend user guide', () => {
 
     for (const text of [
       'npm ci',
-      'bash ./start.sh local',
-      'bash ./stop.sh',
+      'bash service.sh install',
+      'bash service.sh start local',
+      'bash service.sh stop',
+      'bash service.sh check production',
+      'bash service.sh verify',
+      'bash service.sh build production',
+      'PUBLIC_PATH',
+      'runtime-config.json',
+      'deploy/nginx/site.conf.template',
       'npm run build',
       'npm test',
       'npm run test:e2e',

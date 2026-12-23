@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { parseEnv } from 'node:util';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { deploymentPaths, rewriteApiPath } from './src/shared/config/deployment-paths';
+import { runtimeConfigSchema } from './src/shared/config/runtime-config-schema';
 
 const frontendRoot = path.dirname(fileURLToPath(import.meta.url));
 const supportedEnvironments = new Set(['local', 'test', 'production']);
@@ -15,8 +17,24 @@ function runtimeConfigPlugin(environment: string, base: string): Plugin {
     `runtime-config.${environment}.json`,
   );
 
+  const config = runtimeConfigSchema.parse(JSON.parse(fs.readFileSync(configPath, 'utf8')));
+  if (config.app.env !== environment) throw new Error('Runtime config does not match APP_ENV.');
+  const escaped = config.app.name.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]!);
   return {
-    name: 'runtime-config-development',
+    name: 'runtime-config',
+    transformIndexHtml: (html) => html.replace('__PROJECT_TITLE__', () => escaped),
+    writeBundle({ dir }) {
+      if (!dir) throw new Error('Missing build output directory.');
+      fs.copyFileSync(configPath, path.join(dir, 'runtime-config.json'));
+      fs.writeFileSync(path.join(dir, 'BUILD_ENV'), environment + '\n');
+      fs.writeFileSync(path.join(dir, 'PUBLIC_PATH'), base + '\n');
+    },
     configureServer(server) {
       server.middlewares.use(`${base}runtime-config.json`, (_request, response) => {
         response.statusCode = 200;
@@ -28,35 +46,19 @@ function runtimeConfigPlugin(environment: string, base: string): Plugin {
   };
 }
 
-/** 用所选环境 runtime-config 的应用名替换 index.html 标题占位符。 */
-function projectTitlePlugin(environment: string): Plugin {
-  const configPath = path.join(frontendRoot, 'runtime-config', `runtime-config.${environment}.json`);
-  let title = 'App';
-  try {
-    const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { app?: { name?: string } };
-    title = parsed.app?.name ?? title;
-  } catch {
-    // 配置缺失时保留默认标题；构建由后续 schema 校验兜底。
-  }
-  const escaped = title.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]!);
-  return {
-    name: 'project-title',
-    transformIndexHtml: (html) => html.replace('__PROJECT_TITLE__', () => escaped),
-  };
-}
-
 export default defineConfig(({ mode }) => {
   const environment = process.env.APP_ENV ?? (supportedEnvironments.has(mode) ? mode : 'local');
   if (!supportedEnvironments.has(environment)) {
     throw new Error(`Unsupported APP_ENV: ${environment}`);
   }
-  const values = loadEnv(environment === 'local' ? 'development' : environment, frontendRoot, '');
+  // Vite normally loads .env.local in every mode. Here it is exclusively the local environment.
+  const values = parseEnv(fs.readFileSync(path.join(frontendRoot, `.env.${environment}`), 'utf8'));
+  for (const file of ['.env.private', `.env.${environment}.local`]) {
+    const source = path.join(frontendRoot, file);
+    if (fs.existsSync(source)) Object.assign(values, parseEnv(fs.readFileSync(source, 'utf8')));
+  }
+  Object.assign(values, process.env);
+  if (values.APP_ENV !== environment) throw new Error('Conflicting APP_ENV.');
 
   const port = Number(values.FRONTEND_PORT ?? 15010);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -64,6 +66,11 @@ export default defineConfig(({ mode }) => {
   }
   const apiProxyTarget = values.API_PROXY_TARGET ?? 'http://127.0.0.1:15011';
   const agentProxyTarget = values.AGENT_PROXY_TARGET;
+  for (const target of agentProxyTarget ? [apiProxyTarget, agentProxyTarget] : [apiProxyTarget]) {
+    if (!/^https?:\/\/[A-Za-z0-9._-]+(?::[1-9]\d{0,4})?$/.test(target) || !URL.canParse(target)) {
+      throw new Error('Proxy target must be an HTTP(S) origin without credentials or a path.');
+    }
+  }
   const paths = deploymentPaths(values.PUBLIC_PATH ?? '/');
 
   const proxy: Record<string, { target: string; rewrite?: (path: string) => string }> = {};
@@ -83,11 +90,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: paths.base,
+    envDir: false,
     resolve: { alias: { '@': path.resolve(frontendRoot, 'src') }, dedupe: ['react', 'react-dom', 'antd', 'react-markdown'] },
     plugins: [
       react(),
       runtimeConfigPlugin(environment, paths.base),
-      projectTitlePlugin(environment),
     ],
     build: {
       manifest: true,
@@ -110,6 +117,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      // The Windows controller exclusively owns control.lock while probing Vite.
+      watch: { ignored: ['**/.runtime/**'] },
       host: values.FRONTEND_HOST ?? '127.0.0.1',
       port,
       strictPort: true,

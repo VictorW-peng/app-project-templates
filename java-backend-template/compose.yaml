@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    env_file:
+      - .env.production
+    environment:
+      APP_ENV: production
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "15011"
+      APP_UPLOAD_DIR: /app/data
+      DATABASE_URL: ${DATABASE_URL:?Supply the approved PostgreSQL JDBC URL}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:?Supply the database user}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Supply the database password}
+      TOKEN_SECRET: ${TOKEN_SECRET:?Supply the token secret}
+      CACHE_TYPE: ${CACHE_TYPE:-redis}
+      REDIS_HOST: ${REDIS_HOST:-}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      PYTHON_SERVICE_ENABLED: ${PYTHON_SERVICE_ENABLED:-false}
+      PYTHON_SERVICE_BASE_URL: ${PYTHON_SERVICE_BASE_URL:-}
+      PYTHON_SERVICE_INTERNAL_TOKEN: ${PYTHON_SERVICE_INTERNAL_TOKEN:-}
+      ORACLE_ENABLED: ${ORACLE_ENABLED:-false}
+      ORACLE_DATABASE_URL: ${ORACLE_DATABASE_URL:-}
+      ORACLE_DATABASE_USERNAME: ${ORACLE_DATABASE_USERNAME:-}
+      ORACLE_DATABASE_PASSWORD: ${ORACLE_DATABASE_PASSWORD:-}
+    ports:
+      - "127.0.0.1:15011:15011"
+    volumes:
+      - uploads:/app/data
+    stop_grace_period: 60s
+volumes:
+  uploads:

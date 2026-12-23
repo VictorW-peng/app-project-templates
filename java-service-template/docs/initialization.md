@@ -11,11 +11,11 @@
 ## 复制与身份改写
 
 1. 选定已验证来源提交，记录仓库、完整提交、日期与选择。复制路径以本模板根目录为基准，不复制其他同仓库工程。未提交模板须先说明来源和检查状态，不虚构已发布版本。
-2. 复制 `.gitattributes`、`.gitignore`、AGENTS.md、README.md、`.env.local`、`.env.test`、`.env.production`、根 Shell 脚本、src/、scripts/、tests/、windows/ 及运行所需配置。同时复制 pom.xml、.mvn/maven-settings.xml。
-3. docs/ 只复制 development.md、operations.md、feature-selection.md；生成目标 docs/README.md 与新的 STATUS.md。不要复制本文、模板 STATUS 或历史验收。本项目源码、测试及专项资料保留；公共规范采用 java/ 与 templates/service-feature-design.md，从维护仓库的 standards/ 复制到目标根 standards/，生成只列实际资料的规范索引，并改写链接。项目根文档的 ../standards/ 改为 standards/，docs 文档的 ../../standards/ 改为 ../standards/。
+2. 复制 `.gitattributes`、`.gitignore`、AGENTS.md、README.md、`.env.local`、`.env.test`、`.env.production`、`service.sh`、`service.ps1`、`template.json`、`Dockerfile`、`.dockerignore`、`compose.yaml`、`deploy/`、`src/`、`scripts/`、`tests/` 及运行所需配置。同时复制 pom.xml、.mvn/maven-settings.xml。
+3. docs/ 只复制 development.md、operations.md、delivery.md、feature-selection.md；生成目标 docs/README.md 与新的 STATUS.md。不要复制本文、模板 STATUS 或历史验收。本项目源码、测试及专项资料保留；公共规范采用 java/ 与 templates/service-feature-design.md，从维护仓库的 standards/ 复制到目标根 standards/，生成只列实际资料的规范索引，并改写链接。项目根文档的 ../standards/ 改为 standards/，docs 文档的 ../../standards/ 改为 ../standards/。
 4. 不复制 .git/、.venv/、node_modules/、target/、dist/、.runtime/、缓存、日志、真实 .env、凭据、私有环境覆盖和其他工程。检查复制树中没有符号链接指向外部内容。
-5. 根据项目名称推导 ASCII kebab-case 标识，开始改写前展示一次；中文名称可用简洁英文业务名。改写根 README、AGENTS 和 docs 索引为实际业务说明，保留适用工程规则，移除模板初始化入口和其他工程链接。
-6. 定点更新 Maven artifactId、name、finalName、Spring application.name 以及构建和启停脚本里的 JAR 名。基础 Java 包默认 com.example.service，若提供组织包名则同步源码目录、package、扫描与测试；不猜测公司域名。
+5. 保留 `template.json` 原始模板身份，按[交付流程](delivery.md)新建 `application.json`，填写应用名、业务版本、本工程在业务仓中的目录和采用的模板基线提交。根据项目名称推导 ASCII kebab-case 标识，开始改写前展示一次；中文名称可用简洁英文业务名。改写根 README、AGENTS 和 docs 索引为实际业务说明，保留适用工程规则，移除模板初始化入口和其他工程链接。
+6. 定点更新 Maven artifactId、name、finalName、Spring application.name 以及 Dockerfile、Linux 和 Windows 脚本中的构建 JAR 名，交付物名保持 `app.jar`。基础 Java 包默认 com.example.service，若提供组织包名则同步源码目录、package、扫描与测试；不猜测公司域名。
 7. 新 STATUS 记录来源、已确认与待定选择、复制检查结果及下一步。静态检查旧身份、文档链接、禁止项和相对路径，确保运行代码不依赖仓库父目录；公共规范的文档引用按可访问位置改写。
 
 ## 可复用请求

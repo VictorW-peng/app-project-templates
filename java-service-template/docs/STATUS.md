@@ -1,24 +1,24 @@
-# java-service-template 当前状态
+# Java 独立服务状态
 
-更新日期：2026-11-10。
+更新于 2026-12-23。
 
 ## 当前实现
 
-- build.sh / windows/build.ps1 只构建应用产物，测试与 lint 通过 verify 或独立测试命令执行；测试源码保留在项目内，构建产物排除测试目录。local/test/production 仍按原环境语义构建。
-- 本套直接复制、独立使用；完整保留本套脚本、配置、测试与 DBA 输入，公共规范按初始化指南复制并调整引用。采用公共 Java/Spring Boot 写法，单模块、接口、权限选配及数据边界由本套开发指南确定。
-- 独立 Spring Boot 服务，无数据库、缓存或正式认证；test/production 不注册 local 示例和 OpenAPI。
-- 直接维护可提交的 .env.local、.env.test、.env.production；标准配置只含默认值和占位值，不保留 example 副本。本机私有覆盖被 Git 忽略且不入包。
-- Linux 与 Windows 脚本各自维护依赖和进程，test 可构建与启停，production 由外部交付流程管理。
+- Spring Boot 4 单模块 HTTP 服务，无数据库和缓存。默认 15013，test 与 production 只提供 `/health`。
+- Linux 与 Windows 分别使用 `service.sh` 和 `service.ps1`。开发启动打包后运行单 JVM。Linux 可直接运行已交付的 `app.jar`，也可从源码构建生产镜像。
+- 可复制范围及清单维护见[初始化指南](initialization.md)。构建与运行要求见[运行说明](operations.md)。
 
 ## 最近验证
 
-- 本轮构建/测试分离：Linux verify 的 6 项 Java 测试及 Shell/清理契约通过，test 构建通过；日志确认跳过测试资源复制、测试编译和执行，JAR 无测试类。Windows 调用脚本语法通过，Java 工具链缺失，未实际构建。
-- 以下为此前工程验证记录；当前目标环境、外部依赖及部署验收仍按实际证据另行记录。
-- Linux verify（6 项 Java 测试与 Shell/清理契约）、test JAR 构建、启动/健康/停止通过；test 的示例与 OpenAPI 均返回 404。
-- Windows 公共脚本语法与 20 项进程/清理契约通过；Windows Java 构建/运行未执行。
-- 仓库 21 份标准配置均存在且未被 Git 忽略，28 个私有覆盖路径仍被忽略；源码导出选择全部标准配置，不包含私有文件。79 份 PowerShell 脚本在 5.1/7 解析通过。
+- Windows 11，PowerShell 5.1，独立副本临时使用 Microsoft JDK 17.0.20、Maven 3.9.16 和本机离线依赖。通过 `./service.ps1 install`、`verify`、`build production`，控制脚本 21 项和 Java 6 项通过，含 EnvironmentGuardTest、LocalApiTest 与 ProductionApiTest。PowerShell 7 复验 `verify` 也通过。未修改系统默认工具链。
+- Windows 使用测试端口 25713 验证 `start test`、`status`、`restart test`、`/health`、`stop`。运行时拒绝 `restart production`，原实例仍健康。
+- WSL CentOS 10 通过 Bash 语法、Linux 控制契约、生产配置契约、清理契约和 Compose 配置解析。
+- WSL CentOS 10 使用原生 Git 2.52.0 通过 7 项发布契约测试，临时业务仓按真实标签导出本工程源码成功。
+- Linux 断网容器使用 JDK 17.0.20、Maven 3.9.16 和只读依赖仓，通过 `bash service.sh install`、`verify`、`build production`，原生包解压后无需 Maven 即可启动。
+- WSL 临时业务仓通过 Git 2.52.0 和 `scripts/release.py --artifact source` 从 v1.0.0、v1.0.1 两个标签分别生成原生包。解压后逐版执行 `install production`，按 v1.0.0 → v1.0.1 → v1.0.0 验证 `check production`、`start production`、`status`、`/health` 与 `stop`，全部通过。
+- WSL Docker 29.9.3、Compose 5.7.1 在独立源码副本执行 `docker build` 和 `docker compose up -d --build --wait` 成功。镜像直接从 Maven Central 解析依赖，生产健康检查通过，`127.0.0.1:15013/health` 返回 UP，示例与 `/v3/api-docs` 均返回 404。另用断网运行层确认 `check` 拒绝环境冲突。
+- WSL 原生 Git 2.52.0 的临时业务仓通过 `scripts/release.py --artifact image` 从 v1.0.0、v1.0.1 构建并离线导出镜像。两版 `prepare --load`、`check` 和 `activate` 通过。B 配置缺失时拒绝激活，A 仍可访问。切换到 B 后模拟健康探针故障，重新激活 A，`/health` 通过。
 
-## 待办与边界
+## 待验收
 
-- Windows 缺 JDK 17.0.20、Maven 3.9.16；Mac、目标部署、真实业务及回滚未验收。
-- 本轮构建/测试分离及此前规范整理已完成；本地提交与远程同步状态以 Git 记录为准。旧公司传输包保持原样；仓库改名和交付边界见 [仓库入口](../../README.md)。
+- 当前模板没有真实业务和认证集成。镜像仓库拉取、生产网络和目标主机部署另行验收。

@@ -9,6 +9,8 @@ Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承�
 | 写接口、授权、分页、错误码 | [接口规范](api.md) |
 | 开发前明确真实需求和验收 | [功能设计空白模板](designs/template.md) |
 | 配置数据库与缓存 | [数据源](operations/datasources.md)、[缓存](operations/cache.md) |
+| JAR、镜像、上传目录与生产预检 | [运行说明](operations/runtime.md) |
+| 正式发布与回退 | [交付流程](delivery.md) |
 | 健康、指标、日志与容量 | [可观测性](operations/observability.md) |
 | 为新建数据库准备 SQL | [DBA 说明](database/README.md) |
 | 当前实现与最近验证 | [工程状态](STATUS.md) |
@@ -22,7 +24,7 @@ Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承�
 | 文件 | 用途 |
 | --- | --- |
 | `.env.local` / `.env.test` / `.env.production` | 可提交的三套默认值和占位配置，选择环境前核对资源地址与命名空间 |
-| `.env.<环境>.local` | Git 忽略的本机覆盖，不入包；进程环境优先于覆盖，覆盖优先于标准文件 |
+| `.env.<环境>.local` | Git 忽略的本机覆盖，不入包；进程变量、同环境覆盖、`.env.private`、标准文件依次取值 |
 | platform-server/src/main/resources/application.yml | 平台公共配置 |
 | application-datasource.yml | 数据源公共装配 |
 | application-local.yml / application-test.yml / application-production.yml | 环境配置；test/production 默认关闭 Swagger |
@@ -35,17 +37,20 @@ Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承�
 
 | 操作 | Linux | Windows 原生 |
 | --- | --- | --- |
-| 准备依赖 | bash ./install.sh | ./windows/install.ps1 |
-| 完整验证 | bash ./verify.sh | ./windows/verify.ps1 |
-| 本地启动 | bash ./start.sh local | ./windows/start.ps1 local |
-| 测试环境重启 | bash ./restart.sh test | ./windows/restart.ps1 test |
-| 停止服务 | bash ./stop.sh | ./windows/stop.ps1 |
-| 构建 JAR | bash ./build.sh | ./windows/build.ps1 production |
-| 清理产物 | bash ./clean.sh | ./windows/clean.ps1 |
+| 准备依赖 | bash service.sh install | ./service.ps1 install |
+| 完整验证 | bash service.sh verify | ./service.ps1 verify |
+| 前台调试 | bash service.sh run local | ./service.ps1 run local |
+| 查看状态 | bash service.sh status | ./service.ps1 status |
+| 跟随日志 | bash service.sh logs | ./service.ps1 logs |
+| 后台启动 | bash service.sh start local | ./service.ps1 start local |
+| 测试环境重启 | bash service.sh restart test | ./service.ps1 restart test |
+| 停止服务 | bash service.sh stop | ./service.ps1 stop |
+| 构建 JAR | bash service.sh build production | ./service.ps1 build production |
+| 清理产物 | bash service.sh clean | ./service.ps1 clean |
 
-local/test 切换先停止或重启；production 交外部服务管理器。日常启动使用 Maven spring-boot:run，不要求先打 JAR；build 跳过测试编译与执行，完整测试使用 verify。产物为 platform-server/target/java-backend-template.jar。
+开发启动打包后运行单 JVM。`build` 跳过测试编译与执行，完整测试使用 `verify`。源码产物为 `platform-server/target/java-backend-template.jar`。Linux 先执行 `install` 准备依赖，若 POM 或 Maven 配置变更需重跑以刷新 `.runtime/maven-inputs`。源码生产运行从 `bash service.sh install production` 开始，正式原生包使用 `app.jar`。
 
-Linux 启停依赖 /proc、setsid 等工具；Windows 使用自己的[脚本与进程记录](../windows/README.md)，不混用 Linux 依赖/运行状态。当前验证与工具链边界见[工程状态](STATUS.md)，脚本存在不等于本机已完成运行验收。
+Linux 启停依赖 /proc、setsid 等工具；Windows 使用自己的[脚本与进程记录](../scripts/windows/README.md)，不混用 Linux 依赖/运行状态。当前验证与工具链边界见[工程状态](STATUS.md)，脚本存在不等于本机已完成运行验收。
 
 ## Maven 依赖与缓存
 

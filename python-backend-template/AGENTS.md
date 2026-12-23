@@ -22,7 +22,7 @@
 | `tests-template/` | 模板自身契约测试，不进入目标业务项目 |
 | `docs/` | 使用指南、项目规范、DBA 输入与文档索引 |
 | `scripts/` | OpenAPI 导出等开发脚本 |
-| `windows/` | Windows PowerShell 入口，先读 [windows/README.md](windows/README.md) |
+| `scripts/windows/` | Windows PowerShell 入口，先读 [scripts/windows/README.md](scripts/windows/README.md) |
 
 README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计约束，代码和测试决定当前行为。不要维护相互冲突的第二套说明。
 
@@ -42,11 +42,11 @@ README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计
 
 ## 5. 脚本与依赖
 
-- 安装、启停、构建、验证、清理和发布使用目录自带脚本：`install.sh`、`start.sh`、`stop.sh`、`restart.sh`、`build.sh`、`verify.sh`、`clean.sh`、`publish.sh`；Windows 使用 [windows/](windows/README.md) 中同名 PowerShell 入口，先读该目录 README。
-- 手工启停本地服务使用 `bash ./start.sh local`、`bash ./start.sh test` 和 `bash ./stop.sh`。禁止直接运行 `uvicorn`、`kill`、`pkill` 或 `killall` 管理项目服务，不绕过 PID 身份校验；测试框架为临时端口拉起的隔离子进程除外。
+- Linux 使用 `bash service.sh`，Windows 使用 `.\service.ps1`，先读 [Windows 指南](scripts/windows/README.md)。两端以 install、run、start、stop、restart、status、logs、build、verify、clean 作为子命令。
+- 手工启停本地服务使用 `bash service.sh start local`、`bash service.sh start test` 和 `bash service.sh stop`。禁止直接运行 `uvicorn`、`kill`、`pkill` 或 `killall` 管理项目服务，不绕过 PID 身份校验；测试框架为临时端口拉起的隔离子进程除外。
 - Windows 虚拟环境固定 `.venv-windows/`，Linux 为 `.venv/`；两者分别安装维护，不跨系统复制虚拟环境或运行缓存。Windows 进程状态在 `.runtime/windows/`。
-- 依赖以 `uv.lock` 为唯一版本事实。变更依赖必须先改 `pyproject.toml`，再同步 `uv.lock` 并用安装脚本重装；不得绕过锁摘要校验，不修改全局源、不为换源升级版本。`verify.sh` 校验锁与已安装环境一致，过期即报错。
-- `publish.sh` 必须显式提供绝对 `DEPLOY_ROOT`；未经授权不连接远程服务器、生产数据库、容器或外部发布目录。
+- 依赖以 `uv.lock` 为唯一版本事实。变更依赖必须先改 `pyproject.toml`，再同步 `uv.lock` 并用安装脚本重装；不得绕过安装记录校验，不修改全局源、不为换源升级版本。`bash service.sh verify` 校验锁与已安装环境一致，过期即报错。
+- 正式发布按 [交付说明](docs/delivery.md) 使用 `scripts/release.py`；未经授权不连接远程服务器、生产数据库、容器或外部发布目录。
 
 ## 6. AI 修改流程
 
@@ -64,7 +64,7 @@ README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计
 | 改动范围 | 最低验证 |
 | --- | --- |
 | 文档或模板边界 | 检查链接与旧路径引用，运行 `uv run pytest tests-template -q` |
-| 业务代码或配置 | 在本目录运行 `bash ./verify.sh`；Windows 运行 [windows/verify.ps1](windows/verify.ps1) |
+| 业务代码或配置 | 在本目录运行 `bash service.sh verify`；Windows 运行 `.\service.ps1 verify` |
 | 认证接口 | 契约测试覆盖 captcha、login、me、logout、password 及错误形态 |
 
 验证失败必须修复根因，不删除测试或放宽约束制造通过结果。
@@ -74,7 +74,7 @@ README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计
 - README、AGENTS、标准、脚本和测试使用同一套目录、端口与环境事实。
 - 示例数据保持可识别的示例，没有被写成真实业务默认值。
 - 未自动修改数据库结构或执行未经授权的数据库变更。
-- 本地服务只通过 `start.sh` / `stop.sh` 管理，未绕过依赖锁校验。
+- 本地服务只通过 `bash service.sh start` / `bash service.sh stop` 管理，未绕过依赖锁校验。
 - 必要验证通过；未执行的联网安装、真实数据库或容器集成测试明确列出。
 - 最终说明包含变更摘要、关键文件、验证结果、未验证项和剩余风险。
 

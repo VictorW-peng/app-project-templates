@@ -1,24 +1,24 @@
-# java-backend-template 当前状态
+# Java 应用后端状态
 
-更新日期：2026-12-23。
+更新于 2026-12-23。
 
 ## 当前实现
 
-- 本工程是 Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承载模块。2026-12-23 完成后端精简：若依管理面（管理 Controller 与 Assembler、config/dict/notice/post/operlog/useronline/dept 领域、POI/Excel、oshi、yauaa）移出脚手架；完整管理后台基线保留在 Git 历史（commit 3e999a3 之前），需要时从历史回取，不在模板内恢复。
-- 认证接口实现[认证契约](../../standards/auth-contract.md) v1 的五端点：`GET /api/auth/captcha`、`POST /api/auth/login`、`GET /api/auth/me`、`POST /api/auth/logout`、`PUT /api/auth/password`，认证错误统一 `{ "error": { "code", "message", "details" } }`；加上 `/api/actuator` 健康与指标系列（health/liveness/readiness/info/metrics/prometheus）与开发期 Springdoc，对外端点约 10 个。无注册、无刷新令牌、无管理界面。
-- 模块布局：`platform-common`、`platform-core`（安全、验证码、缓存、数据源基础设施）、`platform-system`（认证支撑的用户/角色/菜单权限/登录日志持久化）、`platform-server`（启动聚合与认证 Controller）、`platform-business`（自定义业务）。context-path `/api`，端口 15011。
-- 工具链基线 JDK 17.0.20、Maven 3.9.16；`.env.local`、`.env.test`、`.env.production` 只含可提交默认值并逐项中文备注；缓存默认 Redis，可选 PostgreSQL 数据库缓存；Oracle 可选扩展默认关闭。
-- 工程已由旧全栈模板的后端目录调整为仓库根独立的 java-backend-template：README、AGENTS 与 docs 改写为纯后端契约，旧名与前端引用清理完毕；能力选配与派生指南见 docs/。
+- Spring Boot 4 认证基座保留五个 Maven 模块、`/api/auth/*`、PostgreSQL 主库、可选 Oracle 和 Redis 或数据库缓存。DBA 独立负责结构与种子。
+- 统一入口 `service.sh` 和 `service.ps1` 管理开发 JAR。Linux 支持生产检查和运行，交付 `app.jar`。Dockerfile 从父子 POM 和源码构建，容器使用 JRE 17、15011 端口和 `/app/data` 持久卷。
+- 三套环境各自选择 APP_ENV，认证配置分项读取。预检拒绝缺少必需凭据或未替换的占位值。就绪以 `/api/actuator/health/readiness` 为准。
 
 ## 最近验证
 
-- 2026-12-23：`mvn clean test` exit 0，49 tests / 0 failures / 0 errors / 6 skipped，其中 `AuthControllerContractTest` 覆盖 9 项认证契约测试；跳过项为依赖真实 Redis/PostgreSQL 的缓存与数据库集成测试。注意：本机实际工具链为 Maven 3.9.9 / JDK 17.0.12，非基线版本（17.0.20 / 3.9.16），该结果不等于基线工具链下的 `verify.sh` 验收。
-- 同日完成目录改名适配：旧名引用在本工程与 java-service-template 内全部清零；docs/ 相对链接逐条核对；POM 与脚本改动做语法解析检查，未重复完整业务构建。
-- POM `<name>`/`finalName` 与 `spring.application.name` 调整为 `java-backend-template` 后，`.runtime/pom.sha256` 与新 POM 不一致，重跑 `bash ./install.sh` 刷新后 `build.sh` 才能继续使用。
-- 真实 PostgreSQL/Redis/Oracle 连接、启停与部署验收仍需目标环境记录；静态检查与单元测试不能替代目标验收。
+- Windows 11，PowerShell 5.1，独立副本临时使用 Microsoft JDK 17.0.20、Maven 3.9.16 和本机离线依赖。通过 `./service.ps1 install`、`verify` 和 `build production`。Windows 控制脚本 21 项通过，Mapper 检查通过，Maven 共 49 项，43 项通过，6 项真实数据库或缓存集成测试跳过，含 9 项通过的 AuthControllerContractTest。未修改系统默认工具链。
+- WSL CentOS 10 通过 Bash 语法、Linux 控制契约、Compose 配置解析与无真实凭据的配置预检。缺少凭据的场景按预期拒绝。
+- WSL CentOS 10 使用原生 Git 2.52.0 通过 7 项发布契约测试，临时业务仓按真实标签导出本工程源码成功。
+- Linux 断网容器使用 JDK 17.0.20、Maven 3.9.16 和只读依赖仓，通过 `bash service.sh install`、`verify`、`build production`。Maven 测试 43 项通过，6 项真实数据库或缓存集成测试跳过。原生包使用隔离的测试参数通过配置预检。
+- 同一工具链下，临时业务仓通过 `scripts/release.py --artifact source` 从 v1.0.0 生成原生包。解压后 `install production` 通过，`check production` 如期拒绝未配置的生产参数。
+- WSL Docker 29.9.3 在独立源码副本执行 `docker build` 成功。镜像从 Maven Central 解析父项目和五个模块的依赖后编译。最终镜像的断网 `check` 拒绝占位凭据和不可写的上传目录，提供隔离的测试值后通过预检。此项未启动 Spring 或访问真实数据库。
 
-## 待办与边界
+- 临时业务仓从 v1.0.0 执行 `scripts/release.py --artifact image`，导出镜像和 Compose 目录。`prepare --load` 成功，`check` 拒绝未配置的生产环境，提供隔离测试参数后通过。两个一次性容器共用本次创建的上传卷，前一个写入的测试文件可在后一个中读取。未接入真实业务数据。
 
-- 基线工具链（JDK 17.0.20、Maven 3.9.16）下的完整 `verify.sh` 与 Windows 入口验证待执行。
-- 真实数据库/缓存联调、权限种子与目标部署验收待目标环境执行。
-- application.yml 中 `platform.name` 仍为历史展示名 “Java React Template”，属品牌遗留；不影响构建与测试，待后续维护任务决定是否调整。
+## 待验收
+
+- Linux 镜像和目标机 JAR 的真实启动、两类探针与依赖故障行为、前端认证联调、升级后文件持久性及回退。真实数据库、缓存和外部服务未连接。

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Windows 原生操作按 [Windows 入口](windows/README.md) 使用本目录 `windows/*.ps1`；Linux 沿用 `.sh`。依赖按本机重新安装；`start/restart/stop.ps1` 管理 `.runtime/windows/` 的专属进程记录。继承仓库根 [`AGENTS.md`](../AGENTS.md)。
+Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\service.ps1`，Linux 调用 `bash service.sh`。依赖按本机重新安装。Windows 专属进程记录在 `.runtime/windows/`，Linux 记录在 `.runtime/`。在模板仓中继承上级协作规则。
 
 本目录是**可插拔前端工程基座**：平台层（认证、权限、配置、HTTP、错误、可观测、嵌入、极简壳）沉淀在
 `src/platform`、`src/shared`、`src/app`；业务能力一律以模块接入 `src/modules/<id>/`。
@@ -22,7 +22,7 @@ Windows 原生操作按 [Windows 入口](windows/README.md) 使用本目录 `win
 
 ## 配置与安全
 
-- 配置源 `runtime-config/runtime-config.<env>.json`（local/test/production）+ `public/runtime-config.json`，schema 同步修改；
+- 配置源 `runtime-config/runtime-config.<env>.json`（local/test/production），schema 与公开样例 `public/runtime-config.json` 同步修改，部署时使用 `dist/runtime-config.json`；
 - 业务请求必须走 runtime `apiClient`；接口类型以 `src/generated/api/` 为准，不手工修改；
 - token 默认仅内存（`auth.tokenStorage`），`session-storage` 需在配置中显式选择；不得进入 URL、日志、cookie 或 localStorage；
 - iframe 消息同时校验精确 origin allowlist 与 Zod schema；
@@ -36,9 +36,9 @@ Windows 原生操作按 [Windows 入口](windows/README.md) 使用本目录 `win
 
 ## 脚本契约
 
-- `install.sh` 依据 `package-lock.json` 重建依赖；`start.sh` 仅 local/test，PID 与日志在 `.runtime/`；
-- `build.sh` 读取 `build.env` 生成带 SHA256 清单的 `dist/`；`publish.sh` 只发布到显式绝对 `DEPLOY_ROOT/frontend`；
-- 本地启停只能 `bash ./start.sh local|test` / `bash ./stop.sh`；禁止直接 `npm run dev`、`kill`、`pkill`。
+- `install` 依据 `package-lock.json`、`.npmrc` 重建依赖。local/test 使用 Vite，Linux production 使用独立 Nginx 配置。
+- `build` 读取 `build.env` 的默认环境，`PUBLIC_PATH` 随构建写入 `dist/`。正式交付见 [发布说明](docs/delivery.md)。
+- 仅通过本工程入口启停，禁止直接 `npm run dev`、`kill`、`pkill` 或操作系统 Nginx 服务。升级前先通过旧入口停止已核实归属的实例。
 
 ## OpenAPI
 
@@ -48,11 +48,8 @@ Windows 原生操作按 [Windows 入口](windows/README.md) 使用本目录 `win
 ## 完成前验证
 
 ```bash
-npm run api:check
-npm run lint
-npm run lint:styles
-npm test
-npm run build
+bash service.sh verify
+bash service.sh build production
 ```
 
 入口、路由、runtime、嵌入或代理变化时追加 `npm run test:e2e`。构建预算（`build:budget`）

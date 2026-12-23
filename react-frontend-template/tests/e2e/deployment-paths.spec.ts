@@ -7,9 +7,9 @@ test('application prefix survives navigation and refresh', async ({ page }) => {
     new URL(response.url()).pathname === `${prefix}runtime-config.json`);
   await page.goto(`${prefix}app`);
   expect((await configResponse).headers()['content-type']).toContain('application/json');
-  await expect(page.getByText('Python React Template').first()).toBeVisible();
+  await expect(page.getByText('React Frontend Template').first()).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Python React Template').first()).toBeVisible();
+  await expect(page.getByText('React Frontend Template').first()).toBeVisible();
   await page.goto(`${prefix}app/integrations`);
   await expect(page.getByRole('heading', { name: 'native', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'iframe', exact: true })).toBeVisible();

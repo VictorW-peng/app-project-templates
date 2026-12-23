@@ -7,16 +7,16 @@
 | 分类 | 内容 | 目标项目处理 |
 | --- | --- | --- |
 | 模板专用 | `docs/docs/template-initialization.md`、`tests-template/` | 不复制 |
-| 必须保留 | `.gitattributes`、`.gitignore`、`src/`、`scripts/`、`windows/`、`tests/`、`docs/guide.md`、`docs/docs/development.md`、`docs/database/`、`docs/standards/`、`pyproject.toml`、`uv.lock`、三份 `.env.<环境>`、启停构建脚本 | 完整复制 |
+| 必须保留 | `.gitattributes`、`.gitignore`、`src/`、`scripts/`、`deploy/`、`tests/`、`docs/guide.md`、`docs/docs/development.md`、`docs/database/`、`docs/standards/`、`pyproject.toml`、`uv.lock`、三份 `.env.<环境>`、启停构建脚本 | 完整复制 |
 | 必须改写 | `AGENTS.md`、`README.md`、`docs/README.md`、`docs/docs/README.md` 中的项目身份说明 | 以模板为基础改成真实项目事实 |
 | 目标重建 | `docs/docs/STATUS.md` | 目标项目从自己的实际结果开始记录，不复制模板状态内容 |
-| 外部系统 | Docker、离线安装、服务器运行目录、数据库结构交付 | 不复制；任务明确要求时单独关联 |
+| 外部系统 | 外部镜像、运行目录与数据库实例 | 不复制；任务明确要求时单独关联 |
 
 `src/` 不能只复制业务代码：AI 后续开发需要其中的分层、配置、认证实现和外置 SQL；`tests/`、`docs/standards/`、`docs/database/` 与锁文件保证修改后能自检。
 
 ## 2. 推荐复制方式
 
-直接按下列清单复制本套源码。windows/ 入口、三份标准配置、DBA SQL、锁文件与测试完整保留；不依赖仓库根的初始化或构建程序。
+直接按下列清单复制本套源码。双端入口、三份标准配置、DBA SQL、锁文件与测试完整保留；不依赖仓库根的初始化或构建程序。
 
 从固定提交复制时同时记录完整来源提交。单独复制 python-backend-template/ 不包含公共规范；把维护仓库 standards/ 中的 python/、database/、auth-contract.md 与 README.md 复制到目标根 standards/，生成只包含实际资料的规范索引。项目根文档的 ../standards/ 改为 standards/，docs/ 内文档的 ../../standards/ 改为 ../standards/，更深层文档相应减少一层 ../。
 
@@ -27,16 +27,16 @@
 .gitignore
 AGENTS.md                 初始化后改写
 README.md                 初始化后改写
-docs/guide.md
+docs/guide.md、docs/delivery.md、docs/STATUS.md
 docs/development.md       目标项目 AI 持续开发指南
 docs/README.md            改写为目标项目文档索引，去掉模板专属入口
 docs/database/            DBA 输入，保持只读边界
 docs/standards/           项目数据库兼容与 SQL Mapper 约定
 docs/docs/                改写索引与开发指南；STATUS 由目标重建
-src/、scripts/、tests/、windows/
+src/、scripts/、tests/、deploy/
 pyproject.toml、uv.lock
 .env.local、.env.test、.env.production
-install.sh、start.sh、stop.sh、restart.sh、build.sh、verify.sh、clean.sh、publish.sh
+service.sh、service.ps1、Dockerfile、.dockerignore、compose.yaml、template.json、build.env
 standards/                按上述范围从公共库复制并改写索引
 ```
 
@@ -75,7 +75,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 6. 只对 `uv.lock`、`pyproject.toml`、三份 `.env.<环境>`、`src/` 配置默认值和测试断言中的项目身份做定点文本替换，不刷新依赖解析，也不运行代码生成器；这是初始化阶段针对项目身份的有限例外。
 7. 保留 `tests/` 作为目标项目的回归基线，替换其中的模板身份断言后即可使用；`tests-template/` 不复制。
 8. 后端通过进程、IDE 或目标密钥管理注入真实连接；禁止把凭据写入已跟踪配置，也不要发明代码不会读取的配置文件。
-9. 只做静态核对：目标清单完整、禁止项未复制、项目标识替换完成。不得在目标项目安装依赖、启动服务、连接数据库、运行 lint/test/`verify.sh`、生成 OpenAPI、编译或构建。
+9. 只做静态核对：目标清单完整、禁止项未复制、项目标识替换完成。不得在目标项目安装依赖、启动服务、连接数据库、运行 lint/test/`bash service.sh verify`、生成 OpenAPI、编译或构建。
 
 项目标识不能无审查全局替换。测试断言、指标命名空间、锁文件、OpenAPI 标题需要按实际影响同步处理；数据库用户、schema 和生产地址必须来自真实环境契约。
 
@@ -105,7 +105,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 
 把创建目录直接作为最终项目根目录，不再追加项目名称。根据项目名称自动生成英文 kebab-case 项目标识，并按初始化指南的固定规则推导后端包名和服务名、指标命名空间及示例数据库名称。开始修改前一次性列出推导结果，不逐项询问。如果目标目录已存在且非空，停止并请求确认，不覆盖现有项目。
 
-只复制 .gitattributes、.gitignore、AGENTS.md、README.md、src/、scripts/、tests/、windows/、docs/guide.md、docs/docs/development.md、docs/README.md、docs/docs/、docs/database/、docs/standards/、pyproject.toml、uv.lock、三份 .env.<环境>、build.env 和启停构建脚本，并按初始化指南复制所用公共规范到目标根 standards/，改写索引与链接。
+只复制 .gitattributes、.gitignore、AGENTS.md、README.md、src/、scripts/、tests/、deploy/、Dockerfile、.dockerignore、compose.yaml、template.json、docs/delivery.md、docs/STATUS.md、docs/guide.md、docs/docs/development.md、docs/README.md、docs/docs/、docs/database/、docs/standards/、pyproject.toml、uv.lock、三份 .env.<环境>、build.env 和启停构建脚本，并按初始化指南复制所用公共规范到目标根 standards/，改写索引与链接。
 不要复制 docs/docs/template-initialization.md、tests-template/、模板 .git、依赖、构建产物、运行目录、缓存、日志、私有环境覆盖、真实凭据或外部交付项目。
 
 把目标 AGENTS.md、README.md 和 docs 索引改写为真实项目文档，删除模板初始化内容及对本文的引用，继续使用 docs/docs/development.md。统一更新所有项目标识以及锁文件、配置默认值、测试断言中的项目身份；仅做定点文本修改，不安装依赖，不刷新锁文件，不运行代码生成器。
@@ -124,3 +124,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 本文及 tests-template/ 中的模板初始化契约属于本模板，继续在本模板维护，不抽入公共规范库。派生新业务时仍按上述边界处理这些模板维护资料。
 
 维护仓库的通用规范只维护 [根规范库](../../../standards/README.md) 一份；独立使用时按上述范围复制公共资料到目标根 standards/，改写文档链接与规范索引。项目自己的 AGENTS、FastAPI 分层、数据库兼容、SQL Mapper、业务设计及测试继续随本项目保留，不能为集中通用规范而删去。
+
+## 构建和发布文件
+
+复制 `service.sh`、`service.ps1`、`scripts/`、`tests/ops/`、`Dockerfile`、`.dockerignore`、`compose.yaml`、`deploy/`、`template.json` 和 [交付说明](../delivery.md)。保留 template.json 中的原始仓库、目录和模板版本。按交付说明在新项目根创建 application.json，填写应用名、业务版本、相对仓库根的程序目录和实际采用的完整模板提交。独立仓库的程序目录填 `.`。初始化只核对这些文件和标识，使用单独副本执行运行验收。

@@ -6,7 +6,7 @@ from app.db.models.runtime_state import RuntimeState
 
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
-STANDARDS_ROOT = "../standards" if (BACKEND_ROOT.parent / "standards").is_dir() else "../../standards"
+STANDARDS_ROOT = "standards" if (BACKEND_ROOT / "standards").is_dir() else "../standards"
 STANDARD_RELATIVE = f"{STANDARDS_ROOT}/database/postgresql-database-standard-v1.1.md"
 COMPATIBILITY_STANDARD_RELATIVE = "docs/standards/database-compatibility-standard.md"
 

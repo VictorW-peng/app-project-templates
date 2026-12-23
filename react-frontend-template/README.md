@@ -8,6 +8,7 @@
 - 模块契约：[docs/module-contract.md](docs/module-contract.md)
 - 宿主契约：[docs/host-contract.md](docs/host-contract.md)
 - 内置规范：[docs/standards/](docs/standards/)
+- [Windows 入口](scripts/windows/README.md) · [构建与正式发布](docs/delivery.md) · [验证状态](docs/STATUS.md)
 
 ## 环境与端口
 
@@ -17,10 +18,16 @@
 | 默认后端代理 | `http://127.0.0.1:15011`（Java）；Python 项目 15012 |
 | agent 代理 | `AGENT_PROXY_TARGET` 非空时启用 `/api/agent/` |
 
-## 验证
+## 本地运行与验证
 
 ```bash
-npm run api:check && npm run lint && npm run lint:styles && npm test && npm run build
+bash service.sh install
+bash service.sh verify
+bash service.sh build production
+bash service.sh start local
+bash service.sh status
+bash service.sh stop
 ```
 
-路由或入口变化追加 `npm run test:e2e`。安装与启停使用目录脚本（`install.sh`、`start.sh`、`stop.sh`）。
+Windows 使用 `.\service.ps1` 加相同子命令。路由或入口变化追加 `npm run test:e2e`。
+Linux 可直接从源码 `docker compose up -d --build`，也可 `bash service.sh install production` 后用本应用的 Nginx 运行。配置、代理与回退见[指南](docs/guide.md)。

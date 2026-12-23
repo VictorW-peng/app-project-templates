@@ -5,7 +5,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_backend_artifact_excludes_database_migration_tooling() -> None:
-    build = (BACKEND_ROOT / "build.sh").read_text(encoding="utf-8")
+    build = (BACKEND_ROOT / "scripts/package.py").read_text(encoding="utf-8")
 
     assert not (BACKEND_ROOT / "alembic.ini").exists()
     assert not (BACKEND_ROOT / "migrations").exists()
@@ -13,10 +13,10 @@ def test_backend_artifact_excludes_database_migration_tooling() -> None:
     assert not (BACKEND_ROOT / "src" / "app" / "db" / "migrations.py").exists()
     assert "scripts/migrate.py" not in build
     assert "alembic.ini" not in build
-    assert "docs/database" in build
+    assert "docs/database" not in build
 
 
-def test_database_initialization_inputs_are_documented_and_bundled() -> None:
+def test_database_initialization_inputs_are_documented_for_dba() -> None:
     database_docs = BACKEND_ROOT / "docs" / "database"
 
     for relative_path in (
@@ -29,7 +29,7 @@ def test_database_initialization_inputs_are_documented_and_bundled() -> None:
         assert (database_docs / relative_path).is_file()
 
     readme = (database_docs / "README.md").read_text(encoding="utf-8")
-    assert "不会被 `install.sh`、`start.sh`、`build.sh`、`publish.sh`" in readme
+    assert "不会被应用或脚本执行" in readme
     assert "REPLACE_WITH_" in (
         database_docs / "system-management-seed-postgresql.template.sql"
     ).read_text(encoding="utf-8")
@@ -37,7 +37,8 @@ def test_database_initialization_inputs_are_documented_and_bundled() -> None:
 
 def test_application_startup_never_runs_database_migrations() -> None:
     starts = (
-        BACKEND_ROOT / "start.sh",
+        BACKEND_ROOT / "service.sh",
+        BACKEND_ROOT / "scripts/linux/project.sh",
         BACKEND_ROOT / "scripts" / "start.sh",
     )
 
@@ -49,12 +50,10 @@ def test_application_startup_never_runs_database_migrations() -> None:
         assert "docs/database" not in start
 
 
-def test_source_publish_requires_an_explicit_external_target() -> None:
-    publish = (BACKEND_ROOT / "publish.sh").read_text(encoding="utf-8")
-
-    assert 'DEPLOY_ROOT="${DEPLOY_ROOT:-}"' in publish
-    assert "DEPLOY_ROOT is not configured" in publish
-    assert "DEFAULT_DEPLOY_ROOT" not in publish
+def test_production_image_excludes_dba_inputs_and_legacy_publication() -> None:
+    assert not (BACKEND_ROOT / "publish.sh").exists()
+    assert "docs/" not in (BACKEND_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert (BACKEND_ROOT / "scripts/release.py").is_file()
 
 
 def test_source_documentation_does_not_reference_an_internal_deploy_tree() -> None:

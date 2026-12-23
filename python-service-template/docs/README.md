@@ -2,6 +2,8 @@
 
 | 入口 | 用途 |
 | --- | --- |
+| [交付说明](delivery.md) | 标签发布、原生部署、镜像导入与回退 |
+| [Windows 指南](../scripts/windows/README.md) | PowerShell 入口与本机状态 |
 | [初始化指南](initialization.md) | 从模板建立业务项目，复制边界及身份改写 |
 | [能力选择](feature-selection.md) | 明确运行方式、认证、数据和外部依赖 |
 | [开发指南](development.md) | 开发分层、接口、错误、数据与测试约定 |

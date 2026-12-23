@@ -85,9 +85,7 @@ export function generateModule(contractInput, options = {}) {
 
 function renderModuleReadme(contract, pageName) {
   const bullets = (values) => values.map((value) => `- ${value}`).join('\n');
-  const standardsPrefix = existsSync(resolve(defaultFrontendRoot, '../standards/README.md'))
-    ? '../../../../standards'
-    : '../../../../../standards';
+  const standardsPrefix = '../../../docs/standards';
 
   return `# ${contract.title}\n\n本模块由契约驱动生成器创建。生成结果只是安全起点，不是已完成的业务功能。\n\n## 1. 已确认契约\n\n- 模块：\`${contract.name}\`\n- 页面组件：\`${pageName}\`\n- 路由：\`${contract.route}\`\n- API：\`${contract.apiPath}\`\n- iframe：${contract.iframe ? '需要' : '不需要'}\n- 业务目标：${contract.goal}\n\n## 2. 不做范围\n\n${bullets(contract.nonGoals)}\n\n## 3. 权限\n\n${bullets(contract.permissions)}\n\n## 4. 设计契约\n\n- 视觉方向：${contract.design.direction}\n- 信息密度：\`${contract.design.density}\`\n- 内容优先级：${contract.design.contentPriority.join(' → ')}\n- 目标视口：${contract.design.targetViewports.map((value) => `\`${value}\``).join('、')}\n\n实现样式前填写 [设计简报](${standardsPrefix}/templates/frontend/ai-ui-design-brief.md)，使用通用语义 Token；只有模块确实需要独立视觉语言时才增加 \`${contract.name}.tokens.css\`。\n\n## 5. 验收条件\n\n${bullets(contract.acceptance)}\n\n## 6. 完成要求\n\n1. 从 \`src/generated/api/types.gen.ts\` 选择真实 OpenAPI 类型，不猜接口字段。\n2. 按业务需要新增 \`api/\`、\`hooks/\`、\`model/\` 和组件，不创建空目录。\n3. 使用统一 \`ApiError\`，覆盖加载、空数据、失败、权限和成功状态。\n4. 样式使用模块作用域类名和 \`--app-*\` Token，不使用内联样式或散落颜色值。\n5. 删除页面中的 \`SCAFFOLD_TODO\`，补齐行为测试并注册路由。\n`;
 }

@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!uv.lock
+!.env.production
+!src/**/*.py
+!src/app/sql/**/*.sql
+!scripts/start.sh
+!scripts/check_dependency_lock.py
+!scripts/check_config.py
+**/__pycache__/
+**/.venv*/
+**/.runtime/
+**/tests/

@@ -1,6 +1,6 @@
 # 独立 Python 服务协作规则
 
-Windows 原生操作使用 [windows/](windows/README.md) 中的同名 PowerShell 入口，Linux 沿用下文 `.sh`；Windows 默认 `.venv-windows/`，保留 SERVICE_VENV 显式覆盖，进程记录在 `.runtime/windows/`。
+Windows 使用 [PowerShell 入口](scripts/windows/README.md) `.\service.ps1`，Linux 使用 `bash service.sh`；Windows 默认 `.venv-windows/`，保留 SERVICE_VENV 显式覆盖，进程记录在 `.runtime/windows/`。
 
 维护仓库内同时遵循上级规则；复制为独立项目后本文件作为项目根契约，派生业务时按目标事实改写。
 
@@ -12,11 +12,11 @@ Python 通用写法采用[Python 通用开发规范](../standards/python/python-
 - Python 3.13；仅 local、test、production。HTTP 业务前缀 `/api`；健康 `/health`。HTTP extra 与 CLI 依赖分开，配置和业务不依赖 React、若依或 MCP。
 - 数据库、Redis、调度、认证目前未接入。增加时先明确选配与设计；数据库使用 SQLAlchemy 分层，结构和种子交 DBA，应用、脚本和默认测试不得执行 DDL、迁移或初始化。
 - 凭据仅运行环境注入；环境模板按中文主题分段，逐项注明用途、单位、默认策略及敏感性。API 错误保留 HTTP 状态并返回稳定 errorCode，日志不含参数、请求正文、Token 或连接串。
-- 安装、验证、构建使用根 install.sh、verify.sh、build.sh；人工 HTTP 启停使用 start.sh local、restart.sh local、stop.sh，保留 PID、启动时间、目录和进程标记核验。
+- 安装、验证、构建使用 `bash service.sh install`、`bash service.sh verify`、`bash service.sh build`；人工 HTTP 启停使用 `bash service.sh start local`、`bash service.sh restart local`、`bash service.sh stop`，保留 PID、启动时间、目录和进程标记核验。
 - 依赖只通过 pyproject.toml、uv.lock、uv.toml 维护；有依赖变更才显式更新锁并重新安装。不改全局源，不跨系统复制虚拟环境；Linux 原生目录或 SERVICE_VENV 可用于 WSL。
-- 行为变化执行 verify.sh；接口变化检查路径、请求、响应和真实 OpenAPI。生产参考接口不注册；新增正式接口前落实权限，不能将本地示例当生产业务。
+- 行为变化执行 `bash service.sh verify`；接口变化检查路径、请求、响应和真实 OpenAPI。生产参考接口不注册；新增正式接口前落实权限，不能将本地示例当生产业务。
 - 实质进展更新 [状态](docs/STATUS.md)，区分静态检查、自动化、真实依赖和目标验收。外部发布和服务器操作须有对应授权。
 
-清理使用 `bash ./clean.sh`：仅删除构建产物和检查缓存，保留 `.env`、虚拟环境、运行日志和 PID 诊断；存在 PID 记录时先调用 stop.sh。清理脚本拒绝符号链接和越界目标。
+清理使用 `bash service.sh clean`：仅删除构建产物和检查缓存，保留 `.env`、虚拟环境、运行日志和 PID 诊断；存在 PID 记录时先调用 `bash service.sh stop`。清理脚本拒绝符号链接和越界目标。
 
 跨项目通用要求可查阅 [公共规范库](../standards/README.md)；本项目自己的初始化、框架/业务规范和契约测试仍由本项目维护。

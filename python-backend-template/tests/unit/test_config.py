@@ -69,3 +69,18 @@ def test_observability_defaults_use_template_identity() -> None:
 
     assert settings.metrics_namespace == "python_react_template"
     assert settings.service_name == "python-backend-template"
+
+
+def test_working_directory_env_is_ignored(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("SERVER__PORT=1\n")
+    monkeypatch.delenv("SERVER__PORT", raising=False)
+    assert build_settings().server.port == 15012
+
+
+def test_production_rejects_template_password():
+    with pytest.raises(ValidationError):
+        build_settings(
+            app={"env": "production"},
+            database={"url": "postgresql+psycopg://appuser:replace-me@localhost/db"},
+        )

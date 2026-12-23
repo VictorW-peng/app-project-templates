@@ -24,16 +24,19 @@ FastAPI 应用后端源码模板，提供认证、业务分层、PostgreSQL/Orac
 - 不包含 Alembic 或自动建表；数据库结构与种子由 DBA 按 [docs/database/README.md](docs/database/README.md) 审核执行。
 - 数据库代码遵循 [PostgreSQL 数据库使用规范 v1.1](../standards/database/postgresql-database-standard-v1.1.md) 与 [PostgreSQL 与 Oracle 数据库兼容标准](docs/standards/database-compatibility-standard.md)。
 
-## 脚本
+## 安装与运行
+
+Linux 使用 Python 3.13 和 uv，Windows 先读 [PowerShell 指南](scripts/windows/README.md)。安装、验证、构建分别执行，启动前注入获准使用的数据库配置。
 
 | 操作 | Linux | Windows |
 | --- | --- | --- |
-| 安装依赖 | `bash ./install.sh` | [windows/install.ps1](windows/install.ps1) |
-| 启动/停止 | `bash ./start.sh local`、`bash ./stop.sh` | [windows/start.ps1](windows/start.ps1)、[windows/stop.ps1](windows/stop.ps1) |
-| 完整验证 | `bash ./verify.sh` | [windows/verify.ps1](windows/verify.ps1) |
-| 构建/发布/清理 | `bash ./build.sh`、`bash ./publish.sh`、`bash ./clean.sh` | 同名入口见 [windows/README.md](windows/README.md) |
+| 安装依赖 | `bash service.sh install` | `.\service.ps1 install` |
+| 前台运行 | `bash service.sh run local` | `.\service.ps1 run local` |
+| 启动与停止 | `bash service.sh start test`、`bash service.sh stop` | `.\service.ps1 start test`、`.\service.ps1 stop` |
+| 验证 | `bash service.sh verify` | `.\service.ps1 verify` |
+| 构建 | `bash service.sh build production` | `.\service.ps1 build production` |
 
-Windows 虚拟环境为 `.venv-windows/`，Linux 为 `.venv/`；依赖版本以 `uv.lock` 为唯一事实，发布目标必须显式指定。
+本地镜像执行 `docker build -t python-backend:local .`，不需要预先打包。注入 DATABASE__URL 后使用 `docker compose up -d --build`。容器内监听 0.0.0.0:15012，宿主默认仅映射回环。Linux 原生运行、依赖模式和调度归属见 [使用指南](docs/guide.md)。正式发布与回退见 [交付说明](docs/delivery.md)。
 
 ## 文档
 

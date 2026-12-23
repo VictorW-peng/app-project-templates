@@ -10,9 +10,8 @@ pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Lifecycle scrip
 
 def fixture_root(tmp_path):
     source = Path(__file__).resolve().parents[1]
-    (tmp_path / "scripts").mkdir()
-    shutil.copy(source / "clean.sh", tmp_path / "clean.sh")
-    shutil.copy(source / "scripts/common.sh", tmp_path / "scripts/common.sh")
+    shutil.copy(source / "service.sh", tmp_path)
+    shutil.copytree(source / "scripts/linux", tmp_path / "scripts/linux")
     for name in ["src", "tests", "dist", ".pytest_cache", ".venv", ".runtime"]:
         (tmp_path / name).mkdir()
     for name in [".env.local", ".venv/marker", ".runtime/service.log", "src/marker.py"]:
@@ -22,7 +21,9 @@ def fixture_root(tmp_path):
 
 
 def clean(root, *args):
-    return subprocess.run(["bash", "./clean.sh", *args], cwd=root, capture_output=True, text=True)
+    return subprocess.run(
+        ["bash", "service.sh", "clean", *args], cwd=root, capture_output=True, text=True
+    )
 
 
 def test_clean_only_removes_disposable_files(tmp_path):

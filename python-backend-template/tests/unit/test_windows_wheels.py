@@ -7,7 +7,7 @@ import pytest
 
 SPEC = importlib.util.spec_from_file_location(
     "windows_wheels",
-    Path(__file__).resolve().parents[2] / "windows/collect_linux_wheels.py",
+    Path(__file__).resolve().parents[2] / "scripts/windows/collect_linux_wheels.py",
 )
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)

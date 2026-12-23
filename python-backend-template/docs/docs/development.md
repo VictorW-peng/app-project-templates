@@ -19,13 +19,13 @@
 项目使用 Python 3.13 和 uv，依赖版本以 `uv.lock` 为唯一事实：
 
 ```bash
-bash ./install.sh        # 安装依赖并记录锁摘要
-bash ./verify.sh         # 锁一致性 + Ruff + Pytest 完整验证
-bash ./start.sh local    # 本地启动（禁止直接运行 uvicorn）
-bash ./stop.sh           # 按 PID 身份校验停止
+bash service.sh install        # 安装依赖并记录安装输入
+bash service.sh verify         # 锁一致性 + Ruff + Pytest 完整验证
+bash service.sh start local    # 本地启动（禁止直接运行 uvicorn）
+bash service.sh stop           # 按 PID 身份校验停止
 ```
 
-单个测试可运行 `uv run pytest tests/unit -q`；Windows 使用 [windows/](../../windows/README.md) 中同名 PowerShell 入口，虚拟环境固定 `.venv-windows/`。
+单个测试可运行 `uv run pytest tests/unit -q`；Windows 使用 [PowerShell 入口](../../scripts/windows/README.md) `.\service.ps1`，虚拟环境固定 `.venv-windows/`。
 
 ### 2.2. OpenAPI 导出
 
@@ -45,8 +45,8 @@ uv run python scripts/export_openapi.py --output <输出路径>
 ### 2.4. 开发风险控制
 
 - 应用启动、安装、构建、发布和健康检查不得自动建库、建 schema、建表、改表、执行迁移、写入种子或清理/修复业务数据。数据库结构和初始化数据由 DBA/数据库变更流程执行，输入脚本见 `docs/database/`。
-- 本地服务必须使用目录自带脚本 `bash ./start.sh local` / `bash ./stop.sh`。禁止直接用 `uvicorn`、`kill`、`pkill` 或 `killall` 管理项目服务；测试框架为临时端口拉起的隔离子进程属于例外。
-- 依赖安装、清理、构建和发布必须使用 `install.sh`、`clean.sh`、`build.sh`、`publish.sh`，不得绕过锁文件摘要校验。发布目标必须显式指定，未经授权不得连接生产数据库或外部运行目录。
+- 本地服务必须使用目录自带脚本 `bash service.sh start local` / `bash service.sh stop`。禁止直接用 `uvicorn`、`kill`、`pkill` 或 `killall` 管理项目服务；测试框架为临时端口拉起的隔离子进程属于例外。
+- 依赖安装、清理、构建和发布必须使用 `bash service.sh install`、`bash service.sh clean`、`bash service.sh build`、`scripts/release.py`，不得绕过安装记录校验。发布目标必须显式指定，未经授权不得连接生产数据库或外部运行目录。
 - 涉及删除、终止进程、数据库写入、发布覆盖或远程操作时，先说明影响范围、回滚方案和验证方式；没有明确授权时只做只读检查或源码修改。
 
 ## 3. 通用主提示词
@@ -120,7 +120,7 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 - [ ] 未覆盖维护者已有改动。
 - [ ] 示例值与真实业务值边界清楚。
 - [ ] 未添加数据库迁移、自动建表、自动种子或启动时数据修复。
-- [ ] 已使用自带脚本启停、安装、清理和发布，未绕过进程身份或锁摘要校验。
+- [ ] 已使用自带脚本启停、安装、清理和发布，未绕过进程身份或安装记录校验。
 - [ ] 接口契约与 OpenAPI 导出一致。
 - [ ] 测试已运行，或明确说明未运行原因。
 - [ ] 未在未授权情况下修改外部交付项目。

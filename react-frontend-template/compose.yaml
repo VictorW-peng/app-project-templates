@@ -1,0 +1,16 @@
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        PUBLIC_PATH: ${PUBLIC_PATH:-/}
+    environment:
+      APP_ENV: production
+      FRONTEND_HOST: 0.0.0.0
+      FRONTEND_PORT: "15010"
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-http://host.docker.internal:15011}
+      AGENT_PROXY_TARGET: ${AGENT_PROXY_TARGET:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:15010:15010"

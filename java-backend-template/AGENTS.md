@@ -1,6 +1,6 @@
 # Java 后端工程协作规则
 
-Windows 原生安装、构建、验证、启停和清理使用 [Windows 入口](windows/README.md) 中的同名 PowerShell 脚本；Linux 沿用下文 `.sh`。两者保持同一工具链基线，依赖与进程记录按操作系统分开维护。
+Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.md)。Linux 使用 `bash service.sh`，两者遵守同一工具链基线，依赖与进程记录按操作系统分开维护。
 
 本文件是本工程的后端协作契约；维护仓库内同时遵循上级规则，复制为独立项目后作为本项目根契约。文内工程路径以维护仓库根为基准，独立项目按本项目根目录理解。开发入口见 [后端文档](docs/README.md)。
 
@@ -20,7 +20,7 @@ Windows 原生安装、构建、验证、启停和清理使用 [Windows 入口](
 - 本工程根是 Maven 多模块源码：`platform-common`（公共无业务语义类型）、`platform-core`（安全、验证码、缓存、数据源等基础设施）、`platform-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`platform-server`（启动聚合与认证 Controller）、`platform-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
 - 后端工具链基线为 JDK 17.0.20 与 Maven 3.9.16；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
 - 数据库结构和种子仅位于 [docs/database/](docs/database/README.md)，由 DBA 执行；应用和工程脚本不得建库、建表、迁移、写种子或修复数据。
-- 外部部署、Docker、代理和服务器运行目录不属于本仓库，除非用户明确扩展范围。
+- 本工程维护 Dockerfile、部署模板与交付脚本。外部部署、代理和服务器运行目录仍需单独授权。
 
 ## 修改规则
 
@@ -45,14 +45,14 @@ Windows 原生安装、构建、验证、启停和清理使用 [Windows 入口](
 
 ## 操作规则
 
-- 依赖、构建、验证、启停和清理使用本目录脚本：`bash ./install.sh`、`bash ./build.sh`、`bash ./verify.sh`、`bash ./start.sh local|test`、`bash ./restart.sh local|test`、`bash ./stop.sh`、`bash ./clean.sh`；Windows 使用 `./windows/` 同名入口。
+- 开发命令按[文档入口](docs/README.md)执行。Linux 生产使用 `bash service.sh install production`、`bash service.sh check production` 与 `bash service.sh run production` 或 `start production`。正式发布遵循[交付流程](docs/delivery.md)。
 - 不直接杀进程，不绕过 PID 身份检查。
 - 不连接或修改远程服务器、生产数据库、容器和代理，除非用户明确授权。
 - 删除、终止进程、覆盖发布目录或数据库写入前，先核对精确目标、影响和回滚方式。
 
 ## 最低验证
 
-- 完整验证运行 `bash ./verify.sh`（Windows `./windows/verify.ps1`）；若本机缺少基线 JDK/Maven，至少完成 POM/XML 解析和 PostgreSQL 语法静态扫描，并明确报告未编译原因与实际使用的工具链版本。
+- 完整验证运行 `bash service.sh verify`（Windows `./service.ps1 verify`）；若本机缺少基线 JDK/Maven，至少完成 POM/XML 解析和 PostgreSQL 语法静态扫描，并明确报告未编译原因与实际使用的工具链版本。
 - 接口变化验证认证/权限设计、路径、请求和响应，以及契约测试与 OpenAPI 一致。
 - 纯文档整理检查相对链接、旧路径和受影响脚本语法。
 

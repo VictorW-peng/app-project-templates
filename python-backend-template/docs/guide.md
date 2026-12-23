@@ -38,7 +38,7 @@ SQL 而引入不必要的动态模板。
 
 - `.env.local`：已跟踪的非敏感本地开发默认值；真实数据库连接通过进程或 IDE 环境变量覆盖。
 - `.env.production`：生产构建的非敏感默认值。
-- `build.env`：`build.sh` 和 `publish.sh` 的默认构建环境与依赖交付模式。
+- `.env.test` 用于测试。原生包的依赖交付方式由 `build.env` 指定。
 
 生产运行所需的真实配置由仓库外的交付项目或目标运行环境注入。本源码仓库不规定其
 文件名和目录，也不保存真实凭据。
@@ -94,90 +94,52 @@ uv run python scripts/export_openapi.py --output <输出路径>
 认证契约变化需同步仓库根 [`standards/auth-contract.md`](../../standards/auth-contract.md)
 与相关 OpenAPI 基线，契约测试先红后绿。
 
-## 4. 本地安装与启停
+## 4. 安装、验证与启停
 
-需要 Python 3.13 和 uv。依赖源继承机器、用户或环境变量配置，脚本不写死
-公共源或私仓地址。
-
-```bash
-bash ./install.sh
-bash ./start.sh local
-```
-
-`install.sh` 从 `uv.lock` 导出锁定版本和 SHA256 哈希，使用机器当前配置的公网源或
-内网镜像创建 `.venv/`，并记录锁文件摘要；因此锁文件不会绑定部署机的镜像地址。
-`start.sh` 只允许 `local`，当虚拟环境缺失或锁文件已变化时会要求重新执行
-`install.sh`。PID
-和日志位于 `.runtime/dev.pid` 和 `.runtime/dev.log`。
-
-`start.sh` 不创建或修改数据库结构。启动前必须由外部 DBA/SQL 交付流程准备与当前
-ORM 兼容的数据库对象。停止服务使用 `bash ./stop.sh`。
-
-## 5. 检查与测试
+Linux 需要 Python 3.13、uv、Bash、flock、setsid、ps、curl 和可读的 /proc。Windows 原生使用 [PowerShell 指南](../scripts/windows/README.md) 的 `.\service.ps1` 和 .venv-windows/。Linux 使用 .venv/，两套环境分别安装。Windows 挂载盘不支持 Linux 链接时，使用独立 Linux 目录。
 
 ```bash
-bash ./verify.sh
+bash service.sh install
+bash service.sh verify
+bash service.sh run local
+# 结束前台调试，再进行后台操作
+bash service.sh start test
+bash service.sh status
+bash service.sh logs
+# Ctrl+C 退出日志跟随后继续
+bash service.sh restart local
+bash service.sh stop
 ```
 
-`verify.sh` 会检查 `pyproject.toml` 的运行及开发依赖是否与 `uv.lock` 元数据一致，
-并检查 `.venv/` 的安装摘要；已过期时会报错，不会静默改写。校验不比较依赖镜像
-地址，随后使用已安装的环境执行 Ruff 和 Pytest。
+安装从锁定依赖导出带哈希的需求并按受控源同步。verify 检查安装记录和依赖声明，再运行 Ruff、pytest 和对应平台控制器契约。模板维护时还会单独运行 tests-template。clean 只清理构建和检查输出，保留依赖、运行记录、日志和配置。
 
-## 6. 构建与发布
+环境由命令选择，APP__ENV 冲突时拒绝启动。配置依次优先使用进程变量、.env.<环境>.local、.env.private 和标准文件，应用不会读取工作目录的裸 .env。数据库连接需由有权限的运行环境提供。启动成功以实际监听进程的 /health/readiness 返回 200 为准。数据库不可用时 /health/liveness 仍表示进程存活，就绪接口返回 503。失败时检查日志与进程记录，不手工杀进程。
 
-`build.env` 当前默认为：
+升级后首次使用先执行 install。安装在本机虚拟环境内保留受控依赖输入的副本，后续逐项比对。Linux 需要 cmp。旧版安装回执不再使用。
 
-```dotenv
-BACKEND_BUILD_ENVIRONMENT=production
-BACKEND_DEPENDENCY_MODE=wheels
-```
-
-- `wheels`：产物包含锁定的 `requirements.txt`，并附带 Linux `amd64` / Python 3.13 的 `wheels/`；离线 Docker 交付使用此模式。
-- `index`：产物只包含 `requirements.txt`，不附带 wheels；安装机必须能访问已配置的 Python 依赖源。
-
-`BACKEND_BUILD_ENVIRONMENT` 支持 `local`、`test` 和 `production`。临时切换构建或发布环境无需修改 `build.env`：
+## 5. 原生构建与运行
 
 ```bash
-bash ./build.sh local
-bash ./publish.sh --environment local --deploy-root /绝对/交付目录
+bash service.sh build production
+BACKEND_DEPENDENCY_MODE=index bash service.sh build test
 ```
+
+build 默认 production，检查依赖状态后生成 dist/，不运行测试。产物含源码、锁、对应的标准配置、Linux 入口和 requirements.txt，排除 DBA 输入、测试和私有覆盖文件。
+
+- build.env 默认 wheels。构建机另需自带 pip 的 Python 3.13，Windows 使用 PATH 中的基础解释器，Linux 可用 PYTHON_BIN 指定。目标为 Linux x86_64 和 CPython 3.13，安装只从包内 wheels/ 获取锁定依赖。离线目标须预装 Python、uv 和上述系统工具。
+- index 只附带锁定需求，安装需连接已配置的依赖源。进程中的 BACKEND_DEPENDENCY_MODE 优先。
+
+从源码或生产原生包执行下列命令。源码安装需要依赖源。check 校验配置、依赖和数据库驱动，不连接数据库或启动调度器。前台运行和后台启动二选一。
 
 ```bash
-bash ./build.sh
-bash ./publish.sh --deploy-root /绝对/交付目录
+bash service.sh install production
+bash service.sh check production
+bash service.sh run production
+# 也可使用 bash service.sh start production
 ```
 
-`build.sh` 只检查已安装依赖与锁文件的一致性，再生成 `dist/`、`BUILD_ENV`、`DEPENDENCY_MODE`
-和 `MANIFEST.sha256`；构建不执行 Ruff/pytest，也不复制测试目录。完整源码中的测试用 `verify.sh` 单独运行。`publish.sh` 会校验产物，再通过暂存、备份和切换发布到
-显式指定的 `${DEPLOY_ROOT}/backend`。
+## 6. 容器与发布
 
-源码仓库不猜测交付项目的位置。每次发布都必须使用以下任意一种方式指定安全的绝对路径：
+本地执行 `docker build -t python-backend:local .`。镜像按 uv.lock 安装运行依赖，不依赖宿主机的 dist/ 或 wheels/。启动前注入 DATABASE__URL，Oracle 同时配置 DATABASE__SCHEMA。使用 `docker compose run --rm --no-deps app python scripts/check_config.py production` 预检，再执行 `docker compose up -d --build`。容器监听 0.0.0.0:15012，默认只向宿主回环地址映射。
 
-```bash
-DEPLOY_ROOT=/绝对/交付目录 bash ./publish.sh
-bash ./publish.sh --deploy-root /绝对/交付目录
-```
-
-部署目录或服务器路径变化时只调整调用参数，不要把具体机器路径写回源码脚本。
-
-## 7. 清理
-
-```bash
-bash ./stop.sh
-bash ./clean.sh
-```
-
-`clean.sh` 删除 `.venv/`、`dist/`、`.runtime/`、字节码、覆盖率和检查缓存，
-保留源码、环境文件和已发布目录。清理后再次本地启动必须先运行
-`install.sh`。
-
-## 8. 生产运行边界
-
-生产程序不使用本目录的 `start.sh production`。服务管理、运行配置、Docker 和离线安装由
-独立交付项目负责；本仓库只生成经过校验的后端发布产物。
-
-## 交付与验证边界
-
-在本目录使用 `bash ./build.sh production` 或 `bash ./build.sh test` 构建后端产物，产物位于 dist/。`build.sh` 使用所选环境的标准 `.env.<环境>` 准备 dist/.env；标准文件只含默认值和占位值，真实凭据由目标运行环境注入，本机覆盖不入包。配置变化同步三份标准文件。保留 publish.sh，发布目标必须显式指定，未授权不得发布外部目录。
-
-`verify.sh` 在项目虚拟环境 PATH 下执行工具及测试子进程，避免调用宿主机其他 Python。Windows 共享盘不支持 Linux 符号链接时，应在本机 Linux 原生目录安装、验证和构建；不要复制已有 .venv。生产 wheels 仍沿用原版 Linux AMD64 / CPython 3.13 目标。
+生产不启用自动重载。多实例部署前确定唯一的调度任务执行实例，其他实例注入 SCHEDULER__ENABLED=false。本地 Compose 默认关闭调度。正式发布按 [交付说明](delivery.md) 从标签生成原生包或镜像。迁移前用原版本脚本确认并停止旧实例，保留旧程序和配置。核对外部目录复制任务并切换到版本化交付物，禁止直接覆盖运行目录或修改业务数据。

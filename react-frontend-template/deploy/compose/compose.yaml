@@ -1,0 +1,21 @@
+services:
+  app:
+    image: "${RELEASE_IMAGE:?missing release image}"
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 60s
+    env_file:
+      - "${APP_ENV_FILE:?set APP_ENV_FILE}"
+    environment:
+      APP_ENV: production
+      FRONTEND_HOST: "0.0.0.0"
+      FRONTEND_PORT: "15010"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-15010}:15010"
+    volumes:
+      - type: bind
+        source: "${FRONTEND_RUNTIME_CONFIG:?missing runtime config}"
+        target: /app/dist/runtime-config.json
+        read_only: true
+        bind:
+          create_host_path: false

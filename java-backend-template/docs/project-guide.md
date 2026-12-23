@@ -2,15 +2,15 @@
 
 本套是 Spring Boot 应用后端模板：认证基座 + `platform-business` 业务承载模块。能力决定见[能力选配](feature-selection.md)，当前落实和验证见[状态记录](STATUS.md)。
 
-直接复制本套后端源码及所需项目资料，完整保留 windows/、三份标准配置和 DBA SQL；模板身份按本指南定点改写，不依赖仓库根脚本。
+直接复制本套后端源码及所需项目资料，完整保留 `service.sh`、`service.ps1`、`scripts/`、`tests/`、`deploy/`、`Dockerfile`、`.dockerignore`、`compose.yaml`、`.gitignore`、`.gitattributes`、`.mvn/`、父子 POM、三份标准配置和 DBA SQL；模板身份按本指南定点改写，不依赖仓库根脚本。
 
 ## 选择和初始化业务项目
 
 1. 记录来源仓库、完整提交、日期、产品名称和应用标识，不将含他人未提交工作的目录当成稳定模板。
 2. 确认运行形态与认证归属：独立 API 服务，或配合前端基座组成完整 Web 应用；嵌入宿主系统时确认宿主、嵌入方式、认证与权限归属及页面/API 路径。未明确前不自行删除认证能力，已有决定直接复用。
 3. 按[能力选配](feature-selection.md)记录缓存后端、Oracle、Python 服务等新增或冲突决定，以及代码落实和实际验证；未决项保持待定。
-4. 复制后端源码、规则、规范、模板、开发工具、锁文件和测试，不复制 .git、真实凭据、target、.runtime、日志或机器缓存。README、AGENTS、docs 索引和状态按新项目事实改写，不携带模板历史验收作为新项目结论。
-5. 项目身份按本指南在 README、AGENTS、docs 和 Maven 坐标定点改写；产品版本、框架基线和第三方版本分开管理，禁止全仓替换 platform 或版本号。
+4. 复制后端源码、规则、规范、模板、开发工具、锁文件和测试，不复制 .git、裸 `.env`、本机覆盖、真实凭据、target、dist、.runtime、日志或机器缓存。README、AGENTS、docs 索引和状态按新项目事实改写，不携带模板历史验收作为新项目结论。
+5. 保留 `template.json`，按[交付说明](delivery.md)创建 `application.json`，注明业务名称、版本、目录与采用的模板基线版本和提交。项目身份按本指南在 README、AGENTS、docs、Maven 坐标、Spring 应用名、Dockerfile 和两端脚本中的构建 JAR 名定点改写；产品版本、框架基线和第三方版本分开管理，禁止全仓替换 platform 或版本号。
 6. 由 DBA 审核准备独立数据库和账号；应用及工程脚本不得建库、建表、迁移或写种子。数据库、缓存、端口和认证存储按应用隔离，现有业务库不能重跑新建模板。
 7. 在本项目自己的状态记录中区分决定、实现、静态检查、自动化、真实依赖联调和目标验收，没有证据的事项保持待验证。
 
@@ -22,15 +22,15 @@
 
 环境包括 local、test、production；基线 JDK 17.0.20/Maven 3.9.16。升级需明确维护任务和对应验证，不因文档整理升级依赖。
 
-本工程通过 install/start/restart/stop 脚本安装与人工启停，Windows 使用 windows/ 同名入口；依赖、缓存和数据库不跨系统复用，支持边界以实际验证为准。
+在独立验证副本执行[开发命令](README.md)，Windows 先读 [PowerShell 入口](../scripts/windows/README.md)。初始化时只检查文件、路径、权限、文档链接与忽略规则。
 
-在工程根执行 `bash ./build.sh` 打 JAR（跳过测试编译与执行），完整验证执行 `bash ./verify.sh`。不依赖 Python 或仓库根发布脚本。
+在工程根先执行 `bash service.sh install`，再用 `bash service.sh build production` 打包。完整验证执行 `bash service.sh verify`。本地构建不依赖 Python 或仓库根发布脚本。
 
 ## 路径与交付
 
 context-path 固定 `/api`，端口默认 15011；反向代理按 `<应用根>/api/*` 转发到后端，健康检查使用 `/api/actuator/health`。部署路径由目标交付项目确定。
 
-对接外部交付目录时，后端 JAR（`platform-server/target/java-backend-template.jar`）与对应环境 .env 由交付流程放置；真实配置由目标运行环境注入。保留已有配置、data、logs、runtime，不以示例覆盖。源码维护不构成修改外部部署目录的授权。
+正式原生包包含 `app.jar`、入口、生产默认值和运行说明。镜像运行层不含编译工具、宿主缓存或 DBA 输入。生产预检和持久化要求见[运行说明](operations/runtime.md)。旧项目先用原版本入口核实身份并停止旧实例，保留配置和回退材料，再切换外部任务使用的新入口。遇到无法确认的进程立即报告。
 
 ## 验收与升级
 

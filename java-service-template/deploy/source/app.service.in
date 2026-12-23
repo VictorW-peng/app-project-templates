@@ -1,0 +1,15 @@
+[Unit]
+Description=Application @APP_NAME@
+After=network-online.target
+
+[Service]
+Type=simple
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=/bin/bash @APP_DIR@/service.sh run production
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -17,7 +17,18 @@ describe('project scaffold shape', () => {
       'vitest.config.ts',
       'playwright.config.ts',
       'eslint.config.mjs',
-      'clean.sh',
+      'service.sh',
+      'service.ps1',
+      'scripts/linux/project.sh',
+      'scripts/linux/service.sh',
+      'scripts/windows/common.ps1',
+      'scripts/windows/project.ps1',
+      'scripts/windows/tests/control.tests.ps1',
+      'Dockerfile',
+      '.dockerignore',
+      'compose.yaml',
+      'deploy/nginx/site.conf.template',
+      'deploy/nginx/start.sh',
       '.prettierrc.json',
       '.gitignore',
     ]) {
@@ -37,20 +48,34 @@ describe('project scaffold shape', () => {
     }
   });
 
-  it('supports a shared workspace npm cache without hardcoding a registry', () => {
-    const installScript = readFileSync(join(root, 'install.sh'), 'utf8');
+  it('supports explicit cache selection or an application-local npm cache', () => {
+    const installScript = readFileSync(join(root, 'scripts/linux/project.sh'), 'utf8');
 
     assert.match(installScript, /NPM_CACHE_DIR/);
-    assert.match(installScript, /\.dependency-cache\/npm/);
+    assert.match(installScript, /\$RUNTIME\/npm-cache/);
+    assert.match(installScript, /npm ci/);
     assert.match(installScript, /--prefer-offline/);
     assert.doesNotMatch(installScript, /registry\s*=/);
   });
 
-  it('requires an explicit external publish root', () => {
-    const publishScript = readFileSync(join(root, 'publish.sh'), 'utf8');
+  it('retires individual commands and external publication settings', () => {
+    for (const action of ['build', 'clean', 'install', 'publish', 'restart', 'start', 'stop', 'verify']) {
+      assert.equal(existsSync(join(root, action + '.sh')), false);
+      assert.equal(existsSync(join(root, 'windows', action + '.ps1')), false);
+    }
+    assert.doesNotMatch(readFileSync(join(root, 'build.env'), 'utf8'), /DEPLOY_ROOT/);
+  });
 
-    assert.match(publishScript, /DEPLOY_ROOT="\$\{DEPLOY_ROOT:-\}"/);
-    assert.match(publishScript, /DEPLOY_ROOT is not configured/);
-    assert.doesNotMatch(publishScript, /DEFAULT_DEPLOY_ROOT/);
+  it('builds from source and keeps Node and host settings out of the runtime layer', () => {
+    const dockerfile = readFileSync(join(root, 'Dockerfile'), 'utf8');
+    const [build, runtime] = dockerfile.split('FROM nginx:');
+    assert.match(build, /COPY package.json package-lock.json \.npmrc/);
+    assert.match(build, /npm ci[\s\S]+npm run build/);
+    assert.match(runtime, /COPY --from=build \/app\/dist/);
+    assert.doesNotMatch(runtime, /node_modules|npm ci|\.env\./);
+    assert.match(runtime, /HEALTHCHECK/);
+    const context = readFileSync(join(root, '.dockerignore'), 'utf8');
+    assert.match(context, /^\*\*\r?\n/);
+    assert.doesNotMatch(context, /^!(?:\.env(?:$|\.private|\.\*)|dist|node_modules)/m);
   });
 });

@@ -62,8 +62,8 @@ public List<ExternalRecord> listRecords(ExternalRecordQuery query)
 
 ## 验证、上线与回滚
 
-1. 运行 `bash ./verify.sh`，覆盖路由、嵌套清理、配置、事务及动态分页测试；这些测试使用模拟 JDBC，不连接外部数据库。
-2. 在已授权的开发环境注入受控 Oracle 配置，使用 `bash ./restart.sh local`；检查平台 PostgreSQL 登录/权限查询及 Oracle 独立业务查询、分页、失败回滚和健康指标。
+1. 运行 `bash service.sh verify`，覆盖路由、嵌套清理、配置、事务及动态分页测试；这些测试使用模拟 JDBC，不连接外部数据库。
+2. 在已授权的开发环境注入受控 Oracle 配置，使用 `bash service.sh restart local`；检查平台 PostgreSQL 登录/权限查询及 Oracle 独立业务查询、分页、失败回滚和健康指标。
 3. 由 DBA 检查真实 SQL、账号权限和连接预算，再进行容量测试。源码不会创建数据库、表或种子。
 4. 回滚前停止调用 Oracle 的业务，再设置 `ORACLE_ENABLED=false` 并使用对应环境的项目重启脚本；仍调用 ORACLE 的代码会明确失败，不能依靠自动回退。
 

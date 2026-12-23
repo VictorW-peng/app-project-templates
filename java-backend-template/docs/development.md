@@ -82,7 +82,7 @@ platform-business 已完成父 POM 的 modules/dependencyManagement 注册与 se
 
 `@Log` 默认保存请求和响应参数。请求或响应有密码、Token、个人敏感信息或大对象时，在该 Controller 方法设置 `isSaveRequestData = false`、`isSaveResponseData = false`，或明确列出 `excludeParamNames`；内置掩码只是第二道保护。`@Log` 不提供权限控制，也不保证关键业务审计一定持久化：现有操作日志经轻量异步任务写入，不适合作为不能丢失的业务审计记录。
 
-新增普通日志写在所属业务类，使用如 `log.info("订单 {} 状态变更为 {}", orderId, status)` 的参数化格式；异常尽量只在负责处理的位置记录一次，不输出秘密或整份请求。仅需调整日志级别、输出文件或 JSON 格式时改对应环境配置和模板；只有明确维护日志基础设施的任务才修改 `LogAspect`、`AsyncFactory` 或全局 logging 配置。默认本地可读控制台日志位于 `.runtime/backend.log`，结构化文件位于 `.runtime/logs/platform-backend.json.log`；生产具体路径由环境注入的 `LOG_FILE` 决定。
+新增普通日志写在所属业务类，使用如 `log.info("订单 {} 状态变更为 {}", orderId, status)` 的参数化格式；异常尽量只在负责处理的位置记录一次，不输出秘密或整份请求。仅需调整日志级别、输出文件或 JSON 格式时改对应环境配置和模板；只有明确维护日志基础设施的任务才修改 `LogAspect`、`AsyncFactory` 或全局 logging 配置。默认本地可读控制台日志位于 Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log`，结构化文件位于 `.runtime/logs/platform-backend.json.log`；生产具体路径由环境注入的 `LOG_FILE` 决定。
 
 ## 测试与交付
 
@@ -94,7 +94,7 @@ platform-business 已完成父 POM 的 modules/dependencyManagement 注册与 se
 | Mapper、事务或并发 | 目标 PostgreSQL/Oracle 集成测试；数据库由 DBA 预备，测试不建表、不写种子，不用 H2 证明目标方言 |
 | API 契约 | 真实后端的 Springdoc 快照、契约测试与路径/权限码/请求响应映射核对 |
 
-后端统一运行 `bash ./verify.sh`。没有项目要求的 Java/Maven 工具链时，做 POM/XML、SQL 方言和文档契约静态检查，并明确未编译、未运行的边界；静态检查不能替代 Spring 启动或数据库验证。测试方式参考[Spring Boot 官方测试文档](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html)。
+后端统一运行 `bash service.sh verify`。没有项目要求的 Java/Maven 工具链时，做 POM/XML、SQL 方言和文档契约静态检查，并明确未编译、未运行的边界；静态检查不能替代 Spring 启动或数据库验证。测试方式参考[Spring Boot 官方测试文档](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html)。
 
 - 功能设计必须覆盖角色/数据范围、401/403、输入边界、事务失败、并发/幂等、缓存/外部依赖故障与恢复。未知异常只返回通用消息，个人字段最小化，日志与审计排除秘密。
 - 数据库表、索引、约束、菜单和种子只写入 [DBA 输入](database/README.md)，应用、启动、安装、构建和默认测试不自动执行。

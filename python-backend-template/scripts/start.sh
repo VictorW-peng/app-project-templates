@@ -8,7 +8,8 @@ VENV_ROOT="${1:?virtual environment path is required}"
 test -x "${VENV_ROOT}/bin/python"
 cd "${BACKEND_ROOT}"
 
-export PYTHONPATH="${BACKEND_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
+export PYTHONPATH="${BACKEND_ROOT}/src"
+"${VENV_ROOT}/bin/python" scripts/check_config.py production >/dev/null
 exec "${VENV_ROOT}/bin/python" -m uvicorn app.main:app \
   --host "${SERVER__HOST:?SERVER__HOST is required}" \
   --port "${SERVER__PORT:?SERVER__PORT is required}"
