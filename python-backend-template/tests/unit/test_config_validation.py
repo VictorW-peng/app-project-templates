@@ -8,7 +8,7 @@ def build_kwargs() -> dict:
     return {
         "app": {"env": "local", "api_prefix": "/api"},
         "database": {
-            "url": "postgresql+psycopg://postgres:postgres@localhost:5432/app_service_platform"
+            "url": "postgresql+psycopg://postgres:postgres@localhost:5432/python_backend_template"
         },
     }
 

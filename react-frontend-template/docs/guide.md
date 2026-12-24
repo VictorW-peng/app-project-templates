@@ -1,7 +1,7 @@
 # React 前端基座使用指南
 
 本目录是可插拔前端工程基座：登录认证、运行时配置、HTTP 客户端、错误协调、可观测、
-嵌入协议和极简应用壳沉淀为平台层；业务能力一律以模块（`src/modules/<feature>/`）接入。
+嵌入协议和极简应用壳沉淀为基座层；业务能力一律以模块（`src/modules/<feature>/`）接入。
 适合独立系统，也适合作为被第三方系统 iframe 嵌入的页面。
 
 ## 环境要求
@@ -33,7 +33,7 @@ bash service.sh stop
 
 | 路由 | 说明 |
 | --- | --- |
-| `/login` | 平台登录页，实现认证契约 `standards/auth-contract.md` |
+| `/login` | 基座登录页，实现认证契约 `standards/auth-contract.md` |
 | `/app` | 应用首页（首个注册模块） |
 | `/app/integrations` | 平台接入演示（native/iframe 适配器） |
 | `/app/reference-examples` | 开发样例，仅开发构建注册 |
@@ -73,7 +73,7 @@ bash service.sh stop
 
 - 本地调试嵌入时把宿主 origin 加入 `postMessageOriginAllowlist`（仅 local；
   production origin allowlist 必须显式配置宿主域名，默认为空）；
-- iframe 内页面高度通过 `platform/embed` 的 resize 上报同步，视口异常先查宿主 CSP；
+- iframe 内页面高度通过 `base/embed` 的 resize 上报同步，视口异常先查宿主 CSP；
 - 嵌入形态下登录态优先来自 `acceptPlatformToken`，不依赖本地存储。
 
 ### 部署路由回退

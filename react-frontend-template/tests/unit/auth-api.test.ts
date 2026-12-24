@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthApi } from '@/platform/auth/auth-api';
+import { createAuthApi } from '@/base/auth/auth-api';
 import { ApiError } from '@/shared/api/api-error';
 
 function clientWith(body: unknown, ok = true) {

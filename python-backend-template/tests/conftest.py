@@ -15,7 +15,7 @@ def build_test_settings() -> Settings:
             "api_prefix": "/api",
         },
         database={
-            "url": "postgresql+psycopg://postgres:postgres@localhost:5432/app_service_platform"
+            "url": "postgresql+psycopg://postgres:postgres@localhost:5432/python_backend_template"
         },
         scheduler={"enabled": False, "interval_seconds": 300},
         observability={

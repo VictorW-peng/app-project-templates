@@ -1,7 +1,7 @@
 # React 前端基座（react-frontend-template）
 
 可插拔 React 前端工程基座：认证、权限、运行时配置、HTTP、错误、可观测、嵌入协议与极简应用壳
-沉淀为平台层，业务能力以模块接入。实现 `standards/auth-contract.md` 的 `/api/auth/*`，
+沉淀为基座层，业务能力以模块接入。实现 `standards/auth-contract.md` 的 `/api/auth/*`，
 可直接挂载 agent 对话模块等外部能力（见 [宿主契约](docs/host-contract.md)）。
 
 - 使用指南：[docs/guide.md](docs/guide.md)

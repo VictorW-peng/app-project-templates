@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-import type { PermissionName } from '../../platform/permissions/permission-runtime';
+import type { PermissionName } from '../../base/permissions/permission-runtime';
 
 /**
  * 可插拔模块契约。一个 modules/<id>/ 目录 = 一个能力；
@@ -42,7 +42,7 @@ export interface AppModule {
   id: string;
   routes: ModuleRoute[];
   nav?: ModuleNavItem[];
-  /** 登录、退出、切换账号、恢复失败时由平台调用。 */
+  /** 登录、退出、切换账号、恢复失败时由基座调用。 */
   onIdentityChange?: (event: AuthIdentityEvent) => void;
   /** 声明开发代理需求；tests/contract/proxy-declarations 会校验 vite.config.ts。 */
   devProxy?: ModuleDevProxy;

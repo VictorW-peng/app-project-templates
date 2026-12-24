@@ -78,15 +78,15 @@ function Assert-BackendConfiguration([string]$Environment) {
 function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mode, [switch]$CheckRegistry) {
     if ($CheckRegistry) { throw '-CheckRegistry is only supported by frontend installation.' }
     if ($Action -eq 'clean') {
-        Remove-Outputs @('platform-server/target', 'platform-core/target', 'platform-common/target', 'platform-system/target', 'platform-business/target')
+        Remove-Outputs @('app-server/target', 'app-core/target', 'app-common/target', 'app-system/target', 'app-business/target')
         return
     }
     Get-MavenTools
-    $jar = 'platform-server/target/java-backend-template.jar'
+    $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {
         'install' { Invoke-Maven @('--update-snapshots', 'dependency:go-offline') }
         'verify' {
-            foreach ($path in @('platform-system/src/main/resources/mapper', 'platform-core/src/main/resources/cache', 'platform-business/src/main/resources/mapper')) {
+            foreach ($path in @('app-system/src/main/resources/mapper', 'app-core/src/main/resources/cache', 'app-business/src/main/resources/mapper')) {
                 $files = @(Get-ChildItem -LiteralPath (Join-Path $script:Root $path) -File -Recurse -Filter '*.xml')
                 if ($files -and ($files | Select-String -Pattern '(?i)sysdate\s*\(|ifnull\s*\(|find_in_set\s*\(|date_format\s*\(|insert\s+ignore|`[^`]+`' -List | Select-Object -First 1)) { throw 'MySQL-specific SQL remains in a PostgreSQL/Oracle mapper.' }
             }

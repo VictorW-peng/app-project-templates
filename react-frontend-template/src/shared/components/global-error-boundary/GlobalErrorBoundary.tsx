@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 
-import type { ErrorCoordinator } from '../../../platform/errors/error-coordinator';
+import type { ErrorCoordinator } from '../../../base/errors/error-coordinator';
 import { ErrorState } from '../error-state/ErrorState';
 
 export class GlobalErrorBoundary extends Component<

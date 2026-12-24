@@ -6,7 +6,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 
 ## 技术事实
 
-本项目是 Spring Boot 4 应用后端模板：RuoYi 3.9.2 分层裁剪为认证基座，加上 `platform-business` 业务承载模块。技术基线为 JDK 17、Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16）、PostgreSQL、原生 MyBatis XML + PageHelper；缓存可选 Redis 或 PostgreSQL 数据库缓存，Oracle 为可选扩展数据源。认证接口实现[认证契约](../standards/auth-contract.md)的 `/api/auth/*` 五端点，认证错误统一为 `{ "error": { "code", "message", "details" } }`；不提供注册、刷新令牌和管理后台界面。不要恢复管理 Controller、代码生成器、Quartz、Excel 导入导出、设备识别等管理面能力，也不要改回 MySQL 或 MyBatis-Plus。
+本项目是 Spring Boot 4 应用后端模板：RuoYi 3.9.2 分层裁剪为认证基座，加上 `app-business` 业务承载模块。技术基线为 JDK 17、Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16）、PostgreSQL、原生 MyBatis XML + PageHelper；缓存可选 Redis 或 PostgreSQL 数据库缓存，Oracle 为可选扩展数据源。认证接口实现[认证契约](../standards/auth-contract.md)的 `/api/auth/*` 五端点，认证错误统一为 `{ "error": { "code", "message", "details" } }`；不提供注册、刷新令牌和管理后台界面。不要恢复管理 Controller、代码生成器、Quartz、Excel 导入导出、设备识别等管理面能力，也不要改回 MySQL 或 MyBatis-Plus。
 
 ## 开始前
 
@@ -17,7 +17,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 
 ## 源码边界
 
-- 本工程根是 Maven 多模块源码：`platform-common`（公共无业务语义类型）、`platform-core`（安全、验证码、缓存、数据源等基础设施）、`platform-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`platform-server`（启动聚合与认证 Controller）、`platform-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
+- 本工程根是 Maven 多模块源码：`app-common`（公共无业务语义类型）、`app-core`（安全、验证码、缓存、数据源等基础设施）、`app-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`app-server`（启动聚合与认证 Controller）、`app-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
 - 后端工具链要求 JDK 17 与 Maven 3.9.x，构建镜像钉 JDK 17.0.20 与 Maven 3.9.16 以保证可复现；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
 - 数据库结构和种子仅位于 [docs/database/](docs/database/README.md)，由 DBA 执行；应用和工程脚本不得建库、建表、迁移、写种子或修复数据。
 - 本工程维护 Dockerfile、部署模板与交付脚本。外部部署、代理和服务器运行目录仍需单独授权。
@@ -26,7 +26,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 
 - 保持 Controller -> Service -> Mapper 结构及 Spring Security 权限注解；新业务接口必须使用 Request DTO、Response VO 和显式 Assembler。
 - PostgreSQL Mapper 禁止引入 `IFNULL`、`FIND_IN_SET`、`DATE_FORMAT`、`INSERT IGNORE`、反引号等 MySQL 专用语法。
-- 平台主库保持 PostgreSQL；可选 Oracle 扩展数据源使用独立 Mapper/XML 和 `@DataSource(DataSourceType.ORACLE)`，遵循[多数据源接入](docs/operations/datasources.md)，不得将平台表路由到 Oracle 或在本地事务内跨库。
+- 基座主库保持 PostgreSQL；可选 Oracle 扩展数据源使用独立 Mapper/XML 和 `@DataSource(DataSourceType.ORACLE)`，遵循[多数据源接入](docs/operations/datasources.md)，不得将基座表路由到 Oracle 或在本地事务内跨库。
 - 业务接口默认权限码 `business:<resource>:<action>`，与 `@PreAuthorize` 和 DBA 权限种子一致；匿名、仅登录、权限控制三级按[接口规范](docs/api.md)明确标注。
 - 认证端点的路径、请求响应形状、错误码与[认证契约](../standards/auth-contract.md)保持一致；接口变化同步契约测试和 Springdoc OpenAPI，不引入第二套响应包装。
 - 新 HTTP 客户端传播 `X-Request-ID`；健康检查、Prometheus、结构化日志和容量配置遵循[可观测性文档](docs/operations/observability.md)。
@@ -36,11 +36,11 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 
 ## 业务二开规则
 
-- 已预建 business 业务模块，Maven 名称为 `platform-business`，根包为 `com.platform.business`。普通自定义业务统一在此按领域开发，修改前阅读 [business 模块规则](platform-business/AGENTS.md) 和该目录 README，不重复创建业务承载模块。
+- 已预建 business 业务模块，Maven 名称为 `app-business`，根包为 `com.app.business`。普通自定义业务统一在此按领域开发，修改前阅读 [business 模块规则](app-business/AGENTS.md) 和该目录 README，不重复创建业务承载模块。
 - 不要按每张表或每个 CRUD 拆 Maven 模块；只有领域边界、依赖和发布职责已经独立时，才可再拆领域模块。
-- `platform-system` 只维护认证所需的用户、角色、菜单权限和登录日志，不承载具体业务；`platform-core` 与 `platform-common` 不得承载业务语义。
-- 自定义业务的 Controller、Request DTO、Response VO、Assembler、Domain、Service、Mapper 和领域错误码全部放在 `platform-business/src/main/java/com/platform/business/<domain>/`，Controller 使用同领域 `controller/` 子包；Mapper XML 放在 `platform-business/src/main/resources/mapper/business/<domain>/`。server 只负责启动聚合及认证接口，不承载自定义业务 Controller。
-- 依赖方向保持 `platform-server -> platform-business -> platform-common`；确需读取平台用户、角色模型时，`platform-business` 才依赖 `platform-system`，不得反向依赖 `platform-server`。
+- `app-system` 只维护认证所需的用户、角色、菜单权限和登录日志，不承载具体业务；`app-core` 与 `app-common` 不得承载业务语义。
+- 自定义业务的 Controller、Request DTO、Response VO、Assembler、Domain、Service、Mapper 和领域错误码全部放在 `app-business/src/main/java/com/app/business/<domain>/`，Controller 使用同领域 `controller/` 子包；Mapper XML 放在 `app-business/src/main/resources/mapper/business/<domain>/`。server 只负责启动聚合及认证接口，不承载自定义业务 Controller。
+- 依赖方向保持 `app-server -> app-business -> app-common`；确需读取基座用户、角色模型时，`app-business` 才依赖 `app-system`，不得反向依赖 `app-server`。
 - 正式业务编码前复制并填写[后端功能设计模板](docs/designs/template.md)，至少明确范围、角色、接口权限矩阵、数据模型、事务、并发、缓存、敏感数据、外部依赖、测试和发布回滚；未决项不得由 AI 擅自补成事实。
 
 ## 操作规则

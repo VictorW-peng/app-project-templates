@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createAuthRuntime } from '../../src/platform/auth/auth-context';
+import { createAuthRuntime } from '../../src/base/auth/auth-context';
 
 describe('createAuthRuntime', () => {
   it('updates token from platform refresh messages without persistence', () => {

@@ -5,7 +5,7 @@ import { createAppRouteObjects } from '../../src/app/modules/create-module-route
 import { ROUTES } from '../../src/app/routes/route-constants';
 
 describe('app routes', () => {
-  it('registers the platform login route', () => {
+  it('registers the base login route', () => {
     const routes = createAppRouteObjects({ embedMode: 'standalone', loginPath: ROUTES.login });
     expect(routes.some((route: RouteObject) => route.path === 'login')).toBe(true);
   });

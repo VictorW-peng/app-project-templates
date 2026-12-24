@@ -6,7 +6,7 @@
 
 | 工程 | 定位 | 入口 |
 | --- | --- | --- |
-| react-frontend-template/ | 可插拔前端基座：平台层沉淀 + 模块接入 | [工程说明](react-frontend-template/README.md)、[模块契约](react-frontend-template/docs/module-contract.md) |
+| react-frontend-template/ | 可插拔前端基座：基座层沉淀 + 模块接入 | [工程说明](react-frontend-template/README.md)、[模块契约](react-frontend-template/docs/module-contract.md) |
 | java-backend-template/ | Spring Boot 应用后端：认证 + 业务基础（PostgreSQL） | [工程说明](java-backend-template/README.md)、[文档](java-backend-template/docs/README.md) |
 | python-backend-template/ | FastAPI 应用后端：认证 + 业务基础（SQLAlchemy） | [工程说明](python-backend-template/README.md)、[文档](python-backend-template/docs/README.md) |
 | java-service-template/ | 独立 Spring Boot 服务，无前端与认证 | [工程说明](java-service-template/README.md)、[文档](java-service-template/docs/README.md) |
@@ -25,7 +25,7 @@
 ## 使用方式
 
 ```text
-app-service-platform/
+app-project-templates/
   standards/                   跨项目通用规范、认证契约与设计模板
   react-frontend-template/     前端基座：src/、docs/、tests/
   java-backend-template/       Java 应用后端：多模块 Maven、docs/

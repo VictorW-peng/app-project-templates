@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { PermissionName } from '../../../platform/permissions/permission-runtime';
+import type { PermissionName } from '../../../base/permissions/permission-runtime';
 import { useCan } from '../../hooks/use-permission';
 import { ErrorState } from '../error-state/ErrorState';
 

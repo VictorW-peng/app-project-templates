@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseEmbedContext } from '../../src/platform/embed/embed-context';
+import { parseEmbedContext } from '../../src/base/embed/embed-context';
 
 describe('parseEmbedContext', () => {
   it('parses non-sensitive embed query context', () => {

@@ -109,7 +109,7 @@ function AuthorizedRuntimeStateContractView({
         showIcon
         type="success"
         title="后端真实契约样例"
-        description="连接 /api/demo/states，使用 OpenAPI 生成类型、Zod、runtime.apiClient、权限和 If-Match 乐观锁。与真实平台后端对齐时，请确认控制器与路径映射。"
+        description="连接 /api/demo/states，使用 OpenAPI 生成类型、Zod、runtime.apiClient、权限和 If-Match 乐观锁。与真实后端对齐时，请确认控制器与路径映射。"
       />
       <Space wrap>
         <Button type="primary" disabled={!canWrite} onClick={openCreate}>

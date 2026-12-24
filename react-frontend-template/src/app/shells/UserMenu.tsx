@@ -1,7 +1,7 @@
 import { Avatar, Dropdown, Typography } from 'antd';
 import { useNavigate } from 'react-router';
 
-import { createAuthApi } from '../../platform/auth/auth-api';
+import { createAuthApi } from '../../base/auth/auth-api';
 import { useAppRuntime } from '../providers/app-runtime-provider';
 
 import { Space } from 'antd';

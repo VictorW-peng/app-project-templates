@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 
 import { ShellLayout } from './ShellLayout';
-import { reportReady, reportResize } from '../../platform/embed/resize-reporter';
+import { reportReady, reportResize } from '../../base/embed/resize-reporter';
 import { useAppRuntime } from '../providers/app-runtime-provider';
 import { usePlatformSnapshot } from '../providers/platform-runtime-provider';
 

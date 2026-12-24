@@ -40,7 +40,7 @@ bash service.sh run local
   "name": "orders-app",
   "version": "1.2.0",
   "project_dir": ".",
-  "template": "app-service-platform",
+  "template": "app-project-templates",
   "template_dir": "java-service-template",
   "baseline": {
     "version": "0.1.0",

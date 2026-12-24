@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTokenStore } from '@/platform/auth/token-store';
+import { createTokenStore } from '@/base/auth/token-store';
 
 describe('token store strategies', () => {
   it('keeps memory-only tokens', () => {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 source "$ROOT/scripts/linux/toolchain.sh"
 source "$ROOT/scripts/linux/runtime.sh"
-JAR=platform-server/target/java-backend-template.jar
+JAR=app-server/target/java-backend-template.jar
 
 project_install() {
   if [[ ! -f pom.xml ]]; then
@@ -26,7 +26,7 @@ project_verify() {
   bash tests/runtime-contract.sh
   check_toolchain
   local path
-  for path in platform-system/src/main/resources/mapper platform-core/src/main/resources/cache platform-business/src/main/resources/mapper; do
+  for path in app-system/src/main/resources/mapper app-core/src/main/resources/cache app-business/src/main/resources/mapper; do
     if grep -rEi --include='*.xml' 'sysdate[[:space:]]*\(|ifnull[[:space:]]*\(|find_in_set[[:space:]]*\(|date_format[[:space:]]*\(|insert[[:space:]]+ignore|`[^`]+`' "$path"; then
       fail "MySQL-specific SQL remains in a PostgreSQL/Oracle mapper."
     else
@@ -36,7 +36,7 @@ project_verify() {
   "${MAVEN[@]}" verify
 }
 
-project_clean() { clean_outputs platform-{server,common,core,system,business}/target; }
+project_clean() { clean_outputs app-{server,common,core,system,business}/target; }
 
 project_prepare() {
   load_env "$ROOT/.env.$ENVIRONMENT"

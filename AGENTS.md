@@ -20,7 +20,7 @@
 - 先检查当前文件和 git status，搜索已有实现、权限与测试，保留未提交工作、真实配置和凭据。
 - 端口分配：前端 15010、Java 后端 15011、Python 后端 15012、Java 服务 15013、Python 服务 15014。只允许 local、test、production 三套环境。
 - 业务 API 统一使用 `/api` 前缀；认证接口遵循 [standards/auth-contract.md](standards/auth-contract.md)，两个后端实现同一契约。
-- 前端基座按 [模块契约](react-frontend-template/docs/module-contract.md) 组织业务能力：平台层永不 import 模块；agent 等 AI 能力模块挂载进基座，其服务信任基座身份（`/api/auth/me` 为服务间身份桥）。
+- 前端基座按 [模块契约](react-frontend-template/docs/module-contract.md) 组织业务能力：基座层永不 import 模块；agent 等 AI 能力模块挂载进基座，其服务信任基座身份（`/api/auth/me` 为服务间身份桥）。
 - 数据库结构、迁移和种子由 DBA/独立变更流程处理；应用、安装、构建、启动、健康检查和默认测试不得自动建库、建表、迁移、初始化或修复业务数据。
 - 凭据不提交、不写进文档、日志、URL 或交付模板。新增/变更 .env 变量按主题使用中文标题和空行分段，每个变量上一行注明用途、单位、默认策略；敏感项注明运行环境注入。
 - 各程序直接维护并提交 `.env.local`、`.env.test`、`.env.production`；本机覆盖 `.env.<环境>.local`、`.env.private` 保持 Git 忽略且不入包。

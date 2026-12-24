@@ -2,7 +2,7 @@ import { useOptionalPlatformSnapshot } from '../../app/providers/platform-runtim
 import type {
   PermissionName,
   PermissionRuntime,
-} from '../../platform/permissions/permission-runtime';
+} from '../../base/permissions/permission-runtime';
 import { useAppRuntime } from './use-app-runtime';
 
 export function usePermission(): PermissionRuntime {

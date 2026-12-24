@@ -1,44 +1,44 @@
 # 后端开发约定
 
-本页只维护当前认证基座 + `platform-business` 后端的项目约定。通用 Java 写法引用[泰山编码规约](../../standards/java/alibaba-java-taishan-coding-standard.md)和[Spring Boot 基础规范](../../standards/java/spring-boot-common-development-standard.md)；本项目接口细则统一放在[接口与错误码](api.md)，认证端点遵循[认证契约](../../standards/auth-contract.md)。
+本页只维护当前认证基座 + `app-business` 后端的项目约定。通用 Java 写法引用[泰山编码规约](../../standards/java/alibaba-java-taishan-coding-standard.md)和[Spring Boot 基础规范](../../standards/java/spring-boot-common-development-standard.md)；本项目接口细则统一放在[接口与错误码](api.md)，认证端点遵循[认证契约](../../standards/auth-contract.md)。
 
 ## 开发顺序
 
 1. 先读取目标目录 AGENTS.md 和已有同类实现，复用能力选择记录；未知字段、权限、状态和外部行为保持待确认。
 2. 正式功能先填写[功能设计模板](designs/template.md)，真实设计保存为 `docs/designs/<feature>.md`，明确数据、权限、事务、错误、测试与回滚。
-3. 在 platform-business 的真实领域中依次实现 DTO/VO、Assembler、Service、Mapper/XML、Controller；不生成无需求的订单/客户样板。
+3. 在 app-business 的真实领域中依次实现 DTO/VO、Assembler、Service、Mapper/XML、Controller；不生成无需求的订单/客户样板。
 4. DBA 输入与应用源码分开；同步权限种子、Springdoc OpenAPI 和契约测试，再执行范围匹配的验证。
 
 ## 模块与依赖
 
-Maven 坐标使用 com.platform，父工程 platform-parent，启动类 com.platform.PlatformApplication。技术基线为 RuoYi 3.9.2、Java 17、Spring Boot 4.0.3、Spring Security、MyBatis XML、PageHelper、PostgreSQL 和按需启用的 Oracle。
+Maven 坐标使用 com.app，父工程 app-parent，启动类 com.app.AppApplication。技术基线为 RuoYi 3.9.2、Java 17、Spring Boot 4.0.3、Spring Security、MyBatis XML、PageHelper、PostgreSQL 和按需启用的 Oracle。
 
 | 职责 | 本项目位置 | 新业务做法 |
 | --- | --- | --- |
-| 应用启动与聚合 | `platform-server` 的 `com.platform.PlatformApplication` | 复用唯一启动类，不为业务建第二个 `@SpringBootApplication` |
-| 认证、安全、数据源、异常、缓存基础设施 | `platform-core` | 复用既有 Bean 和配置，不复制 SecurityFilterChain、异常处理器或连接池 |
-| 认证支撑的用户、角色、菜单权限与登录日志 | `platform-system` 持久化 | 只维护认证所需平台职责，不放具体业务模型 |
-| 新业务完整实现 | `platform-business` 的 `com.platform.business.<domain>` | 同领域放 Controller、DTO/VO、Assembler、Service、Mapper、错误码和测试 |
-| 公共无业务语义类型 | `platform-common` | 仅在有真实跨领域复用时下沉 |
+| 应用启动与聚合 | `app-server` 的 `com.app.AppApplication` | 复用唯一启动类，不为业务建第二个 `@SpringBootApplication` |
+| 认证、安全、数据源、异常、缓存基础设施 | `app-core` | 复用既有 Bean 和配置，不复制 SecurityFilterChain、异常处理器或连接池 |
+| 认证支撑的用户、角色、菜单权限与登录日志 | `app-system` 持久化 | 只维护认证所需基座职责，不放具体业务模型 |
+| 新业务完整实现 | `app-business` 的 `com.app.business.<domain>` | 同领域放 Controller、DTO/VO、Assembler、Service、Mapper、错误码和测试 |
+| 公共无业务语义类型 | `app-common` | 仅在有真实跨领域复用时下沉 |
 
-依赖保持 `platform-server → platform-business → platform-common`，业务确需平台模型时才依赖 `platform-system`。组件扫描由根包 `com.platform` 覆盖；Mapper 扫描、XML 位置和 Springdoc 分组已有配置。新增普通业务不改启动类、扫描路径、全局异常处理、安全配置或父 POM。包、路径及依赖的完整约束见[本页模块约定](#模块与依赖)。本规范仅适用于当前 Java 工程。
+依赖保持 `app-server → app-business → app-common`，业务确需基座模型时才依赖 `app-system`。组件扫描由根包 `com.app` 覆盖；Mapper 扫描、XML 位置和 Springdoc 分组已有配置。新增普通业务不改启动类、扫描路径、全局异常处理、安全配置或父 POM。包、路径及依赖的完整约束见[本页模块约定](#模块与依赖)。本规范仅适用于当前 Java 工程。
 
-platform-business 已完成父 POM 的 modules/dependencyManagement 注册与 server 引用，不再重复接线。业务默认依赖 platform-common；WebMVC、Springdoc 和测试依赖继承父工程/BOM。业务不得依赖 platform-core、platform-server，不拥有独立启动类、端口、环境文件或连接池。确需平台用户/部门模型时才依赖 platform-system。
+app-business 已完成父 POM 的 modules/dependencyManagement 注册与 server 引用，不再重复接线。业务默认依赖 app-common；WebMVC、Springdoc 和测试依赖继承父工程/BOM。业务不得依赖 app-core、app-server，不拥有独立启动类、端口、环境文件或连接池。确需基座用户/部门模型时才依赖 app-system。
 
-同领域代码位于 `platform-business/src/main/java/com/platform/business/<domain>/`，包含 controller、domain/request、domain/vo、assembler、error、service、mapper。XML 位于 `src/main/resources/mapper/business/<domain>/`，namespace 与接口全限定名一致；测试跟随该领域放在 business。server 仅保留平台通用装配检查。
+同领域代码位于 `app-business/src/main/java/com/app/business/<domain>/`，包含 controller、domain/request、domain/vo、assembler、error、service、mapper。XML 位于 `src/main/resources/mapper/business/<domain>/`，namespace 与接口全限定名一致；测试跟随该领域放在 business。server 仅保留基座通用装配检查。
 
-现有扫描覆盖 `com.platform`、`com.platform.**.mapper`、`com.platform.**.domain` 和 `classpath*:mapper/**/*Mapper.xml`。新业务不扩大扫描、不另建安全链或全局异常处理。OpenAPI 是接口契约事实源，接口变化同步 Springdoc 快照与契约测试。
+现有扫描覆盖 `com.app`、`com.app.**.mapper`、`com.app.**.domain` 和 `classpath*:mapper/**/*Mapper.xml`。新业务不扩大扫描、不另建安全链或全局异常处理。OpenAPI 是接口契约事实源，接口变化同步 Springdoc 快照与契约测试。
 
 ## Spring Bean 与配置
 
-- Controller、Service 和其他新 Bean 使用构造器注入；依赖应指向同领域接口或现有平台 Service，不能通过 `ApplicationContext.getBean`、静态持有容器或跨层直接调用 Mapper 规避分层。
+- Controller、Service 和其他新 Bean 使用构造器注入；依赖应指向同领域接口或现有基座 Service，不能通过 `ApplicationContext.getBean`、静态持有容器或跨层直接调用 Mapper 规避分层。
 - 只为真实业务能力增加 `@Component`、`@Service` 或 `@Configuration`。配置类保持单一职责；条件装配必须说明默认状态、缺失依赖时的行为和测试，不因“方便扫描”扩大 `@ComponentScan`。
 - 多个相关配置项使用有类型的 `@ConfigurationProperties`，对范围、必填条件做校验；可参考现有 `ExecutorProperties`。新增环境变量须同步 `local`、`test`、`production` 模板与配置文档，遵守中文逐项备注和秘密注入要求。使用 `local`、`test`、`production` 三套环境，不创建临时 Spring profile 作为长期运行方式。
 - 不在业务代码中硬编码地址、凭据、超时、容量；配置变更须说明默认值、单位、敏感级别、启动失败条件和向后兼容影响。框架/插件/依赖版本受根规则约束，业务开发不顺带升级。
 
 ## 请求到数据的链路
 
-1. **Controller**：只处理路由、访问级别、Request DTO 校验、身份上下文、操作日志和 Response VO/统一响应。业务默认 `@PreAuthorize`；仅登录与匿名接口按[后端接口开发标准](api.md)明确标注理由。新代码不用已有平台 Controller 的字段注入或 Domain 直传作为模板。
+1. **Controller**：只处理路由、访问级别、Request DTO 校验、身份上下文、操作日志和 Response VO/统一响应。业务默认 `@PreAuthorize`；仅登录与匿名接口按[后端接口开发标准](api.md)明确标注理由。新代码不用已有基座 Controller 的字段注入或 Domain 直传作为模板。
 2. **Assembler**：显式映射允许输入与输出的字段。审计人、组织范围、状态、秘密及服务端生成值从可信上下文或 Service 取得；不做反射式全字段复制。
 3. **Service**：承载业务校验、状态迁移、权限相关数据范围、事务与幂等。使用 Spring 管理的 Bean，通过 public 方法调用；Controller 不写 SQL、不持有事务，Mapper 不承担业务规则。
 4. **Mapper/XML**：Mapper 接口与 XML namespace 一一对应，SQL 参数绑定，不拼接任意客户端字段；只使用目标数据库方言。PostgreSQL 主库、Oracle 扩展库各有独立 Mapper/XML，分页用 PageHelper；数据库结构和种子仅提供 DBA 输入。
@@ -50,13 +50,13 @@ platform-business 已完成父 POM 的 modules/dependencyManagement 注册与 se
 
 | 要看什么 | 现有文件 | 可参考的做法 |
 | --- | --- | --- |
-| Controller | `platform-server/src/main/java/com/platform/web/controller/auth/AuthController.java` | 五端点路由、`@Valid` 请求体、统一认证错误形态和响应装配 |
-| 请求与校验 | `platform-server/src/main/java/com/platform/web/domain/request/auth/LoginRequest.java`、`PasswordChangeRequest.java` | record DTO 配 Jakarta Validation，创建与修改分开定义 |
-| 认证服务 | `platform-core/src/main/java/com/platform/core/web/service/SysLoginService.java`、`TokenService.java`、`CaptchaChallengeService.java` | 认证、令牌签发与续期、验证码挑战的组织方式 |
-| 持久化 | `platform-system/src/main/java/com/platform/system/mapper/SysUserMapper.java`、`src/main/resources/mapper/system/SysUserMapper.xml` | PostgreSQL 方言的 Mapper/XML 与绑定参数 |
-| 契约测试 | `platform-server/src/test/java/com/platform/web/controller/auth/AuthControllerContractTest.java` | 按契约覆盖成功、401、400、204 等响应形状 |
+| Controller | `app-server/src/main/java/com/app/web/controller/auth/AuthController.java` | 五端点路由、`@Valid` 请求体、统一认证错误形态和响应装配 |
+| 请求与校验 | `app-server/src/main/java/com/app/web/domain/request/auth/LoginRequest.java`、`PasswordChangeRequest.java` | record DTO 配 Jakarta Validation，创建与修改分开定义 |
+| 认证服务 | `app-core/src/main/java/com/app/core/web/service/SysLoginService.java`、`TokenService.java`、`CaptchaChallengeService.java` | 认证、令牌签发与续期、验证码挑战的组织方式 |
+| 持久化 | `app-system/src/main/java/com/app/system/mapper/SysUserMapper.java`、`src/main/resources/mapper/system/SysUserMapper.xml` | PostgreSQL 方言的 Mapper/XML 与绑定参数 |
+| 契约测试 | `app-server/src/test/java/com/app/web/controller/auth/AuthControllerContractTest.java` | 按契约覆盖成功、401、400、204 等响应形状 |
 
-这是**平台功能的实现参考**，新业务仍全部放进 `platform-business` 的同领域目录，不照搬 `platform-server`/`platform-system` 的位置。新业务使用构造器注入，把业务唯一性和事务/缓存一致性设计放在 Service，补目标数据库及普通角色测试；事务、多数据源和不可丢失审计按本文专项规则实现，不能仅凭该样板推断已满足。
+这是**基座功能的实现参考**，新业务仍全部放进 `app-business` 的同领域目录，不照搬 `app-server`/`app-system` 的位置。新业务使用构造器注入，把业务唯一性和事务/缓存一致性设计放在 Service，补目标数据库及普通角色测试；事务、多数据源和不可丢失审计按本文专项规则实现，不能仅凭该样板推断已满足。
 
 ## 事务与异步
 
@@ -76,13 +76,13 @@ platform-business 已完成父 POM 的 modules/dependencyManagement 注册与 se
 
 | 日志 | 普通业务开发入口 | 现有处理与配置位置 |
 | --- | --- | --- |
-| 操作审计（新增、修改、删除、导入导出） | 在 `platform-business` 的 Controller 方法写 `@Log(title = "业务名称", businessType = BusinessType.INSERT)`，并加对应 `@PreAuthorize` | 注解定义在 `platform-common/.../annotation/Log.java`；`platform-core/.../aspectj/LogAspect.java` 采集并脱敏，经 `AsyncFactory.recordOper` 写入 `platform-system` 的操作日志 Service/Mapper，最终是 `sys_oper_log` 表 |
-| 程序运行与排障日志 | 在所属 Service/集成适配器用 SLF4J `Logger` 参数化记录必要上下文 | `platform-server/src/main/resources/application.yml` 定义文件位置和结构化格式；`application-local.yml`、`application-test.yml`、`application-production.yml` 控制环境级别与格式；变量说明在工程根 `.env.local`、`.env.test`、`.env.production`，完整约定见[可观测性文档](operations/observability.md) |
-| 登录日志 | 一般业务不写；沿用平台认证流程 | `AsyncFactory.recordLogininfor` 写登录日志表，与普通操作审计分开 |
+| 操作审计（新增、修改、删除、导入导出） | 在 `app-business` 的 Controller 方法写 `@Log(title = "业务名称", businessType = BusinessType.INSERT)`，并加对应 `@PreAuthorize` | 注解定义在 `app-common/.../annotation/Log.java`；`app-core/.../aspectj/LogAspect.java` 采集并脱敏，经 `AsyncFactory.recordOper` 写入 `app-system` 的操作日志 Service/Mapper，最终是 `sys_oper_log` 表 |
+| 程序运行与排障日志 | 在所属 Service/集成适配器用 SLF4J `Logger` 参数化记录必要上下文 | `app-server/src/main/resources/application.yml` 定义文件位置和结构化格式；`application-local.yml`、`application-test.yml`、`application-production.yml` 控制环境级别与格式；变量说明在工程根 `.env.local`、`.env.test`、`.env.production`，完整约定见[可观测性文档](operations/observability.md) |
+| 登录日志 | 一般业务不写；沿用基座认证流程 | `AsyncFactory.recordLogininfor` 写登录日志表，与普通操作审计分开 |
 
 `@Log` 默认保存请求和响应参数。请求或响应有密码、Token、个人敏感信息或大对象时，在该 Controller 方法设置 `isSaveRequestData = false`、`isSaveResponseData = false`，或明确列出 `excludeParamNames`；内置掩码只是第二道保护。`@Log` 不提供权限控制，也不保证关键业务审计一定持久化：现有操作日志经轻量异步任务写入，不适合作为不能丢失的业务审计记录。
 
-新增普通日志写在所属业务类，使用如 `log.info("订单 {} 状态变更为 {}", orderId, status)` 的参数化格式；异常尽量只在负责处理的位置记录一次，不输出秘密或整份请求。仅需调整日志级别、输出文件或 JSON 格式时改对应环境配置和模板；只有明确维护日志基础设施的任务才修改 `LogAspect`、`AsyncFactory` 或全局 logging 配置。默认本地可读控制台日志位于 Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log`，结构化文件位于 `.runtime/logs/platform-backend.json.log`；生产具体路径由环境注入的 `LOG_FILE` 决定。
+新增普通日志写在所属业务类，使用如 `log.info("订单 {} 状态变更为 {}", orderId, status)` 的参数化格式；异常尽量只在负责处理的位置记录一次，不输出秘密或整份请求。仅需调整日志级别、输出文件或 JSON 格式时改对应环境配置和模板；只有明确维护日志基础设施的任务才修改 `LogAspect`、`AsyncFactory` 或全局 logging 配置。默认本地可读控制台日志位于 Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log`，结构化文件位于 `.runtime/logs/java-backend.json.log`；生产具体路径由环境注入的 `LOG_FILE` 决定。
 
 ## 测试与交付
 

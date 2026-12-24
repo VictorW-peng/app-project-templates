@@ -26,11 +26,11 @@ INPUTS = (
     "pom.xml",
     ".mvn/maven-settings.xml",
     "docs/operations/runtime.md",
-    "platform-common",
-    "platform-core",
-    "platform-business",
-    "platform-system",
-    "platform-server",
+    "app-common",
+    "app-core",
+    "app-business",
+    "app-system",
+    "app-server",
 )
 
 

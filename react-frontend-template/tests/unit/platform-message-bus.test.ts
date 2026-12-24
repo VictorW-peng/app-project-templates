@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createPlatformBridge } from '../../src/platform/messaging/platform-message-bus';
+import { createPlatformBridge } from '../../src/base/messaging/platform-message-bus';
 
 describe('createPlatformBridge', () => {
   it('processes valid messages from allowed origins', () => {

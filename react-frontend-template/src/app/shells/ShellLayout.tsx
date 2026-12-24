@@ -73,7 +73,7 @@ export function ShellLayout({
         <Content className="shell-layout__content">
           <section>{children}</section>
         </Content>
-        {navigation ? <Footer className="shell-layout__footer">Python React Template</Footer> : null}
+        {navigation ? <Footer className="shell-layout__footer">React Frontend Template</Footer> : null}
       </Layout>
     </Layout>
   );

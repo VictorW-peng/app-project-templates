@@ -1,13 +1,13 @@
 # PostgreSQL 新建环境模板
 
-本目录只用于新建环境，不用于已有业务库的升级或数据修复。SQL 仅由 DBA 审核执行，应用、安装、启动、构建和测试流程均不得自动建库、建表或写种子。平台主库为 PostgreSQL 13+，Oracle 扩展库不执行这些文件。
+本目录只用于新建环境，不用于已有业务库的升级或数据修复。SQL 仅由 DBA 审核执行，应用、安装、启动、构建和测试流程均不得自动建库、建表或写种子。基座主库为 PostgreSQL 13+，Oracle 扩展库不执行这些文件。
 
 ## 保留文件
 
 | 文件 | 连接目标 | 用途 |
 | --- | --- | --- |
-| [create-database-and-user.template.sql](create-database-and-user.template.sql) | Docker 容器 `base-postgres` 的维护库 `postgres` | 通过 `docker exec` 创建平台账号和业务数据库，使用 Bash 执行 |
-| [postgresql-schema-and-seed.template.sql](postgresql-schema-and-seed.template.sql) | 新建的空业务库 | 一次完成全部平台表、缓存表、索引、注释、基础数据和身份序列起点 |
+| [create-database-and-user.template.sql](create-database-and-user.template.sql) | Docker 容器 `base-postgres` 的维护库 `postgres` | 通过 `docker exec` 创建基座账号和业务数据库，使用 Bash 执行 |
+| [postgresql-schema-and-seed.template.sql](postgresql-schema-and-seed.template.sql) | 新建的空业务库 | 一次完成全部基座表、缓存表、索引、注释、基础数据和身份序列起点 |
 
 完整初始化日期为 **2026-09-14**。Redis 和 database 两种缓存模式使用同一份完整初始化 SQL；缓存表统一创建，Redis 模式下不使用该表。无需额外的缓存建表文件。
 
@@ -29,7 +29,7 @@ bash create-database-and-user.template.sql
 
 # 第二步：连接新建业务库，一次完成结构和基础数据初始化。
 docker exec -i base-postgres \
-  psql -X -v ON_ERROR_STOP=1 -U app_service_platform_java -d app_service_platform_java \
+  psql -X -v ON_ERROR_STOP=1 -U java_backend_template_local -d java_backend_template_local \
   < postgresql-schema-and-seed.template.sql
 ```
 
@@ -55,6 +55,6 @@ docker exec -i base-postgres \
 - 不包含 DROP/TRUNCATE，不删除、清空或覆盖已有库、表和账号；不使用 IF NOT EXISTS 掩盖对象冲突。
 - 开发种子保留 `admin/admin123`（满足登录口令 8 位策略）和既有权限配置；生产上线前必须修改密码，审核初始密码参数及登录验证码设置。
 - 表应由应用账号拥有；若由其他账号创建，DBA 需授予相应 schema 访问权限与表的 SELECT、INSERT、UPDATE、DELETE 权限，并检查身份序列权限。
-- 后续新增平台表或基础数据直接维护完整初始化模板，保持本目录只服务于新建环境。
+- 后续新增基座表或基础数据直接维护完整初始化模板，保持本目录只服务于新建环境。
 
 缓存模式的选择、配置及实例重启要求见 [缓存后端开关](../operations/cache.md)。

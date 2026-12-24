@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { reportReady, reportResize } from '../../src/platform/embed/resize-reporter';
+import { reportReady, reportResize } from '../../src/base/embed/resize-reporter';
 
 describe('embed lifecycle reporting', () => {
   it('posts app:ready and app:resize messages to parent', () => {

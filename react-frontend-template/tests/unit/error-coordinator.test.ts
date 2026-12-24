@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthRuntime } from '../../src/platform/auth/auth-context';
-import { createErrorCoordinator } from '../../src/platform/errors/error-coordinator';
+import { createAuthRuntime } from '../../src/base/auth/auth-context';
+import { createErrorCoordinator } from '../../src/base/errors/error-coordinator';
 import { ApiError } from '../../src/shared/api/api-error';
 
 describe('global error coordinator', () => {

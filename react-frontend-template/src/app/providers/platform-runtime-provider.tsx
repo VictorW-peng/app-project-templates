@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 
-import type { PlatformRuntime, PlatformSnapshot } from '../../platform/messaging/platform-runtime';
+import type { PlatformRuntime, PlatformSnapshot } from '../../base/messaging/platform-runtime';
 
 const PlatformRuntimeContext = createContext<PlatformRuntime | null>(null);
 const PlatformSnapshotContext = createContext<PlatformSnapshot | null>(null);

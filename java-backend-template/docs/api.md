@@ -1,6 +1,6 @@
 # 接口与权限
 
-本标准适用于 Platform Java 后端的全部 Controller/API。新增接口前必须先确定访问级别，再设计权限码、参数校验、统一响应、事务、操作日志和数据权限。不能通过试错注解或直接修改全局 Security 配置来“临时放行”。
+本标准适用于 Java 后端的全部 Controller/API。新增接口前必须先确定访问级别，再设计权限码、参数校验、统一响应、事务、操作日志和数据权限。不能通过试错注解或直接修改全局 Security 配置来“临时放行”。
 
 ## 1. 三种访问级别
 
@@ -122,7 +122,7 @@ public class OrderController extends BaseController
 ## 6. 参数与校验
 
 - 新业务写接口使用独立 Request DTO，公开接口使用字段白名单 Response VO；不得直接把持久化 Domain 作为匿名响应或不受控写入对象。现有系统 Controller 的 Domain 直传属于兼容代码，不作为新业务模板。
-- DTO/VO 放在 API 所属领域的 `domain/request`、`domain/vo`，通过显式 Assembler 转换；自定义业务包括 Controller 全部位于 `platform-business` 的 `com.platform.business.<domain>` 下，Controller 放在同领域 `controller` 包。严禁使用反射式全字段拷贝覆盖审计、密码、状态或数据权限字段。
+- DTO/VO 放在 API 所属领域的 `domain/request`、`domain/vo`，通过显式 Assembler 转换；自定义业务包括 Controller 全部位于 `app-business` 的 `com.app.business.<domain>` 下，Controller 放在同领域 `controller` 包。严禁使用反射式全字段拷贝覆盖审计、密码、状态或数据权限字段。
 - JSON 请求使用 `@Validated @RequestBody`，Domain/DTO 使用 Jakarta Validation 注解表达必填、长度和格式。
 - 路径参数显式使用 `@PathVariable`，查询参数使用查询对象；不能用无类型 `Map` 代替稳定契约。
 - 新增与修改校验规则不同的时候使用校验分组，不能在 Controller 中堆积重复字段判断。
@@ -217,12 +217,12 @@ AI 在写接口前必须先回答：
 ### 命名规则
 
 - 格式为 `<DOMAIN>.<REASON>`，只使用大写字母、数字和下划线，例如 `ORDER.STATUS_CONFLICT`。
-- `COMMON`、`AUTH`、`SYSTEM` 由平台保留；业务模块使用稳定领域名，不使用 Controller 或数据库表名。
+- `COMMON`、`AUTH`、`SYSTEM` 由基座保留；业务模块使用稳定领域名，不使用 Controller 或数据库表名。
 - 一个语义永久对应一个错误码；修改提示文字不能修改错误码。
-- 业务错误枚举实现 `com.platform.common.error.ErrorCode`，放在所属业务模块的 `error` 包。
+- 业务错误枚举实现 `com.app.common.error.ErrorCode`，放在所属业务模块的 `error` 包。
 - 不为数据库、类名、SQL、第三方原始错误创建可对外暴露的错误码。
 
-### 平台错误码目录
+### 基座错误码目录
 
 | errorCode | code | 含义 |
 | --- | ---: | --- |
@@ -260,4 +260,4 @@ throw new ServiceException(OrderErrorCode.STATUS_CONFLICT);
 
 - 错误码、响应形状和权限词表以认证契约为准；契约变化必须同步 `AuthControllerContractTest` 与 Springdoc 快照。
 - 系统只保留以上认证端点；管理面接口已随管理后台移出脚手架，完整基线在 Git 历史（commit 3e999a3 之前）。
-- 新业务接口全部按第 1-13 节约定在 `platform-business` 实现，不在 server 新增业务 Controller。
+- 新业务接口全部按第 1-13 节约定在 `app-business` 实现，不在 server 新增业务 Controller。

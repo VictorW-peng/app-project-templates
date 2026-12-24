@@ -1,16 +1,16 @@
 import type { RouterProviderProps } from 'react-router';
 
-import { createAuthRuntime } from '../../src/platform/auth/auth-context';
-import { createPlatformRuntime } from '../../src/platform/messaging/platform-runtime';
+import { createAuthRuntime } from '../../src/base/auth/auth-context';
+import { createPlatformRuntime } from '../../src/base/messaging/platform-runtime';
 import { createQueryClient } from '../../src/bootstrap/create-query-client';
 import { createRouter } from '../../src/bootstrap/create-router';
 import { registerIntegrations } from '../../src/bootstrap/register-integrations';
 import type { AppRuntime } from '../../src/bootstrap/create-app-runtime';
 import type { RuntimeConfig } from '../../src/shared/config/runtime-config-schema';
 import { createHttpClient } from '../../src/shared/api/http-client';
-import { createPermissionRuntime } from '../../src/platform/permissions/permission-runtime';
+import { createPermissionRuntime } from '../../src/base/permissions/permission-runtime';
 import { createFrontendObservability } from '../../src/shared/observability/frontend-observability';
-import { createErrorCoordinator } from '../../src/platform/errors/error-coordinator';
+import { createErrorCoordinator } from '../../src/base/errors/error-coordinator';
 
 export const testRuntimeConfig: RuntimeConfig = {
   app: { id: 'react-frontend-template', name: 'React Frontend Template', env: 'local', version: '0.1.0' },

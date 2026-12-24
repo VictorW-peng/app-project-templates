@@ -7,6 +7,7 @@
 
 ## 最近验证
 
+- 2026-12-24 Windows：基座层目录 `src/platform` 改名为 `src/base`，import 路径、`tests/contract/import-boundaries.test.mjs` 以及 AGENTS.md、README 与 docs 中的“平台层”术语同步为“基座”；宿主平台协议命名（`PlatformRuntime` 等类型、`platform:*` 消息、`platformAppId`、`runtime.platform`、`platform-*.ts` 文件名）保留。`.\service.ps1 verify` 与 `build` 通过：Windows 控制器 21 项、OpenAPI、类型、ESLint、样式、Node 52 项、Vitest 113 项，构建预算通过。
 - Windows 独立副本，Node.js 24.18.0、npm 11.11.0。通过 `.\service.ps1 install`、`verify`、`build production`。Windows 控制器 21 项、Node 52 项、Vitest 113 项通过。verify 使用本工程 OpenAPI 快照，包含类型、ESLint 和样式检查。Vitest 报告 jsdom 样式表解析警告。
 - Windows 通过 `npm run test:e2e` 的 10 项和额外的 `/orders/` 子路径刷新检查。独立端口启动 test、查询状态、拒绝 production 重启并保留原进程、重启至 local、停止及清理均通过。Windows PowerShell 5.1 验证省略构建参数时采用生产默认值。
 - WSL CentOS 10、Docker 29.9.3、Compose 5.7.1。通过 Linux 控制器契约和 `tests/ops/compose-smoke.sh`，本地镜像在 127.0.0.1:15010 就绪。生产预检拒绝越界端口、local 运行配置及带路径的代理地址。
@@ -19,4 +20,5 @@
 ## 待验事项
 
 - npm 安装时报告锁定依赖存在风险提示，尚未评估实际影响或变更依赖版本。
+- `tests/contract/import-boundaries.test.mjs` 未接入 `npm test` 与 `verify`；单独运行时因 `src/app` 既有模块引用失败（`modules/registry.ts`、`routes/EmbedRoute.tsx`，以及被正则一并命中的 `App.tsx`、`shells/AppShell.tsx`），需决定豁免清单或修正分层。
 - 完整原生归档尚未在目标机解压验收。真实 Java、Python 后端及 Agent 联调、远程镜像仓库和目标机升级回退仍需在授权环境验收。

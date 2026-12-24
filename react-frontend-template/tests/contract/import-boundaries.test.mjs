@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const platformRoots = ['src/platform', 'src/shared', 'src/app'];
+const baseRoots = ['src/base', 'src/shared', 'src/app'];
 
 function walk(dir, acc = []) {
   for (const entry of readdirSync(dir)) {
@@ -14,14 +14,14 @@ function walk(dir, acc = []) {
   return acc;
 }
 
-describe('platform layer import boundaries', () => {
+describe('base layer import boundaries', () => {
   it('never imports from src/modules (including dynamic imports)', () => {
-    const offenders = platformRoots.flatMap((root) => walk(join(process.cwd(), root)))
+    const offenders = baseRoots.flatMap((root) => walk(join(process.cwd(), root)))
       .filter((file) => !file.includes('ModuleIdentityBridge'))
       .filter((file) => {
         const source = readFileSync(file, 'utf8');
         return /from\s+['"].*\/modules\//.test(source) || /import\(\s*['"].*\/modules\//.test(source);
       });
-    assert.deepEqual(offenders, [], `platform files must not import modules: ${offenders.join(', ')}`);
+    assert.deepEqual(offenders, [], `base files must not import modules: ${offenders.join(', ')}`);
   });
 });

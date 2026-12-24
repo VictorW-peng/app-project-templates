@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { ErrorCoordinator } from '../../../platform/errors/error-coordinator';
+import type { ErrorCoordinator } from '../../../base/errors/error-coordinator';
 
 const actionLabels = {
   reauthenticate: '请重新登录',

@@ -1,7 +1,7 @@
 import manifest from '../../public/integration/manifest.json';
 import { describe, expect, it } from 'vitest';
 
-import { manifestSchema } from '../../src/platform/manifest/manifest-schema';
+import { manifestSchema } from '../../src/base/manifest/manifest-schema';
 
 describe('manifestSchema', () => {
   it('accepts the static scaffold manifest', () => {

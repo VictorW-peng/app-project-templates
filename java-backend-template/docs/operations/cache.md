@@ -28,7 +28,7 @@ database 模式不会创建 Redis 客户端，不需要 Redis 地址或密码，
 | 环境变量 | 默认值与约束 |
 | --- | --- |
 | `CACHE_TYPE` | `redis`；仅允许小写 `redis`、`database`，非法值启动失败 |
-| `CACHE_KEY_PREFIX` | 未设置则兼容 `REDIS_KEY_PREFIX`，再默认 `app-service-platform-java:<APP_ENV>:`；非空、首字母或数字、允许字母数字冒号下划线连字符，最长 128 字符，自动补末尾冒号 |
+| `CACHE_KEY_PREFIX` | 未设置则兼容 `REDIS_KEY_PREFIX`，再默认 `java-backend-template:<APP_ENV>:`；非空、首字母或数字、允许字母数字冒号下划线连字符，最长 128 字符，自动补末尾冒号 |
 | `CACHE_DB_CLEANUP_INTERVAL_MS` | `60000` 毫秒，正数；仅 database 模式清理过期数据 |
 | `CACHE_DB_CLEANUP_BATCH_SIZE` | `1000` 条，范围 1 至 10000；每实例每轮清理上限 |
 
@@ -48,7 +48,7 @@ TTL 由 PostgreSQL 时间判断，过期后立即不可读，物理删除允许�
 
 ```dotenv
 # 本机独立测试库 JDBC URL，仅接受 localhost 或 127.0.0.1；未设置则跳过真库测试。
-# CACHE_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/platform_cache_test
+# CACHE_TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:5432/app_cache_test
 # 测试数据库账号，受控凭据，仅测试时注入；需缓存表 DML 权限。
 # CACHE_TEST_DATABASE_USERNAME=
 # 测试数据库密码，高敏感，仅通过运行环境注入。

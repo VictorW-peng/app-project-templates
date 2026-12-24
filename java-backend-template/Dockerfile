@@ -8,17 +8,17 @@ COPY .mvn/maven-settings.xml .mvn/
 COPY pom.xml ./
 COPY scripts/linux/toolchain.sh scripts/linux/
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
-COPY platform-common/pom.xml platform-common/
-COPY platform-core/pom.xml platform-core/
-COPY platform-system/pom.xml platform-system/
-COPY platform-business/pom.xml platform-business/
-COPY platform-server/pom.xml platform-server/
+COPY app-common/pom.xml app-common/
+COPY app-core/pom.xml app-core/
+COPY app-system/pom.xml app-system/
+COPY app-business/pom.xml app-business/
+COPY app-server/pom.xml app-server/
 RUN ROOT=$PWD; RUNTIME=$PWD/.runtime; mkdir "$RUNTIME"; source scripts/linux/toolchain.sh; resolve_dependencies
-COPY platform-common/src/main/ platform-common/src/main/
-COPY platform-core/src/main/ platform-core/src/main/
-COPY platform-system/src/main/ platform-system/src/main/
-COPY platform-business/src/main/ platform-business/src/main/
-COPY platform-server/src/main/ platform-server/src/main/
+COPY app-common/src/main/ app-common/src/main/
+COPY app-core/src/main/ app-core/src/main/
+COPY app-system/src/main/ app-system/src/main/
+COPY app-business/src/main/ app-business/src/main/
+COPY app-server/src/main/ app-server/src/main/
 RUN ROOT=$PWD; RUNTIME=$PWD/.runtime; source scripts/linux/toolchain.sh; compile_jar
 
 FROM eclipse-temurin:17.0.20_8-jre-noble AS runtime
@@ -26,7 +26,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 COPY scripts/linux/runtime.sh scripts/linux/container.sh ./
 RUN mkdir -p data .runtime/logs && chown -R 10001:10001 data .runtime
-COPY --from=builder /build/platform-server/target/java-backend-template.jar ./app.jar
+COPY --from=builder /build/app-server/target/java-backend-template.jar ./app.jar
 ENV APP_ENV=production SERVER_ADDRESS=0.0.0.0 SERVER_PORT=15011 APP_UPLOAD_DIR=/app/data
 USER 10001:10001
 EXPOSE 15011

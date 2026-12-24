@@ -16,7 +16,7 @@ bash service.sh check production
 bash service.sh run production
 ```
 
-在源码目录，第一条命令解析五个模块的依赖并生成可执行的 `platform-server/target/java-backend-template.jar`。解压正式原生包后直接使用 `app.jar`，无需 Maven。预检核对配置、Java、JAR 和目录权限，不访问业务库。后台启动用 `bash service.sh start production`，检查 `status`、`logs`，再按需 `restart production` 或 `stop`。
+在源码目录，第一条命令解析五个模块的依赖并生成可执行的 `app-server/target/java-backend-template.jar`。解压正式原生包后直接使用 `app.jar`，无需 Maven。预检核对配置、Java、JAR 和目录权限，不访问业务库。后台启动用 `bash service.sh start production`，检查 `status`、`logs`，再按需 `restart production` 或 `stop`。
 
 ## 镜像与验收
 

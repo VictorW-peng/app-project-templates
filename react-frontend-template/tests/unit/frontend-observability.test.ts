@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthRuntime } from '../../src/platform/auth/auth-context';
-import { createPlatformRuntime } from '../../src/platform/messaging/platform-runtime';
+import { createAuthRuntime } from '../../src/base/auth/auth-context';
+import { createPlatformRuntime } from '../../src/base/messaging/platform-runtime';
 import { ApiError } from '../../src/shared/api/api-error';
 import { createFrontendObservability } from '../../src/shared/observability/frontend-observability';
 

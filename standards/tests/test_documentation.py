@@ -31,10 +31,10 @@ class GenericDocumentationTests(unittest.TestCase):
         }
         self.assertFalse(project_documents & {path.name for path in LIBRARY.rglob("*.md")})
 
-    def test_generic_java_rules_do_not_define_platform_modules(self):
+    def test_generic_java_rules_do_not_define_project_modules(self):
         for name in ("alibaba-java-taishan-coding-standard.md", "spring-boot-common-development-standard.md"):
             text = (LIBRARY / "java" / name).read_text(encoding="utf-8")
-            for symbol in ("platform-business", "AjaxResult", "TableDataInfo", "SysConfigController"):
+            for symbol in ("app-business", "AjaxResult", "TableDataInfo", "SysConfigController"):
                 self.assertNotIn(symbol, text)
 
     def test_shared_reference_materials_exist(self):

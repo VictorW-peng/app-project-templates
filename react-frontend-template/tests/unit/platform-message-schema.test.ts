@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   appMessageSchema,
   platformMessageSchema,
-} from '../../src/platform/messaging/platform-message-schema';
+} from '../../src/base/messaging/platform-message-schema';
 
 describe('platform message schemas', () => {
   it('accepts valid platform messages', () => {

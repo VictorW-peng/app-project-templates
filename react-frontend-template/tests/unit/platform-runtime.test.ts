@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createAuthRuntime } from '../../src/platform/auth/auth-context';
-import { createPlatformRuntime } from '../../src/platform/messaging/platform-runtime';
+import { createAuthRuntime } from '../../src/base/auth/auth-context';
+import { createPlatformRuntime } from '../../src/base/messaging/platform-runtime';
 
 describe('createPlatformRuntime', () => {
   it('applies validated host messages to theme context and memory token state', () => {

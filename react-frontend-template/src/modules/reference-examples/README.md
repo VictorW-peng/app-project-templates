@@ -20,7 +20,7 @@
 | 统一 HTTP、网络和业务错误文案   | `../../shared/api/api-error.ts`                    |
 | 后端真实契约与分页/乐观锁      | `components/RuntimeStateContractExample.tsx`       |
 | 后端 CRUD adapter               | `api/runtime-states-api.ts`                        |
-| 平台权限                        | `../../platform/permissions/permission-runtime.ts` |
+| 基座权限                        | `../../base/permissions/permission-runtime.ts` |
 | 加载、空数据、错误和无权限      | `components/ReferenceFeedbackExamples.tsx`         |
 | 文件上传流程、进度、取消和重试    | `components/ReferenceUploadExample.tsx`            |
 | 网络超时、取消、重试与错误归并  | `components/ReferenceNetworkResilienceExample.tsx`  |

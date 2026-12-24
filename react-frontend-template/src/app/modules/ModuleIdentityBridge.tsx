@@ -4,7 +4,7 @@ import { appModules } from './registry';
 import { useAppRuntime } from '../providers/app-runtime-provider';
 
 /**
- * 把注册表模块的身份监听接到平台身份事件上；平台层不感知任何具体模块。
+ * 把注册表模块的身份监听接到基座身份事件上；基座层不感知任何具体模块。
  */
 export function ModuleIdentityBridge() {
   const runtime = useAppRuntime();

@@ -42,13 +42,13 @@ function toRouteObject(route: ModuleRoute): RouteObject {
 }
 
 export interface AppRouteOptions {
-  /** iframe 嵌入形态才注册 /embed 平台路由。 */
+  /** iframe 嵌入形态才注册 /embed 基座路由。 */
   embedMode: 'standalone' | 'iframe';
   loginPath: string;
 }
 
 /**
- * 由注册表生成路由：/login（平台）+ 模块路由（自动守卫与壳）+ 嵌入路由 + 兜底。
+ * 由注册表生成路由：/login（基座）+ 模块路由（自动守卫与壳）+ 嵌入路由 + 兜底。
  */
 export function createAppRouteObjects(options: AppRouteOptions): RouteObject[] {
   const activeModules = appModules.filter((module: AppModule) => !module.devOnly || import.meta.env.DEV);
@@ -73,7 +73,7 @@ export function createAppRouteObjects(options: AppRouteOptions): RouteObject[] {
       path: options.loginPath.slice(1),
       hydrateFallbackElement: fallbackElement,
       lazy: async () => {
-        const { LoginPage } = await import('../../platform/auth/login-page/LoginPage');
+        const { LoginPage } = await import('../../base/auth/login-page/LoginPage');
         return { Component: LoginPage };
       },
     },

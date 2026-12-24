@@ -1,6 +1,6 @@
 # Java 后端文档
 
-Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承载。新业务使用 platform-business；通用 Java/Spring 规范只引用仓库外层 standards，本目录保留当前后端实际需要的说明。
+Spring Boot 4 应用后端模板：认证基座 + `app-business` 业务承载。新业务使用 app-business；通用 Java/Spring 规范只引用仓库外层 standards，本目录保留当前后端实际需要的说明。
 
 | 现在要做什么 | 阅读入口 |
 | --- | --- |
@@ -25,11 +25,11 @@ Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承�
 | --- | --- |
 | `.env.local` / `.env.test` / `.env.production` | 可提交的三套默认值和占位配置，选择环境前核对资源地址与命名空间 |
 | `.env.<环境>.local` | Git 忽略的本机覆盖，不入包；进程变量、同环境覆盖、`.env.private`、标准文件依次取值 |
-| platform-server/src/main/resources/application.yml | 平台公共配置 |
+| app-server/src/main/resources/application.yml | 基座公共配置 |
 | application-datasource.yml | 数据源公共装配 |
 | application-local.yml / application-test.yml / application-production.yml | 环境配置；test/production 默认关闭 Swagger |
 
-数据库、Redis、Token 等真实凭据由运行环境或本机覆盖提供。标准配置不保存真实秘密。CACHE_TYPE 默认 redis，选择 database 时按[缓存说明](operations/cache.md)预备表及权限；平台表保持 PostgreSQL。
+数据库、Redis、Token 等真实凭据由运行环境或本机覆盖提供。标准配置不保存真实秘密。CACHE_TYPE 默认 redis，选择 database 时按[缓存说明](operations/cache.md)预备表及权限；基座表保持 PostgreSQL。
 
 ## 日常命令
 
@@ -48,7 +48,7 @@ Spring Boot 4 应用后端模板：认证基座 + `platform-business` 业务承�
 | 构建 JAR | bash service.sh build production | ./service.ps1 build production |
 | 清理产物 | bash service.sh clean | ./service.ps1 clean |
 
-开发启动打包后运行单 JVM。`build` 跳过测试编译与执行，完整测试使用 `verify`。源码产物为 `platform-server/target/java-backend-template.jar`。Linux 先执行 `install` 准备依赖，若 POM 或 Maven 配置变更需重跑以刷新 `.runtime/maven-inputs`。源码生产运行从 `bash service.sh install production` 开始，正式原生包使用 `app.jar`。
+开发启动打包后运行单 JVM。`build` 跳过测试编译与执行，完整测试使用 `verify`。源码产物为 `app-server/target/java-backend-template.jar`。Linux 先执行 `install` 准备依赖，若 POM 或 Maven 配置变更需重跑以刷新 `.runtime/maven-inputs`。源码生产运行从 `bash service.sh install production` 开始，正式原生包使用 `app.jar`。
 
 Linux 启停依赖 /proc、setsid 等工具；Windows 使用自己的[脚本与进程记录](../scripts/windows/README.md)，不混用 Linux 依赖/运行状态。当前验证与工具链边界见[工程状态](STATUS.md)，脚本存在不等于本机已完成运行验收。
 
@@ -60,4 +60,4 @@ install 默认使用 --update-snapshots（-U），重查缺失 release 与更新
 
 ## 文档维护边界
 
-开发规则归 development.md，接口和错误码归 api.md，缓存/数据源/观测归 operations/，DBA 文件归 database/。designs/ 默认只放空白模板，有真实业务需求后再保存实际设计；已实现平台功能的说明并入对应专题，不另存重复功能记录。源码旁模块 README、AGENTS 和全工程状态继续各守原位。
+开发规则归 development.md，接口和错误码归 api.md，缓存/数据源/观测归 operations/，DBA 文件归 database/。designs/ 默认只放空白模板，有真实业务需求后再保存实际设计；已实现基座功能的说明并入对应专题，不另存重复功能记录。源码旁模块 README、AGENTS 和全工程状态继续各守原位。

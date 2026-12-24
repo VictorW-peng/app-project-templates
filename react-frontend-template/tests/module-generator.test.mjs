@@ -13,7 +13,7 @@ const validContract = {
   apiPath: '/demo/states',
   goal: '查看设备运行状态。',
   nonGoals: ['不实现后台鉴权'],
-  permissions: ['查看权限由平台提供'],
+  permissions: ['查看权限由基座提供'],
   acceptance: ['页面显示真实接口状态'],
   iframe: true,
   design: {

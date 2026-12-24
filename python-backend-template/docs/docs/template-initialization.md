@@ -71,7 +71,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 2. 使用明确路径复制清单创建目标目录；除非用户明确要求，不初始化 Git，也不创建或关联远程仓库。
 3. 将目标 `AGENTS.md` 改写成真实项目最高级契约：写明项目定位，保留架构、数据库边界、脚本与验证规则，删除模板初始化章节及对本文的引用；继续链接 `docs/docs/development.md`。
 4. 将目标 `README.md` 与 `docs/README.md`、`docs/docs/README.md` 的标题、定位、模块说明和运行说明改成项目事实，删除模板初始化内容及对本文的引用。
-5. 根据项目标识按下方默认规则推导所有技术名称，再搜索 `python-backend-template`、`python_react_template` 和示例数据库名（`app_service_platform`）统一替换；不要要求用户重复填写可推导字段。
+5. 根据项目标识按下方默认规则推导所有技术名称，再搜索 `python-backend-template`、`python_react_template` 和示例数据库名（`python_backend_template`）统一替换；不要要求用户重复填写可推导字段。
 6. 只对 `uv.lock`、`pyproject.toml`、三份 `.env.<环境>`、`src/` 配置默认值和测试断言中的项目身份做定点文本替换，不刷新依赖解析，也不运行代码生成器；这是初始化阶段针对项目身份的有限例外。
 7. 保留 `tests/` 作为目标项目的回归基线，替换其中的模板身份断言后即可使用；`tests-template/` 不复制。
 8. 后端通过进程、IDE 或目标密钥管理注入真实连接；禁止把凭据写入已跟踪配置，也不要发明代码不会读取的配置文件。

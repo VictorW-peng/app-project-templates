@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AppRuntimeProvider } from '../../src/app/providers/app-runtime-provider';
 import { PlatformRuntimeProvider } from '../../src/app/providers/platform-runtime-provider';
-import { createPermissionRuntime } from '../../src/platform/permissions/permission-runtime';
+import { createPermissionRuntime } from '../../src/base/permissions/permission-runtime';
 import { PermissionGuard } from '../../src/shared/components/permission-guard/PermissionGuard';
 import { createRuntimeFixture } from '../helpers/runtime-fixture';
 

@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 零侵入接入 | 新增能力只碰两处：放入目录、注册一行 | `src/app/modules/registry.ts` |
 | 零残留移除 | 删目录 + 删注册行，路由/导航/守卫全部消失 | 注册表是唯一事实源 |
-| 单向依赖 | 模块依赖平台与 shared；平台永不 import 模块 | `tests/contract/import-boundaries.test.mjs` |
+| 单向依赖 | 模块依赖基座与 shared；基座永不 import 模块 | `tests/contract/import-boundaries.test.mjs` |
 | 不重复样板 | 模块不写守卫、壳、代理与身份钩子 | 路由生成器统一包裹；`auth.subscribe`；env 代理钩子 |
 
 ## 模块清单（manifest）
@@ -49,13 +49,13 @@ export const appModules: AppModule[] = [home, integrationDemo, referenceExamples
 `create-module-router.tsx` 由注册表生成路由：
 
 - 模块路由默认包裹 `AuthGuard`（`public: true` 跳过）与极简 `AppShell`（`shell: false` 跳过）；
-- `/login` 由平台提供（`platform/auth/login-page/`），派生项目可替换；
-- `embedMode=iframe` 时注册 `/embed` 平台嵌入路由；
+- `/login` 由基座提供（`base/auth/login-page/`），派生项目可替换；
+- `embedMode=iframe` 时注册 `/embed` 基座嵌入路由；
 - 未知路径回退 `/app`。
 
 ## 身份事件
 
-平台在登录、退出、切换账号、会话恢复失败时发布事件；模块在挂载时订阅：
+基座在登录、退出、切换账号、会话恢复失败时发布事件；模块在挂载时订阅：
 
 ```ts
 const dispose = runtime.auth.subscribe((event) => {
@@ -63,7 +63,7 @@ const dispose = runtime.auth.subscribe((event) => {
 });
 ```
 
-平台层不感知任何具体模块（`ModuleIdentityBridge` 在 app 装配层接线）。
+基座层不感知任何具体模块（`ModuleIdentityBridge` 在 app 装配层接线）。
 
 ## 开发代理
 
@@ -76,6 +76,6 @@ const dispose = runtime.auth.subscribe((event) => {
 | 测试 | 守护的规则 |
 | --- | --- |
 | `tests/unit/module-registry.test.ts` | 目录 ↔ 注册表一一对应、id 唯一、nav 引用真实路由 |
-| `tests/contract/import-boundaries.test.mjs` | platform/shared/app 不 import modules（含动态 import） |
+| `tests/contract/import-boundaries.test.mjs` | base/shared/app 不 import modules（含动态 import） |
 | `tests/contract/proxy-declarations.test.mjs` | devProxy 声明与 vite 规则一致、顺序正确 |
 | `build:budget` | 生产包不包含 devOnly 模块，总量不超过预算 |

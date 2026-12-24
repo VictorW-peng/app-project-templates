@@ -1,20 +1,20 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { IntegrationRegistry } from '../integrations/registry/integration-registry';
-import { createAuthRuntime, type AuthRuntime } from '../platform/auth/auth-context';
-import { createAuthApi } from '../platform/auth/auth-api';
+import { createAuthRuntime, type AuthRuntime } from '../base/auth/auth-context';
+import { createAuthApi } from '../base/auth/auth-api';
 import {
   createErrorCoordinator,
   type ErrorCoordinator,
-} from '../platform/errors/error-coordinator';
+} from '../base/errors/error-coordinator';
 import {
   createPlatformRuntime,
   type PlatformRuntime,
-} from '../platform/messaging/platform-runtime';
+} from '../base/messaging/platform-runtime';
 import {
   createPermissionRuntime,
   type PermissionRuntime,
-} from '../platform/permissions/permission-runtime';
+} from '../base/permissions/permission-runtime';
 import { createHttpClient } from '../shared/api/http-client';
 import type { RuntimeConfig } from '../shared/config/runtime-config-schema';
 import {

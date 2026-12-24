@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createPlatformBridge } from '../../src/platform/messaging/platform-message-bus';
+import { createPlatformBridge } from '../../src/base/messaging/platform-message-bus';
 
 describe('third-party host security', () => {
   it('does not allow non-allowlisted hosts to alter theme context or token', () => {

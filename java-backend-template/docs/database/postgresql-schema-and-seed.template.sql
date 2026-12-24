@@ -1,8 +1,8 @@
--- Java React Template / RuoYi v3.9.2 PostgreSQL 建表和初始化数据模板。
+-- Java Backend Template / RuoYi v3.9.2 PostgreSQL 建表和初始化数据模板。
 -- 适用场景：数据库和用户已创建后，仅在尚未初始化的目标业务库内执行一次。
 -- 执行边界：本文件只作为 DBA/运维输入，应用、install/start/build 脚本不得自动执行。
 -- 安全要求：默认开发管理员账号为 admin/admin123（满足登录口令 8 位策略）；生产上线前必须修改密码并审计权限。
--- 基线日期：2026-09-14；包含全部平台表、共享缓存表、索引、基础数据和身份序列起点。
+-- 基线日期：2026-09-14；包含全部基座表、共享缓存表、索引、基础数据和身份序列起点。
 -- Redis / database 两种缓存模式共用本基线，Redis 模式不会使用缓存表。
 -- 本模板仅用于新建环境；已有库禁止重跑，不重复插入种子或重置序列。
 
@@ -10,7 +10,7 @@
 
 BEGIN;
 
--- 02.1 平台表结构和索引（PostgreSQL 13+）。
+-- 02.1 基座表结构和索引（PostgreSQL 13+）。
 -- 账号/组织、角色/菜单、关联关系、审计日志、字典与系统参数。
 
 CREATE TABLE sys_dept (
@@ -242,7 +242,7 @@ COMMENT ON COLUMN sys_cache_entry.cache_key IS 'Logical key; never store raw Aut
 COMMENT ON COLUMN sys_cache_entry.cache_value IS 'Fastjson2 value; may contain sensitive session data';
 COMMENT ON COLUMN sys_cache_entry.expires_at IS 'Database-clock expiry; NULL means persistent cache';
 
--- 02.3 平台表说明。
+-- 02.3 基座表说明。
 COMMENT ON TABLE sys_user IS 'System users';
 COMMENT ON TABLE sys_role IS 'Roles and data scopes';
 COMMENT ON TABLE sys_menu IS 'Dynamic menus and button permissions';

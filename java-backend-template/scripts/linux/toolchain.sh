@@ -33,7 +33,7 @@ clean_outputs() {
 }
 
 maven_inputs() {
-  cksum pom.xml platform-{common,core,system,business,server}/pom.xml .mvn/maven-settings.xml
+  cksum pom.xml app-{common,core,system,business,server}/pom.xml .mvn/maven-settings.xml
 }
 
 resolve_dependencies() {
@@ -48,5 +48,5 @@ compile_jar() {
   [[ -f "$RUNTIME/maven-inputs" && "$(maven_inputs)" == "$(<"$RUNTIME/maven-inputs")" ]] \
     || fail "Missing or outdated Maven state. Run bash service.sh install first."
   "${MAVEN[@]}" -Dmaven.test.skip=true package
-  [[ -s platform-server/target/java-backend-template.jar ]] || fail "Expected Spring Boot JAR is missing."
+  [[ -s app-server/target/java-backend-template.jar ]] || fail "Expected Spring Boot JAR is missing."
 }

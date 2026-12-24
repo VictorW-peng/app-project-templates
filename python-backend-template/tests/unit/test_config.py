@@ -9,7 +9,7 @@ def build_settings(**overrides) -> Settings:
     values = {
         "app": {"env": "local"},
         "database": {
-            "url": "postgresql+psycopg://postgres:postgres@localhost:5432/app_service_platform"
+            "url": "postgresql+psycopg://postgres:postgres@localhost:5432/python_backend_template"
         },
     }
     values.update(overrides)
@@ -44,7 +44,7 @@ def test_get_settings_ignores_unrelated_postgres_env_vars(monkeypatch) -> None:
     monkeypatch.setenv("APP__API_PREFIX", "/api")
     monkeypatch.setenv(
         "DATABASE__URL",
-        "postgresql+psycopg://postgres:postgres@localhost:5432/app_service_platform",
+        "postgresql+psycopg://postgres:postgres@localhost:5432/python_backend_template",
     )
     monkeypatch.setenv("POSTGRES_DB", "ignored")
     monkeypatch.setenv("POSTGRES_USER", "ignored")
@@ -53,7 +53,7 @@ def test_get_settings_ignores_unrelated_postgres_env_vars(monkeypatch) -> None:
     get_settings.cache_clear()
     settings = get_settings()
 
-    assert settings.database.url.endswith("/app_service_platform")
+    assert settings.database.url.endswith("/python_backend_template")
     assert settings.app.service_name == "python-backend-template"
 
 

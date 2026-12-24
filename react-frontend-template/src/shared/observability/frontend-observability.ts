@@ -1,5 +1,5 @@
-import { reportAppError } from '../../platform/embed/resize-reporter';
-import type { PlatformRuntime } from '../../platform/messaging/platform-runtime';
+import { reportAppError } from '../../base/embed/resize-reporter';
+import type { PlatformRuntime } from '../../base/messaging/platform-runtime';
 import { normalizeApiError } from '../api/api-error';
 
 export type ErrorSource = 'http' | 'query' | 'mutation' | 'react' | 'startup';

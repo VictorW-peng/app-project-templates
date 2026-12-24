@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthRuntime } from '@/platform/auth/auth-context';
-import { subscribeAuthListeners } from '@/platform/auth/auth-events';
+import { createAuthRuntime } from '@/base/auth/auth-context';
+import { subscribeAuthListeners } from '@/base/auth/auth-events';
 
 describe('auth identity events', () => {
   it('emits login on first token and logout on clear', () => {

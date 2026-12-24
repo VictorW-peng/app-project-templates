@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createAuthRuntime } from '../../src/platform/auth/auth-context';
-import { createErrorCoordinator } from '../../src/platform/errors/error-coordinator';
+import { createAuthRuntime } from '../../src/base/auth/auth-context';
+import { createErrorCoordinator } from '../../src/base/errors/error-coordinator';
 import { GlobalErrorBoundary } from '../../src/shared/components/global-error-boundary/GlobalErrorBoundary';
 
 function BrokenView(): never {

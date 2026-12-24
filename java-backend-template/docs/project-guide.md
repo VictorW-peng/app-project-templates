@@ -1,6 +1,6 @@
 # Java 后端模板使用与派生指南
 
-本套是 Spring Boot 应用后端模板：认证基座 + `platform-business` 业务承载模块。能力决定见[能力选配](feature-selection.md)，当前落实和验证见[状态记录](STATUS.md)。
+本套是 Spring Boot 应用后端模板：认证基座 + `app-business` 业务承载模块。能力决定见[能力选配](feature-selection.md)，当前落实和验证见[状态记录](STATUS.md)。
 
 直接复制本套后端源码及所需项目资料，完整保留 `service.sh`、`service.ps1`、`scripts/`、`tests/`、`deploy/`、`Dockerfile`、`.dockerignore`、`compose.yaml`、`.gitignore`、`.gitattributes`、`.mvn/`、父子 POM、三份标准配置和 DBA SQL；模板身份按本指南定点改写，不依赖仓库根脚本。
 
@@ -10,7 +10,7 @@
 2. 确认运行形态与认证归属：独立 API 服务，或配合前端基座组成完整 Web 应用；嵌入宿主系统时确认宿主、嵌入方式、认证与权限归属及页面/API 路径。未明确前不自行删除认证能力，已有决定直接复用。
 3. 按[能力选配](feature-selection.md)记录缓存后端、Oracle、Python 服务等新增或冲突决定，以及代码落实和实际验证；未决项保持待定。
 4. 复制后端源码、规则、规范、模板、开发工具、锁文件和测试，不复制 .git、裸 `.env`、本机覆盖、真实凭据、target、dist、.runtime、日志或机器缓存。README、AGENTS、docs 索引和状态按新项目事实改写，不携带模板历史验收作为新项目结论。
-5. 保留 `template.json`，按[交付说明](delivery.md)创建 `application.json`，注明业务名称、版本、目录与采用的模板基线版本和提交。项目身份按本指南在 README、AGENTS、docs、Maven 坐标、Spring 应用名、Dockerfile 和两端脚本中的构建 JAR 名定点改写；产品版本、框架基线和第三方版本分开管理，禁止全仓替换 platform 或版本号。
+5. 保留 `template.json`，按[交付说明](delivery.md)创建 `application.json`，注明业务名称、版本、目录与采用的模板基线版本和提交。项目身份按本指南在 README、AGENTS、docs、Maven 坐标、Spring 应用名、Dockerfile 和两端脚本中的构建 JAR 名定点改写；产品版本、框架基线和第三方版本分开管理，禁止全仓替换 app 或版本号。
 6. 由 DBA 审核准备独立数据库和账号；应用及工程脚本不得建库、建表、迁移或写种子。数据库、缓存、端口和认证存储按应用隔离，现有业务库不能重跑新建模板。
 7. 在本项目自己的状态记录中区分决定、实现、静态检查、自动化、真实依赖联调和目标验收，没有证据的事项保持待验证。
 
@@ -18,7 +18,7 @@
 
 ## 开发、环境与构建
 
-业务遵循 Controller → Service → Mapper，统一进入 platform-business；权限码与权限种子一致，Springdoc 是 API 事实源。正式业务先按[开发指南](development.md)完成设计，再实现与测试。
+业务遵循 Controller → Service → Mapper，统一进入 app-business；权限码与权限种子一致，Springdoc 是 API 事实源。正式业务先按[开发指南](development.md)完成设计，再实现与测试。
 
 环境包括 local、test、production；工具链 JDK 17/Maven 3.9.x。升级需明确维护任务和对应验证，不因文档整理升级依赖。
 

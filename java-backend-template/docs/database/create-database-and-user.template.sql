@@ -8,6 +8,6 @@ set -euo pipefail
 # CREATE DATABASE 不允许放入事务；建库失败时可能已创建账号，由 DBA 核实后处理。
 
 docker exec -i base-postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
-CREATE USER app_service_platform_java WITH PASSWORD 'REPLACE_WITH_DB_PASSWORD';
-CREATE DATABASE app_service_platform_java OWNER app_service_platform_java;
+CREATE USER java_backend_template_local WITH PASSWORD 'REPLACE_WITH_DB_PASSWORD';
+CREATE DATABASE java_backend_template_local OWNER java_backend_template_local;
 SQL

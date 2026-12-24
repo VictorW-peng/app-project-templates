@@ -2,8 +2,8 @@
 
 Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\service.ps1`，Linux 调用 `bash service.sh`。依赖按本机重新安装。Windows 专属进程记录在 `.runtime/windows/`，Linux 记录在 `.runtime/`。在模板仓中继承上级协作规则。
 
-本目录是**可插拔前端工程基座**：平台层（认证、权限、配置、HTTP、错误、可观测、嵌入、极简壳）沉淀在
-`src/platform`、`src/shared`、`src/app`；业务能力一律以模块接入 `src/modules/<id>/`。
+本目录是**可插拔前端工程基座**：基座层（认证、权限、配置、HTTP、错误、可观测、嵌入、极简壳）沉淀在
+`src/base`、`src/shared`、`src/app`；业务能力一律以模块接入 `src/modules/<id>/`。
 模块接入规则见 [模块契约](docs/module-contract.md)；挂载外部模块（如 agent 对话）见 [宿主契约](docs/host-contract.md)。
 
 ## 修改页面与模块前必读
@@ -16,8 +16,8 @@ Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\se
 ## 边界规则
 
 - 页面与能力放 `src/modules/<feature>/`，先建 `manifest.ts` 再在 `src/app/modules/registry.ts` 登记；
-- 两个以上真实复用点才下沉 `src/shared/`；平台层（`src/platform`、`src/shared`、`src/app`）**永不 import 模块**；
-- 平台通过 `runtime.auth.subscribe` 发布身份事件，模块挂载时订阅；平台不感知具体模块；
+- 两个以上真实复用点才下沉 `src/shared/`；基座层（`src/base`、`src/shared`、`src/app`）**永不 import 模块**；
+- 基座通过 `runtime.auth.subscribe` 发布身份事件，模块挂载时订阅；基座不感知具体模块；
 - 不引入第二套路由、全局状态库、UI 系统或 runtime 配置源。
 
 ## 配置与安全

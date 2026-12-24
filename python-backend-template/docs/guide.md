@@ -49,7 +49,7 @@ SQL 而引入不必要的动态模板。
 
 ```dotenv
 # PostgreSQL（默认）
-DATABASE__URL=postgresql+psycopg://appuser:replace-me@localhost:5432/app_service_platform_local
+DATABASE__URL=postgresql+psycopg://appuser:replace-me@localhost:5432/python_backend_template_local
 DATABASE__SCHEMA=app
 
 # Oracle 12.1+，python-oracledb Thin 模式
