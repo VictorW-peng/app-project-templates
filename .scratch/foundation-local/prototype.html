@@ -1,0 +1,4181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>产线工装台账 · 本地登录与授权交互原型</title>
+  <style>
+    /* ==========================================================================
+       设计 Token（对齐 react-frontend-template/src/styles/tokens.css 与芯境 V3.2）
+       ========================================================================== */
+    :root {
+      color-scheme: light;
+
+      --app-font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      --app-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --app-font-size-xs: 12px;
+      --app-font-size-sm: 13px;
+      --app-font-size-body: 14px;
+      --app-font-size-md: 15px;
+      --app-font-size-lg: 16px;
+      --app-font-size-card-title: 17px;
+      --app-font-size-section-title: 22px;
+      --app-font-size-page-title: 26px;
+
+      --app-font-weight-regular: 400;
+      --app-font-weight-medium: 500;
+      --app-font-weight-semibold: 600;
+      --app-font-weight-bold: 700;
+
+      --app-color-brand: #2563eb;
+      --app-color-brand-active: #1769ff;
+      --app-color-brand-gradient: linear-gradient(135deg, #2174ff, #0757e7);
+      --app-color-brand-gradient-hover: linear-gradient(135deg, #1769ff, #0b4fd3);
+      --app-color-on-brand: #ffffff;
+      --app-color-brand-soft-bg: rgba(37, 99, 235, 0.08);
+      --app-color-brand-soft-bg-hover: rgba(37, 99, 235, 0.14);
+      --app-color-brand-soft-border: rgba(37, 99, 235, 0.22);
+
+      --app-color-success: #039855;
+      --app-color-success-bg: #ecfdf3;
+      --app-color-success-border: rgba(3, 152, 85, 0.22);
+      --app-color-warning: #ea580c;
+      --app-color-warning-bg: #fff7ed;
+      --app-color-warning-border: rgba(249, 115, 22, 0.25);
+      --app-color-danger: #dc2626;
+      --app-color-danger-text: #b42318;
+      --app-color-danger-bg: #fef2f2;
+      --app-color-danger-border: rgba(220, 38, 38, 0.26);
+      --app-color-neutral-bg: #f2f4f7;
+      --app-color-neutral-text: #475467;
+
+      --app-color-text-heading: #0f172a;
+      --app-color-text: #111827;
+      --app-color-text-secondary: #59616d;
+      --app-color-text-placeholder: #8a96a8;
+      --app-color-text-menu: #25314c;
+
+      --app-color-bg-page: #f1f3f6;
+      --app-color-bg-page-layer:
+        radial-gradient(circle at 86% 10%, rgba(55, 135, 255, 0.09), transparent 36%),
+        linear-gradient(132deg, #f8fbff 0%, #f5f8ff 43%, #ffffff 100%);
+      --app-color-bg-container: rgba(255, 255, 255, 0.92);
+      --app-color-bg-control: #ffffff;
+      --app-color-bg-muted: #f8fafc;
+      --app-color-border: rgba(203, 216, 235, 0.9);
+      --app-color-border-subtle: #e7eef8;
+      --app-color-border-hover: rgba(173, 196, 227, 0.95);
+
+      --app-radius-sm: 8px;
+      --app-radius-md: 10px;
+      --app-radius-container: 10px;
+      --app-radius-control: 12px;
+      --app-radius-input: 14px;
+      --app-radius-dropdown: 10px;
+      --app-radius-modal: 24px;
+      --app-radius-full: 999px;
+
+      --app-shadow-container: 0 18px 40px rgba(30, 64, 175, 0.045);
+      --app-shadow-control: 0 6px 18px rgba(56, 98, 160, 0.06);
+      --app-shadow-primary: 0 10px 22px rgba(23, 105, 255, 0.2);
+      --app-shadow-dropdown: 0 16px 36px rgba(15, 23, 42, 0.13);
+      --app-shadow-overlay: 0 28px 80px rgba(42, 92, 168, 0.2), 0 8px 22px rgba(15, 23, 42, 0.08);
+      --app-shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.14);
+
+      --app-space-1: 4px;
+      --app-space-2: 8px;
+      --app-space-3: 12px;
+      --app-space-4: 16px;
+      --app-space-5: 20px;
+      --app-space-6: 24px;
+      --app-space-8: 32px;
+
+      --app-control-height: 40px;
+      --app-control-height-compact: 36px;
+      --app-control-height-lg: 48px;
+      --app-header-height: 56px;
+
+      --app-motion-fast: 140ms;
+      --app-motion-normal: 200ms;
+      --app-z-sticky: 100;
+      --app-z-dropdown: 200;
+      --app-z-demo: 300;
+      --app-z-modal: 500;
+      --app-z-confirm: 600;
+      --app-z-toast: 700;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: var(--app-color-bg-page-layer);
+      background-attachment: fixed;
+      color: var(--app-color-text);
+      font-family: var(--app-font-family-sans);
+      font-size: var(--app-font-size-body);
+      line-height: 1.57;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--app-color-brand);
+      outline-offset: 2px;
+      box-shadow: var(--app-shadow-focus);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--app-font-family-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       通用按钮与状态标签
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: var(--app-control-height);
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-semibold);
+      line-height: 1;
+      white-space: nowrap;
+      user-select: none;
+      transition:
+        background var(--app-motion-fast) ease,
+        border-color var(--app-motion-fast) ease,
+        color var(--app-motion-fast) ease,
+        box-shadow var(--app-motion-fast) ease,
+        transform var(--app-motion-fast) ease;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+    }
+
+    .btn--sm {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: var(--app-font-size-sm);
+    }
+
+    .btn--lg {
+      min-height: var(--app-control-height-lg);
+      padding: 0 20px;
+      border-radius: var(--app-radius-input);
+      font-size: var(--app-font-size-md);
+    }
+
+    .btn--full {
+      width: 100%;
+    }
+
+    .btn--primary {
+      border-color: #1f63f3;
+      background: var(--app-color-brand-gradient);
+      color: var(--app-color-on-brand);
+      box-shadow: var(--app-shadow-primary);
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: var(--app-color-brand-gradient-hover);
+      box-shadow: 0 14px 26px rgba(23, 105, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .btn--primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn--secondary {
+      border-color: var(--app-color-border);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--app-color-text-menu);
+      box-shadow: var(--app-shadow-control);
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      border-color: var(--app-color-border-hover);
+      background: #ffffff;
+      color: var(--app-color-brand-active);
+    }
+
+    .btn--soft-brand {
+      border-color: var(--app-color-brand-soft-border);
+      background: var(--app-color-brand-soft-bg);
+      color: var(--app-color-brand-active);
+    }
+
+    .btn--soft-brand:hover:not(:disabled) {
+      border-color: rgba(37, 99, 235, 0.34);
+      background: var(--app-color-brand-soft-bg-hover);
+    }
+
+    .btn--danger {
+      border-color: #dc2626;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      box-shadow: 0 10px 20px rgba(220, 38, 38, 0.18);
+    }
+
+    .btn--danger:hover:not(:disabled) {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+    }
+
+    .btn--danger-outline {
+      border-color: var(--app-color-danger-border);
+      background: #ffffff;
+      color: var(--app-color-danger);
+    }
+
+    .btn--danger-outline:hover:not(:disabled) {
+      background: var(--app-color-danger-bg);
+    }
+
+    .btn--link {
+      min-height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--app-color-brand);
+      font-size: var(--app-font-size-sm);
+      font-weight: var(--app-font-weight-medium);
+      box-shadow: none;
+    }
+
+    .btn--link:hover:not(:disabled) {
+      background: var(--app-color-brand-soft-bg);
+      color: var(--app-color-brand-active);
+    }
+
+    .btn--link-danger {
+      color: var(--app-color-danger);
+    }
+
+    .btn--link-danger:hover:not(:disabled) {
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger-text);
+    }
+
+    .btn--link-success {
+      color: var(--app-color-success);
+    }
+
+    .btn--link-success:hover:not(:disabled) {
+      background: var(--app-color-success-bg);
+      color: #0b7a32;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 24px;
+      padding: 2px 9px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-full);
+      font-size: var(--app-font-size-xs);
+      font-weight: var(--app-font-weight-semibold);
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .tag__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: 0 0 6px;
+    }
+
+    .tag--success {
+      border-color: var(--app-color-success-border);
+      background: var(--app-color-success-bg);
+      color: var(--app-color-success);
+    }
+
+    .tag--brand {
+      border-color: var(--app-color-brand-soft-border);
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+    }
+
+    .tag--warning {
+      border-color: var(--app-color-warning-border);
+      background: var(--app-color-warning-bg);
+      color: var(--app-color-warning);
+    }
+
+    .tag--danger {
+      border-color: var(--app-color-danger-border);
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger);
+    }
+
+    .tag--neutral {
+      border-color: #e2e8f0;
+      background: var(--app-color-neutral-bg);
+      color: var(--app-color-neutral-text);
+    }
+
+    /* ==========================================================================
+       提示横幅（Alert）
+       ========================================================================== */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      font-size: var(--app-font-size-sm);
+      line-height: 1.55;
+    }
+
+    .alert svg {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 17px;
+      margin-top: 2px;
+    }
+
+    .alert--info {
+      border-color: rgba(37, 99, 235, 0.24);
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    .alert--error {
+      border-color: var(--app-color-danger-border);
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger-text);
+    }
+
+    .alert--warning {
+      border-color: var(--app-color-warning-border);
+      background: var(--app-color-warning-bg);
+      color: #9a3412;
+    }
+
+    /* ==========================================================================
+       登录页（/login）
+       ========================================================================== */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 40px;
+      gap: 16px;
+    }
+
+    .login-card {
+      width: min(100%, 420px);
+      padding: 32px;
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-modal);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--app-shadow-overlay);
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      background: var(--app-color-brand-gradient);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(23, 105, 255, 0.22);
+      flex: 0 0 auto;
+    }
+
+    .brand-mark--lg {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+    }
+
+    .brand-mark--sm {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+    }
+
+    .brand-mark svg {
+      width: 56%;
+      height: 56%;
+    }
+
+    .login-brand h1 {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 20px;
+      font-weight: var(--app-font-weight-bold);
+      line-height: 1.3;
+    }
+
+    .login-brand p {
+      margin: 3px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+    }
+
+    .login-form {
+      display: grid;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field__label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #16213d;
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-semibold);
+      line-height: 1.4;
+    }
+
+    .field__required {
+      color: var(--app-color-danger);
+    }
+
+    .field__control-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      height: var(--app-control-height);
+      padding: 0 14px;
+      border: 1px solid rgba(208, 220, 238, 0.96);
+      border-radius: var(--app-radius-control);
+      background: rgba(255, 255, 255, 0.94);
+      color: #1e293b;
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-regular);
+      transition: border-color var(--app-motion-fast) ease, box-shadow var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
+    }
+
+    .input--lg {
+      height: var(--app-control-height-lg);
+      padding: 0 16px;
+      border-radius: var(--app-radius-input);
+    }
+
+    .input--with-action {
+      padding-right: 44px;
+    }
+
+    .input::placeholder {
+      color: var(--app-color-text-placeholder);
+    }
+
+    .input:hover:not(:disabled) {
+      border-color: var(--app-color-border-hover);
+      background: #ffffff;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: rgba(37, 99, 235, 0.88);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .input[aria-invalid="true"] {
+      border-color: var(--app-color-danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    }
+
+    .input-icon-btn {
+      position: absolute;
+      right: 6px;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--app-color-text-secondary);
+    }
+
+    .input-icon-btn:hover {
+      background: var(--app-color-bg-muted);
+      color: var(--app-color-text-heading);
+    }
+
+    .input-icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .field__help {
+      margin: 0;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+      line-height: 1.45;
+    }
+
+    .field__error {
+      margin: 0;
+      color: var(--app-color-danger);
+      font-size: var(--app-font-size-xs);
+      font-weight: var(--app-font-weight-medium);
+      line-height: 1.45;
+    }
+
+    .login-footer-note {
+      margin: 18px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--app-color-border-subtle);
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    /* 登录页下方低干扰原型演示选人区 */
+    .login-demo-card {
+      width: min(100%, 420px);
+      padding: 14px 16px;
+      border: 1px dashed rgba(148, 174, 212, 0.8);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .login-demo-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .login-demo-card__title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--app-color-text-menu);
+      font-size: var(--app-font-size-xs);
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .login-demo-card__title svg {
+      width: 14px;
+      height: 14px;
+      color: var(--app-color-brand);
+    }
+
+    .login-demo-card__meta {
+      color: var(--app-color-text-secondary);
+      font-size: 11px;
+    }
+
+    .demo-account-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .demo-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--app-color-text-menu);
+      font-size: var(--app-font-size-xs);
+      transition: border-color var(--app-motion-fast) ease, background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
+    }
+
+    .demo-chip:hover {
+      border-color: var(--app-color-brand);
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+    }
+
+    .demo-chip__sub {
+      color: var(--app-color-text-secondary);
+      font-size: 11px;
+    }
+
+    .demo-chip--disabled {
+      border-style: dashed;
+      color: var(--app-color-text-secondary);
+    }
+
+    /* ==========================================================================
+       应用极简顶栏与主容器（单顶栏 + 单内容区）
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: var(--app-z-sticky);
+      height: var(--app-header-height);
+      border-bottom: 1px solid var(--app-color-border);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 1240px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .topbar__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .topbar__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 2px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-md);
+      font-weight: var(--app-font-weight-semibold);
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .topbar__brand-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar__divider {
+      width: 1px;
+      height: 18px;
+      background: var(--app-color-border);
+      flex: 0 0 1px;
+    }
+
+    .topbar__right {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    .user-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: var(--app-control-height-compact);
+      padding: 4px 10px 4px 5px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      background: transparent;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-medium);
+      transition: background var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
+    }
+
+    .user-trigger:hover,
+    .user-trigger[aria-expanded="true"] {
+      border-color: var(--app-color-border);
+      background: #ffffff;
+    }
+
+    .user-avatar {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #dbeafe, #eff6ff);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      color: var(--app-color-brand-active);
+      font-size: var(--app-font-size-xs);
+      font-weight: var(--app-font-weight-bold);
+      flex: 0 0 28px;
+    }
+
+    .user-trigger__name {
+      max-width: 136px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-trigger__chevron {
+      width: 15px;
+      height: 15px;
+      color: var(--app-color-text-secondary);
+      transition: transform var(--app-motion-fast) ease;
+    }
+
+    .user-trigger[aria-expanded="true"] .user-trigger__chevron {
+      transform: rotate(180deg);
+    }
+
+    .user-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: var(--app-z-dropdown);
+      width: 228px;
+      padding: 6px;
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-dropdown);
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: var(--app-shadow-dropdown);
+    }
+
+    .user-dropdown__profile {
+      padding: 10px 10px 11px;
+    }
+
+    .user-dropdown__name {
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-semibold);
+      line-height: 1.35;
+    }
+
+    .user-dropdown__username {
+      margin-top: 2px;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+    }
+
+    .user-dropdown__sep {
+      height: 1px;
+      margin: 4px 6px;
+      background: var(--app-color-border-subtle);
+    }
+
+    .user-dropdown__item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--app-color-text-menu);
+      font-size: var(--app-font-size-body);
+      text-align: left;
+      white-space: nowrap;
+      transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
+    }
+
+    .user-dropdown__item svg {
+      width: 16px;
+      height: 16px;
+      color: var(--app-color-text-secondary);
+      flex: 0 0 16px;
+    }
+
+    .user-dropdown__item:hover {
+      background: #eef6ff;
+      color: var(--app-color-brand-active);
+    }
+
+    .user-dropdown__item:hover svg {
+      color: var(--app-color-brand-active);
+    }
+
+    .user-dropdown__item--active {
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .user-dropdown__item--active svg {
+      color: var(--app-color-brand-active);
+    }
+
+    .user-dropdown__item--danger {
+      color: var(--app-color-danger);
+    }
+
+    .user-dropdown__item--danger svg {
+      color: var(--app-color-danger);
+    }
+
+    .user-dropdown__item--danger:hover {
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger-text);
+    }
+
+    .user-dropdown__item--danger:hover svg {
+      color: var(--app-color-danger-text);
+    }
+
+    /* ==========================================================================
+       主内容布局与页头
+       ========================================================================== */
+    .main-viewport {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 32px 64px;
+    }
+
+    .admin-nav-bar {
+      margin-bottom: 20px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      max-width: 100%;
+      padding: 4px;
+      border: 1px solid var(--app-color-border-subtle);
+      border-radius: var(--app-radius-control);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: var(--app-shadow-control);
+    }
+
+    .segmented__tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--app-color-text-menu);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-medium);
+      white-space: nowrap;
+      transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
+    }
+
+    .segmented__tab:hover:not([aria-selected="true"]) {
+      background: #f5f9ff;
+      color: var(--app-color-brand-active);
+    }
+
+    .segmented__tab[aria-selected="true"] {
+      border-color: #c7dbff;
+      background: #e8f1ff;
+      color: var(--app-color-brand-active);
+      font-weight: var(--app-font-weight-semibold);
+      box-shadow: 0 5px 14px rgba(37, 99, 235, 0.08);
+    }
+
+    .segmented__count {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--app-color-text-secondary);
+      font-size: 11px;
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .segmented__tab[aria-selected="true"] .segmented__count {
+      background: rgba(23, 105, 255, 0.14);
+      color: var(--app-color-brand-active);
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .page-header__copy {
+      min-width: 0;
+    }
+
+    .page-header__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-page-title);
+      font-weight: var(--app-font-weight-bold);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .page-header__desc {
+      margin: 6px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-body);
+      line-height: 1.5;
+    }
+
+    .page-header__actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    /* ==========================================================================
+       卡片与数据表格
+       ========================================================================== */
+    .surface-card {
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-container);
+      background: var(--app-color-bg-container);
+      box-shadow: var(--app-shadow-container);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .data-table--members {
+      min-width: 720px;
+    }
+
+    .member-name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tag--compact {
+      min-height: 20px;
+      padding: 1px 7px;
+      font-size: 11px;
+    }
+
+    .data-table thead th {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+      background: var(--app-color-bg-muted);
+      color: #475569;
+      font-size: var(--app-font-size-sm);
+      font-weight: var(--app-font-weight-semibold);
+      white-space: nowrap;
+    }
+
+    .data-table tbody td {
+      padding: 15px 18px;
+      border-bottom: 1px solid #eef2f7;
+      color: var(--app-color-text);
+      font-size: var(--app-font-size-body);
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .data-table tbody tr:hover td {
+      background: #f8fbff;
+    }
+
+    .cell-title {
+      color: var(--app-color-text-heading);
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .cell-desc {
+      color: #334155;
+      line-height: 1.55;
+    }
+
+    .cell-id {
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+    }
+
+    .cell-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cell-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .protected-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+    }
+
+    .protected-label svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.78;
+    }
+
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--app-color-border-subtle);
+      background: rgba(248, 250, 252, 0.75);
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+    }
+
+    .pagination {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       角色与权限双栏视图（/admin/roles）
+       ========================================================================== */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+    }
+
+    .card-head__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-lg);
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .role-list {
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+    }
+
+    .role-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 60px;
+      padding: 11px 13px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-md);
+      background: transparent;
+      text-align: left;
+      transition: background var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
+    }
+
+    .role-item:hover {
+      background: #f5f9ff;
+    }
+
+    .role-item[aria-current="true"] {
+      border-color: #9dc0ff;
+      background: #eef6ff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+    }
+
+    .role-item__copy {
+      min-width: 0;
+    }
+
+    .role-item__name {
+      display: block;
+      overflow: hidden;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-semibold);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .role-item[aria-current="true"] .role-item__name {
+      color: var(--app-color-brand-active);
+    }
+
+    .role-item__key {
+      display: block;
+      margin-top: 2px;
+      overflow: hidden;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .role-detail-body {
+      padding: 20px 22px 24px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .role-detail-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+    }
+
+    .role-detail-head__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .role-detail-head__actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    .perm-section__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .perm-section__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .perm-section__hint {
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+    }
+
+    .perm-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--app-color-border-subtle);
+      border-radius: var(--app-radius-md);
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
+    }
+
+    .perm-card:hover:not(.perm-card--readonly) {
+      border-color: #b7cef4;
+      background: #fafdff;
+    }
+
+    .perm-card--checked {
+      border-color: #9dc0ff;
+      background: #f5f9ff;
+    }
+
+    .perm-card--readonly {
+      background: var(--app-color-bg-muted);
+      cursor: default;
+    }
+
+    .perm-card input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      accent-color: var(--app-color-brand);
+      cursor: inherit;
+      flex: 0 0 18px;
+    }
+
+    .perm-card__copy {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .perm-card__title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-semibold);
+    }
+
+    .perm-card__code {
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: #eef2f7;
+      color: #334155;
+      font-size: var(--app-font-size-xs);
+      font-weight: var(--app-font-weight-medium);
+    }
+
+    .perm-card__desc {
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+    }
+
+    .readonly-perm-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       空状态与无权限拒绝态（明确区分）
+       ========================================================================== */
+    .state-card {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      max-width: 560px;
+      margin: 40px auto;
+      padding: 40px 32px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--app-shadow-container);
+      text-align: center;
+    }
+
+    .state-card--inline {
+      margin: 0;
+      max-width: none;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      padding: 56px 24px;
+    }
+
+    .state-card__icon {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      margin-bottom: 4px;
+    }
+
+    .state-card__icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .state-card__icon--denied {
+      border: 1px solid var(--app-color-danger-border);
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger);
+    }
+
+    .state-card__icon--empty {
+      border: 1px solid var(--app-color-border-subtle);
+      background: #f3f7ff;
+      color: var(--app-color-brand);
+    }
+
+    .state-card__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 19px;
+      font-weight: var(--app-font-weight-bold);
+    }
+
+    .state-card__desc {
+      margin: 0;
+      max-width: 430px;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-body);
+      line-height: 1.65;
+    }
+
+    .state-card__code {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: var(--app-font-size-xs);
+    }
+
+    .state-card__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* ==========================================================================
+       弹窗（Modal，圆角 24px，表单遮罩不可误触关闭）
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: var(--app-z-modal);
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop--confirm {
+      z-index: var(--app-z-confirm);
+    }
+
+    .modal-panel {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 560px);
+      max-height: calc(100vh - 48px);
+      border: 1px solid rgba(198, 213, 236, 0.95);
+      border-radius: var(--app-radius-modal);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(248, 251, 255, 0.98));
+      box-shadow: var(--app-shadow-overlay);
+      overflow: hidden;
+    }
+
+    .modal-panel--sm {
+      width: min(100%, 440px);
+    }
+
+    .modal-panel__head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px 0;
+    }
+
+    .modal-panel__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 20px;
+      font-weight: var(--app-font-weight-bold);
+      line-height: 1.35;
+    }
+
+    .modal-panel__subtitle {
+      margin: 4px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+    }
+
+    .modal-close {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid var(--app-color-border);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--app-color-text-secondary);
+      flex: 0 0 34px;
+    }
+
+    .modal-close:hover {
+      border-color: var(--app-color-border-hover);
+      color: var(--app-color-text-heading);
+    }
+
+    .modal-close svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .modal-panel__body {
+      padding: 20px 26px 4px;
+      overflow-y: auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .modal-panel__footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 22px 26px 24px;
+    }
+
+    .role-option-list {
+      display: grid;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .role-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--app-color-border-subtle);
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
+    }
+
+    .role-option:hover {
+      border-color: #b7cef4;
+      background: #fafdff;
+    }
+
+    .role-option--checked {
+      border-color: #9dc0ff;
+      background: #eff6ff;
+    }
+
+    .role-option__left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .role-option input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--app-color-brand);
+      flex: 0 0 17px;
+    }
+
+    .role-option__name {
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-body);
+      font-weight: var(--app-font-weight-medium);
+    }
+
+    .role-option__key {
+      margin-left: 6px;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-xs);
+    }
+
+    /* ==========================================================================
+       Toast 反馈条
+       ========================================================================== */
+    .toast-stack {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: var(--app-z-toast);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(440px, calc(100vw - 32px));
+      padding: 9px 15px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.98);
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-sm);
+      font-weight: var(--app-font-weight-medium);
+      box-shadow: var(--app-shadow-dropdown);
+      pointer-events: auto;
+    }
+
+    .toast svg {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 17px;
+    }
+
+    .toast--success {
+      border-color: var(--app-color-success-border);
+    }
+
+    .toast--success svg {
+      color: var(--app-color-success);
+    }
+
+    .toast--error {
+      border-color: var(--app-color-danger-border);
+    }
+
+    .toast--error svg {
+      color: var(--app-color-danger);
+    }
+
+    .toast--info {
+      border-color: var(--app-color-brand-soft-border);
+    }
+
+    .toast--info svg {
+      color: var(--app-color-brand);
+    }
+
+    /* ==========================================================================
+       右下角低干扰「原型演示」浮标与抽屉
+       ========================================================================== */
+    .demo-dock {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: var(--app-z-demo);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .demo-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 13px;
+      border: 1px solid rgba(173, 196, 227, 0.92);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--app-color-text-menu);
+      font-size: var(--app-font-size-xs);
+      font-weight: var(--app-font-weight-semibold);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    .demo-fab:hover {
+      border-color: var(--app-color-brand);
+      color: var(--app-color-brand-active);
+    }
+
+    .demo-fab svg {
+      width: 15px;
+      height: 15px;
+      color: var(--app-color-brand);
+    }
+
+    .demo-popover {
+      width: min(320px, calc(100vw - 32px));
+      padding: 16px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: var(--app-shadow-overlay);
+      display: grid;
+      gap: 14px;
+    }
+
+    .demo-popover__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .demo-popover__head strong {
+      color: var(--app-color-text-heading);
+      font-size: var(--app-font-size-sm);
+    }
+
+    .demo-popover__group {
+      display: grid;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--app-color-border-subtle);
+    }
+
+    .demo-popover__label {
+      color: var(--app-color-text-secondary);
+      font-size: 11px;
+      font-weight: var(--app-font-weight-semibold);
+      letter-spacing: 0.02em;
+    }
+
+    .demo-kv {
+      display: grid;
+      gap: 4px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--app-color-bg-muted);
+      font-size: var(--app-font-size-xs);
+      color: var(--app-color-text-menu);
+    }
+
+    .demo-row-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       响应式适配（1440 / 1366 / 960 / 740 / 窄屏无横向滚动）
+       ========================================================================== */
+    @media (max-width: 1279px) {
+      .topbar__inner {
+        padding: 0 24px;
+      }
+
+      .main-viewport {
+        padding: 24px 24px 64px;
+      }
+    }
+
+    @media (max-width: 959px) {
+      .roles-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .role-list {
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      }
+    }
+
+    @media (max-width: 740px) {
+      .topbar__inner {
+        padding: 0 16px;
+      }
+
+      .main-viewport {
+        padding: 18px 16px 72px;
+      }
+
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .page-header__title {
+        font-size: 22px;
+      }
+
+      .role-detail-head {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .role-detail-head__actions {
+        justify-content: flex-end;
+      }
+
+      .login-card {
+        padding: 24px 20px;
+        border-radius: 20px;
+      }
+
+      .table-footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="confirm-root"></div>
+  <div id="toast-root" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+  <div id="demo-dock-root" class="demo-dock"></div>
+
+  <script>
+    'use strict';
+
+    /* ==========================================================================
+       内联 SVG 图标集（零外网资源，离线 file:// 可用）
+       ========================================================================== */
+    const ICONS = {
+      brand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="14.5" width="7" height="5" rx="1.5"/><path d="M13.5 17h7"/><path d="M17 13.5v7"/></svg>`,
+      arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>`,
+      chevronDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
+      users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.9-3 8.8-7 10-4-1.2-7-5.1-7-10V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-3.8"/></svg>`,
+      logout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>`,
+      plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+      refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2.3 5.7"/><path d="M20 4v7h-7"/></svg>`,
+      lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+      inbox: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2.6-7.2A2 2 0 0 1 7.5 4.5h9a2 2 0 0 1 1.9 1.3L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/><path d="M3 13h5.2l1.6 2.5h4.4l1.6-2.5H21"/></svg>`,
+      alert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/></svg>`,
+      info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>`,
+      check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></svg>`,
+      close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>`,
+      eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`,
+      eyeOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"/><path d="M9.4 5.6A10.7 10.7 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.3 4"/><path d="M6.4 6.8C3.8 8.7 2 12 2 12s3.8 6.5 10 6.5a10.4 10.4 0 0 0 4.6-1.1"/></svg>`,
+      sliders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="10" cy="18" r="2" fill="#fff"/></svg>`
+    };
+
+    /* ==========================================================================
+       契约常量（严格对齐 .scratch/foundation-local/design.md）
+       ========================================================================== */
+    const APP_TITLE = '产线工装台账';
+    const ROLE_KEY_PATTERN = /^[a-z][a-z0-9-]{0,99}$/;
+    const BUILTIN_ADMIN_ROLE_KEYS = new Set(['admin', 'member-manager', 'role-manager']);
+
+    // GET /api/admin/permissions —— 普通角色仅允许配置 business:example:query
+    const CONFIGURABLE_PERMISSIONS = [
+      {
+        code: 'business:example:query',
+        label: '查看示例业务',
+        desc: '允许查看只读「产线工装台账」首页列表'
+      }
+    ];
+
+    // 仅用于内置只读角色展示说明，不可授予普通角色
+    const SYSTEM_PERM_LABELS = {
+      '*:*:*': '全部应用权限（预置超级管理员）',
+      'system:user:list': '查看成员列表与可分配角色选项',
+      'system:user:add': '开通本地应用成员账号',
+      'system:user:edit': '调整普通成员的角色分配',
+      'system:user:status': '停用或重新启用成员账号',
+      'system:role:list': '查看角色列表与可配置业务权限',
+      'system:role:add': '新建普通业务角色',
+      'system:role:edit': '修改普通业务角色的权限配置'
+    };
+
+    const DEMO_DEFAULT_PASS = 'Demo1234!';
+
+    function createInitialData() {
+      return {
+        nextRoleId: 5,
+        nextMemberId: 6,
+        roles: [
+          {
+            id: 1,
+            key: 'admin',
+            name: '超级管理员',
+            permissions: ['*:*:*'],
+            read_only: true
+          },
+          {
+            id: 2,
+            key: 'member-manager',
+            name: '成员管理员',
+            permissions: ['system:user:list', 'system:user:add', 'system:user:edit', 'system:user:status'],
+            read_only: true
+          },
+          {
+            id: 3,
+            key: 'role-manager',
+            name: '角色管理员',
+            permissions: ['system:role:list', 'system:role:add', 'system:role:edit'],
+            read_only: true
+          },
+          {
+            id: 4,
+            key: 'ledger-viewer',
+            name: '台账查阅员',
+            permissions: ['business:example:query'],
+            read_only: false
+          }
+        ],
+        members: [
+          {
+            id: 1,
+            username: 'admin',
+            display_name: '系统管理员',
+            password: DEMO_DEFAULT_PASS,
+            enabled: true,
+            role_ids: [1],
+            session_version: 1,
+            preset: true
+          },
+          {
+            id: 2,
+            username: 'chen.xu',
+            display_name: '许晨',
+            password: DEMO_DEFAULT_PASS,
+            enabled: true,
+            role_ids: [4],
+            session_version: 1,
+            preset: false
+          },
+          {
+            id: 3,
+            username: 'kai.song',
+            display_name: '宋凯',
+            password: DEMO_DEFAULT_PASS,
+            enabled: true,
+            role_ids: [2],
+            session_version: 1,
+            preset: false
+          },
+          {
+            id: 4,
+            username: 'hao.wang',
+            display_name: '王浩',
+            password: DEMO_DEFAULT_PASS,
+            enabled: true,
+            role_ids: [],
+            session_version: 1,
+            preset: false
+          },
+          {
+            id: 5,
+            username: 'min.zhao',
+            display_name: '赵敏',
+            password: DEMO_DEFAULT_PASS,
+            enabled: false,
+            role_ids: [4],
+            session_version: 2,
+            preset: false
+          }
+        ],
+        // GET /api/business/example —— 仅含 id（正整数）、title、description
+        exampleItems: [
+          {
+            id: 1,
+            title: '晶圆载具定位治具',
+            description: '一号洁净间 A 区 · 状态：在用 · 保管人：周琳'
+          },
+          {
+            id: 2,
+            title: '封装引线框架压块',
+            description: '二号封装线 B 区 · 状态：待检 · 保管人：许晨'
+          },
+          {
+            id: 3,
+            title: '测试插座校准治具',
+            description: '终测工段 C 区 · 状态：停用 · 保管人：周琳'
+          }
+        ]
+      };
+    }
+
+    /* ==========================================================================
+       内存状态（纯内存模拟，不写 Cookie / localStorage / sessionStorage）
+       ========================================================================== */
+    const state = {
+      db: createInitialData(),
+      session: null, // { memberId, sessionVersion, issuedAt, expiresIn }
+      route: '/login', // '/login' | '/app' | '/admin/members' | '/admin/roles'
+      returnTo: '/app',
+      loginNotice: '',
+      loginError: '',
+      loginForm: {
+        username: '',
+        password: '',
+        showPassword: false
+      },
+      emptyExampleMode: false,
+      userMenuOpen: false,
+      demoPanelOpen: false,
+      membersPage: 1,
+      rolesPage: 1,
+      pageSize: 10,
+      selectedRoleId: 1,
+      roleDraftPerms: null, // null 表示与已保存一致；数组表示草稿勾选
+      activeModal: null,
+      confirmDialog: null,
+      toasts: []
+    };
+
+    /* ==========================================================================
+       工具函数与权限判定
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function utf8ByteLength(str) {
+      return new TextEncoder().encode(str).length;
+    }
+
+    function getRoleById(id) {
+      return state.db.roles.find((r) => r.id === id) || null;
+    }
+
+    function getMemberById(id) {
+      return state.db.members.find((m) => m.id === id) || null;
+    }
+
+    function getCurrentMember() {
+      if (!state.session) return null;
+      const member = getMemberById(state.session.memberId);
+      if (!member || !member.enabled || member.session_version !== state.session.sessionVersion) {
+        return null;
+      }
+      return member;
+    }
+
+    function getMemberRoles(member) {
+      if (!member) return [];
+      return member.role_ids.map(getRoleById).filter(Boolean);
+    }
+
+    function getMemberPermissions(member) {
+      if (!member) return [];
+      const set = new Set();
+      getMemberRoles(member).forEach((role) => {
+        role.permissions.forEach((p) => set.add(p));
+      });
+      return Array.from(set);
+    }
+
+    // 前后端仅认确切权限码与 *:*:* 超管权限
+    function hasPermission(code, member = getCurrentMember()) {
+      if (!member) return false;
+      const perms = getMemberPermissions(member);
+      return perms.includes('*:*:*') || perms.includes(code);
+    }
+
+    function isPresetAdmin(member = getCurrentMember()) {
+      return Boolean(member && member.id === 1 && hasPermission('*:*:*', member));
+    }
+
+    function memberHasAdminRole(member) {
+      return getMemberRoles(member).some((r) => BUILTIN_ADMIN_ROLE_KEYS.has(r.key));
+    }
+
+    function getMemberProtectionReason(target, actor = getCurrentMember()) {
+      if (!actor || !target) return '无权操作';
+      if (target.id === 1) return '内置管理员受保护';
+      if (target.id === actor.id) return '本人账号不可修改';
+      if (!isPresetAdmin(actor) && memberHasAdminRole(target)) {
+        return '仅超级管理员可调整管理角色成员';
+      }
+      return '';
+    }
+
+    // GET /api/admin/members/role-options
+    function getAssignableRoleOptions(actor = getCurrentMember()) {
+      if (!actor) return [];
+      return state.db.roles.filter((role) => {
+        if (role.key === 'admin') return false;
+        if (role.key === 'member-manager' || role.key === 'role-manager') {
+          return isPresetAdmin(actor);
+        }
+        return true;
+      });
+    }
+
+    function getInitialAvatarChar(name) {
+      const text = (name || '?').trim();
+      return text.charAt(0).toUpperCase();
+    }
+
+    function arraysEqualAsSet(a, b) {
+      if (a.length !== b.length) return false;
+      const setB = new Set(b);
+      return a.every((x) => setB.has(x));
+    }
+
+    function hasUnsavedRolePermissionDraft() {
+      if (state.route !== '/admin/roles' || state.roleDraftPerms === null) return false;
+      const role = getRoleById(state.selectedRoleId);
+      if (!role || role.read_only) return false;
+      return !arraysEqualAsSet(role.permissions, state.roleDraftPerms);
+    }
+
+    function showToast(message, type = 'info') {
+      const id = Date.now() + Math.random();
+      state.toasts = [...state.toasts.slice(-1), { id, message, type }];
+      renderToasts();
+      window.setTimeout(() => {
+        state.toasts = state.toasts.filter((t) => t.id !== id);
+        renderToasts();
+      }, 2800);
+    }
+
+    /* ==========================================================================
+       会话核验与导航（含未保存拦截）
+       ========================================================================== */
+    function verifySessionOrRedirect(reason = '登录已到期或会话已失效，请重新登录。') {
+      const member = getCurrentMember();
+      if (!member) {
+        state.session = null;
+        state.userMenuOpen = false;
+        state.roleDraftPerms = null;
+        state.activeModal = null;
+        state.confirmDialog = null;
+        state.route = '/login';
+        state.loginNotice = reason;
+        state.loginError = '';
+        renderAll();
+        return false;
+      }
+      return true;
+    }
+
+    function guardUnsavedChanges(onProceed) {
+      if (hasUnsavedRolePermissionDraft()) {
+        openConfirmDialog({
+          title: '放弃未保存的权限修改？',
+          body: '当前角色的权限勾选尚未保存，离开后这些修改将丢失。',
+          confirmLabel: '放弃修改',
+          cancelLabel: '继续编辑',
+          danger: true,
+          onConfirm: () => {
+            state.roleDraftPerms = null;
+            onProceed();
+          }
+        });
+        return;
+      }
+      onProceed();
+    }
+
+    function navigateTo(nextRoute, options = {}) {
+      if (nextRoute === '/login') {
+        state.route = '/login';
+        state.userMenuOpen = false;
+        state.roleDraftPerms = null;
+        renderAll();
+        return;
+      }
+
+      if (!verifySessionOrRedirect()) return;
+
+      const proceed = () => {
+        if (nextRoute.startsWith('/admin') && !state.route.startsWith('/admin')) {
+          state.returnTo = state.route === '/app' ? '/app' : '/app';
+        }
+        state.route = nextRoute;
+        state.userMenuOpen = false;
+        state.roleDraftPerms = null;
+        if (nextRoute === '/admin/roles') {
+          if (!getRoleById(state.selectedRoleId) && state.db.roles.length > 0) {
+            state.selectedRoleId = state.db.roles[0].id;
+          }
+        }
+        renderAll();
+        if (options.toast) {
+          showToast(options.toast, 'info');
+        }
+      };
+
+      guardUnsavedChanges(proceed);
+    }
+
+    function returnToBusiness() {
+      const target = state.returnTo === '/app' ? '/app' : '/app';
+      navigateTo(target);
+    }
+
+    function performLogout() {
+      const doLogout = () => {
+        state.session = null;
+        state.userMenuOpen = false;
+        state.demoPanelOpen = false;
+        state.roleDraftPerms = null;
+        state.activeModal = null;
+        state.route = '/login';
+        state.loginNotice = '';
+        state.loginError = '';
+        state.loginForm = {
+          username: '',
+          password: '',
+          showPassword: false
+        };
+        renderAll();
+        showToast('已安全退出当前登录会话', 'info');
+      };
+      guardUnsavedChanges(doLogout);
+    }
+
+    /* ==========================================================================
+       模拟后端接口逻辑（与 design.md 校验规则完全一致）
+       ========================================================================== */
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      state.loginNotice = '';
+      state.loginError = '';
+
+      const username = state.loginForm.username.trim();
+      const password = state.loginForm.password;
+
+      if (!username) {
+        state.loginError = '请输入登录账号。';
+        renderApp();
+        focusById('login-username');
+        return;
+      }
+      if (username.length > 64) {
+        state.loginError = '登录账号长度不能超过 64 个字符。';
+        renderApp();
+        return;
+      }
+      if (!password || !password.trim()) {
+        state.loginError = '请输入密码。';
+        renderApp();
+        focusById('login-password');
+        return;
+      }
+      if (password.length < 8 || password.length > 256 || utf8ByteLength(password) > 72) {
+        state.loginError = '账号或密码不正确，请检查输入或联系管理员。';
+        renderApp();
+        return;
+      }
+
+      // 精确匹配账号；停用与错密统一返回 401 invalid_credentials，不暴露账号状态
+      const member = state.db.members.find((m) => m.username === username);
+      if (!member || member.password !== password || !member.enabled) {
+        state.loginError = '账号或密码不正确，请检查输入或联系管理员。';
+        renderApp();
+        return;
+      }
+
+      state.session = {
+        memberId: member.id,
+        sessionVersion: member.session_version,
+        issuedAt: Date.now(),
+        expiresIn: 4320 * 60
+      };
+      state.route = '/app';
+      state.returnTo = '/app';
+      state.loginError = '';
+      state.loginNotice = '';
+      state.loginForm.password = '';
+      renderAll();
+      showToast(`欢迎回来，${member.display_name}`, 'success');
+    }
+
+    function createRole(payload) {
+      if (!verifySessionOrRedirect()) return { ok: false };
+      if (!hasPermission('system:role:add')) {
+        return { ok: false, formError: '当前账号缺少创建角色权限（AUTH.FORBIDDEN）。' };
+      }
+
+      const name = (payload.name || '').trim();
+      const key = (payload.key || '').trim();
+      const permissions = Array.from(new Set(payload.permissions || []));
+      const allowedCodes = new Set(CONFIGURABLE_PERMISSIONS.map((p) => p.code));
+
+      const errors = {};
+      if (!name || name.length > 30) {
+        errors.name = '角色名称为必填项，长度 1–30 个字符。';
+      }
+      if (!key) {
+        errors.key = '请输入角色标识。';
+      } else if (!ROLE_KEY_PATTERN.test(key)) {
+        errors.key = '角色标识须以小写字母开头，仅允许小写字母、数字和短横线（-）。';
+      } else if (state.db.roles.some((r) => r.key === key)) {
+        errors.key = '该角色标识已存在，请更换其他标识（409）。';
+      }
+
+      if (permissions.some((code) => !allowedCodes.has(code))) {
+        errors.permissions = '仅允许配置开放的业务权限，禁止授予系统权限。';
+      }
+
+      if (Object.keys(errors).length > 0) {
+        return { ok: false, errors };
+      }
+
+      const newRole = {
+        id: state.db.nextRoleId++,
+        key,
+        name,
+        permissions,
+        read_only: false
+      };
+      state.db.roles.push(newRole);
+      state.selectedRoleId = newRole.id;
+      state.roleDraftPerms = null;
+      state.rolesPage = Math.ceil(state.db.roles.length / state.pageSize);
+      return { ok: true, role: newRole };
+    }
+
+    function saveSelectedRolePermissions() {
+      if (!verifySessionOrRedirect()) return;
+      if (!hasPermission('system:role:edit')) {
+        showToast('当前账号无权修改角色权限（403）', 'error');
+        return;
+      }
+      const role = getRoleById(state.selectedRoleId);
+      if (!role || role.read_only) {
+        showToast('内置角色为只读定义，不可修改权限', 'error');
+        return;
+      }
+      const nextPerms = state.roleDraftPerms === null ? role.permissions : state.roleDraftPerms;
+      const allowedCodes = new Set(CONFIGURABLE_PERMISSIONS.map((p) => p.code));
+      if (nextPerms.some((code) => !allowedCodes.has(code))) {
+        showToast('包含不允许授予的权限码，操作已拒绝', 'error');
+        return;
+      }
+      role.permissions = Array.from(new Set(nextPerms));
+      state.roleDraftPerms = null;
+      renderAll();
+      showToast(`已保存角色「${role.name}」的权限配置`, 'success');
+    }
+
+    function createMember(payload) {
+      if (!verifySessionOrRedirect()) return { ok: false };
+      if (!hasPermission('system:user:add')) {
+        return { ok: false, formError: '当前账号缺少开通成员权限（AUTH.FORBIDDEN）。' };
+      }
+
+      const username = (payload.username || '').trim();
+      const displayName = (payload.display_name || '').trim();
+      const password = payload.password || '';
+      const roleIds = Array.from(new Set(payload.role_ids || []));
+      const assignableIds = new Set(getAssignableRoleOptions().map((r) => r.id));
+
+      const errors = {};
+      if (!username || username.length > 30 || /\s/.test(username)) {
+        errors.username = '登录账号为必填项，1–30 个字符且不含空白。';
+      } else if (state.db.members.some((m) => m.username === username)) {
+        errors.username = '该登录账号已存在，请更换（409）。';
+      }
+
+      if (!displayName || displayName.length > 30) {
+        errors.display_name = '显示名为必填项，长度 1–30 个字符。';
+      }
+
+      if (!password || !password.trim()) {
+        errors.password = '请输入初始密码。';
+      } else if (password.length < 8 || password.length > 256) {
+        errors.password = '密码长度须为 8–256 个字符。';
+      } else if (utf8ByteLength(password) > 72) {
+        errors.password = '密码 UTF-8 字节数不能超过 72 字节。';
+      }
+
+      if (roleIds.length === 0) {
+        errors.role_ids = '开通成员时请至少分配一个角色。';
+      } else if (roleIds.some((id) => !assignableIds.has(id))) {
+        errors.role_ids = '所选角色包含不可分配或无效角色（403）。';
+      }
+
+      if (Object.keys(errors).length > 0) {
+        return { ok: false, errors };
+      }
+
+      const newMember = {
+        id: state.db.nextMemberId++,
+        username,
+        display_name: displayName,
+        password,
+        enabled: true,
+        role_ids: roleIds,
+        session_version: 1,
+        preset: false
+      };
+      state.db.members.push(newMember);
+      state.membersPage = Math.ceil(state.db.members.length / state.pageSize);
+      return { ok: true, member: newMember };
+    }
+
+    function updateMemberRoles(memberId, roleIds) {
+      if (!verifySessionOrRedirect()) return { ok: false };
+      if (!hasPermission('system:user:edit')) {
+        return { ok: false, formError: '当前账号缺少分配角色权限（403）。' };
+      }
+      const target = getMemberById(memberId);
+      if (!target) {
+        return { ok: false, formError: '目标成员不存在（404）。' };
+      }
+      const reason = getMemberProtectionReason(target);
+      if (reason) {
+        return { ok: false, formError: `${reason}，操作已拒绝（403）。` };
+      }
+
+      const uniqueIds = Array.from(new Set(roleIds || []));
+      const assignableIds = new Set(getAssignableRoleOptions().map((r) => r.id));
+      if (uniqueIds.some((id) => !assignableIds.has(id))) {
+        return { ok: false, formError: '包含无权分配或无效的角色（403）。' };
+      }
+
+      target.role_ids = uniqueIds;
+      return { ok: true, member: target };
+    }
+
+    function updateMemberStatus(memberId, enabled) {
+      if (!verifySessionOrRedirect()) return false;
+      if (!hasPermission('system:user:status')) {
+        showToast('当前账号缺少启停成员权限（403）', 'error');
+        return false;
+      }
+      const target = getMemberById(memberId);
+      if (!target) {
+        showToast('目标成员不存在（404）', 'error');
+        return false;
+      }
+      const reason = getMemberProtectionReason(target);
+      if (reason) {
+        showToast(`${reason}，操作已拒绝（403）`, 'error');
+        return false;
+      }
+
+      if (target.enabled !== enabled) {
+        target.enabled = enabled;
+        if (!enabled) {
+          target.session_version += 1; // 停用递增版本，撤销全部历史会话
+        }
+      }
+      renderAll();
+      showToast(
+        enabled
+          ? `已重新启用成员「${target.display_name}」`
+          : `已停用成员「${target.display_name}」并撤销其全部活跃会话`,
+        'success'
+      );
+      return true;
+    }
+
+    /* ==========================================================================
+       弹窗与二次确认管理
+       ========================================================================== */
+    function openConfirmDialog(config) {
+      state.confirmDialog = config;
+      renderConfirm();
+      focusById('confirm-primary-btn');
+    }
+
+    function closeConfirmDialog() {
+      state.confirmDialog = null;
+      renderConfirm();
+    }
+
+    function isActiveModalDirty() {
+      const m = state.activeModal;
+      if (!m) return false;
+      if (m.type === 'create-role') {
+        return Boolean(m.form.name.trim() || m.form.key.trim() || m.form.permissions.length > 0);
+      }
+      if (m.type === 'create-member') {
+        return Boolean(
+          m.form.username.trim() ||
+          m.form.display_name.trim() ||
+          m.form.password ||
+          m.form.role_ids.length > 0
+        );
+      }
+      if (m.type === 'edit-member-roles') {
+        return !arraysEqualAsSet(m.initialRoleIds, m.form.role_ids);
+      }
+      return false;
+    }
+
+    function requestCloseActiveModal() {
+      if (!state.activeModal) return;
+      if (isActiveModalDirty()) {
+        openConfirmDialog({
+          title: '放弃未保存的修改？',
+          body: '当前弹窗中还有未保存的内容，关闭后将不会保留。',
+          confirmLabel: '放弃并关闭',
+          cancelLabel: '继续编辑',
+          danger: true,
+          onConfirm: () => {
+            state.activeModal = null;
+            renderModal();
+          }
+        });
+        return;
+      }
+      state.activeModal = null;
+      renderModal();
+    }
+
+    function openCreateRoleModal() {
+      if (!verifySessionOrRedirect()) return;
+      state.activeModal = {
+        type: 'create-role',
+        form: {
+          name: '',
+          key: '',
+          permissions: []
+        },
+        errors: {},
+        formError: ''
+      };
+      renderModal();
+      focusById('modal-role-name');
+    }
+
+    function openCreateMemberModal() {
+      if (!verifySessionOrRedirect()) return;
+      state.activeModal = {
+        type: 'create-member',
+        form: {
+          username: '',
+          display_name: '',
+          password: '',
+          showPassword: false,
+          role_ids: []
+        },
+        errors: {},
+        formError: ''
+      };
+      renderModal();
+      focusById('modal-member-username');
+    }
+
+    function openEditMemberRolesModal(memberId) {
+      if (!verifySessionOrRedirect()) return;
+      const target = getMemberById(memberId);
+      if (!target) return;
+      const reason = getMemberProtectionReason(target);
+      if (reason) {
+        showToast(reason, 'error');
+        return;
+      }
+      state.activeModal = {
+        type: 'edit-member-roles',
+        memberId: target.id,
+        initialRoleIds: [...target.role_ids],
+        form: {
+          role_ids: [...target.role_ids]
+        },
+        formError: ''
+      };
+      renderModal();
+    }
+
+    function openToggleMemberStatusConfirm(memberId) {
+      if (!verifySessionOrRedirect()) return;
+      const target = getMemberById(memberId);
+      if (!target) return;
+      const reason = getMemberProtectionReason(target);
+      if (reason) {
+        showToast(reason, 'error');
+        return;
+      }
+
+      if (target.enabled) {
+        openConfirmDialog({
+          title: `停用成员「${target.display_name}（${target.username}）」？`,
+          body: '停用后将立即撤销该成员在本应用的全部已登录会话，后续请求均会被拒绝，且无法再次登录。重新启用后需使用密码重新登录。',
+          confirmLabel: '确认停用',
+          cancelLabel: '取消',
+          danger: true,
+          onConfirm: () => updateMemberStatus(target.id, false)
+        });
+      } else {
+        openConfirmDialog({
+          title: `重新启用成员「${target.display_name}（${target.username}）」？`,
+          body: '启用后该成员可使用原密码重新登录本应用；此前已被撤销的历史会话不会自动恢复。',
+          confirmLabel: '确认启用',
+          cancelLabel: '取消',
+          danger: false,
+          onConfirm: () => updateMemberStatus(target.id, true)
+        });
+      }
+    }
+
+    function focusById(id) {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(id);
+        if (el) el.focus();
+      });
+    }
+
+    /* ==========================================================================
+       视图渲染：登录页
+       ========================================================================== */
+    function renderLoginView() {
+      const chipsHtml = state.db.members.map((m) => {
+        const roleSummary = !m.enabled
+          ? '已停用'
+          : m.id === 1
+            ? '超级管理员'
+            : m.role_ids.length === 0
+              ? '无权限'
+              : getMemberRoles(m).map((r) => r.name).join('、');
+        const disabledClass = m.enabled ? '' : ' demo-chip--disabled';
+        return `
+          <button
+            type="button"
+            class="demo-chip${disabledClass}"
+            data-action="fill-demo-account"
+            data-member-id="${m.id}"
+            title="点击填充账号 ${escapeHtml(m.username)} 的演示登录凭据"
+          >
+            <span>${escapeHtml(m.display_name)}</span>
+            <span class="demo-chip__sub">${escapeHtml(roleSummary)}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <main class="login-shell">
+          <section class="login-card" aria-labelledby="login-heading">
+            <div class="login-brand">
+              <div class="brand-mark brand-mark--lg">${ICONS.brand}</div>
+              <div>
+                <h1 id="login-heading">${APP_TITLE}</h1>
+                <p>使用本地工作账号登录</p>
+              </div>
+            </div>
+
+            ${state.loginNotice ? `
+              <div class="alert alert--info" role="status">
+                ${ICONS.info}
+                <span>${escapeHtml(state.loginNotice)}</span>
+              </div>
+            ` : ''}
+
+            ${state.loginError ? `
+              <div class="alert alert--error" role="alert" style="${state.loginNotice ? 'margin-top:12px' : ''}">
+                ${ICONS.alert}
+                <span>${escapeHtml(state.loginError)}</span>
+              </div>
+            ` : ''}
+
+            <form id="login-form" class="login-form" novalidate>
+              <div class="field">
+                <label class="field__label" for="login-username">账号 <span class="field__required" aria-hidden="true">*</span></label>
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  class="input input--lg"
+                  autocomplete="username"
+                  placeholder="请输入登录账号"
+                  value="${escapeHtml(state.loginForm.username)}"
+                  maxlength="64"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="login-password">密码 <span class="field__required" aria-hidden="true">*</span></label>
+                <div class="field__control-wrap">
+                  <input
+                    id="login-password"
+                    name="password"
+                    type="${state.loginForm.showPassword ? 'text' : 'password'}"
+                    class="input input--lg input--with-action"
+                    autocomplete="current-password"
+                    placeholder="请输入密码"
+                    value="${escapeHtml(state.loginForm.password)}"
+                    maxlength="256"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="input-icon-btn"
+                    data-action="toggle-login-password"
+                    aria-label="${state.loginForm.showPassword ? '隐藏密码' : '显示密码'}"
+                    title="${state.loginForm.showPassword ? '隐藏密码' : '显示密码'}"
+                  >
+                    ${state.loginForm.showPassword ? ICONS.eyeOff : ICONS.eye}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn--primary btn--lg btn--full">登录</button>
+            </form>
+
+            <p class="login-footer-note">账号由应用管理员统一开通，如需开通或调整权限请联系管理员。</p>
+          </section>
+
+          <aside class="login-demo-card" aria-label="原型演示快捷填充">
+            <div class="login-demo-card__head">
+              <span class="login-demo-card__title">${ICONS.sliders} 原型演示 · 一键填充测试身份</span>
+              <span class="login-demo-card__meta">仅内存模拟</span>
+            </div>
+            <div class="demo-account-chips">${chipsHtml}</div>
+          </aside>
+        </main>
+      `;
+    }
+
+    /* ==========================================================================
+       视图渲染：极简单顶栏与用户菜单
+       ========================================================================== */
+    function renderTopbar(member) {
+      const inAdmin = state.route.startsWith('/admin');
+      const canMemberList = hasPermission('system:user:list', member);
+      const canRoleList = hasPermission('system:role:list', member);
+      const hasAnyAdminEntry = canMemberList || canRoleList;
+
+      return `
+        <header class="topbar">
+          <div class="topbar__inner">
+            <div class="topbar__left">
+              <button
+                type="button"
+                class="topbar__brand"
+                data-action="nav-route"
+                data-route="/app"
+                title="返回产线工装台账首页"
+              >
+                <span class="brand-mark brand-mark--sm">${ICONS.brand}</span>
+                <span class="topbar__brand-name">${APP_TITLE}</span>
+              </button>
+
+              ${inAdmin ? `
+                <span class="topbar__divider" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  data-action="return-business"
+                >
+                  ${ICONS.arrowLeft}
+                  <span>返回业务</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="topbar__right">
+              <button
+                type="button"
+                id="user-menu-trigger"
+                class="user-trigger"
+                data-action="toggle-user-menu"
+                aria-haspopup="menu"
+                aria-expanded="${state.userMenuOpen ? 'true' : 'false'}"
+              >
+                <span class="user-avatar" aria-hidden="true">${escapeHtml(getInitialAvatarChar(member.display_name))}</span>
+                <span class="user-trigger__name">${escapeHtml(member.display_name)}</span>
+                <span class="user-trigger__chevron">${ICONS.chevronDown}</span>
+              </button>
+
+              <div
+                id="user-menu-dropdown"
+                class="user-dropdown"
+                role="menu"
+                aria-labelledby="user-menu-trigger"
+                ${state.userMenuOpen ? '' : 'hidden'}
+              >
+                <div class="user-dropdown__profile">
+                  <div class="user-dropdown__name">${escapeHtml(member.display_name)}</div>
+                  <div class="user-dropdown__username mono">@${escapeHtml(member.username)}</div>
+                </div>
+
+                ${hasAnyAdminEntry ? `
+                  <div class="user-dropdown__sep" role="separator"></div>
+                  ${canMemberList ? `
+                    <button
+                      type="button"
+                      class="user-dropdown__item${state.route === '/admin/members' ? ' user-dropdown__item--active' : ''}"
+                      role="menuitem"
+                      data-action="nav-route"
+                      data-route="/admin/members"
+                    >
+                      ${ICONS.users}
+                      <span>成员管理</span>
+                    </button>
+                  ` : ''}
+                  ${canRoleList ? `
+                    <button
+                      type="button"
+                      class="user-dropdown__item${state.route === '/admin/roles' ? ' user-dropdown__item--active' : ''}"
+                      role="menuitem"
+                      data-action="nav-route"
+                      data-route="/admin/roles"
+                    >
+                      ${ICONS.shield}
+                      <span>角色与权限</span>
+                    </button>
+                  ` : ''}
+                ` : ''}
+
+                <div class="user-dropdown__sep" role="separator"></div>
+                <button
+                  type="button"
+                  class="user-dropdown__item user-dropdown__item--danger"
+                  role="menuitem"
+                  data-action="logout"
+                >
+                  ${ICONS.logout}
+                  <span>退出登录</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    /* ==========================================================================
+       视图渲染：示例业务页（/app · 只读工装台账）
+       ========================================================================== */
+    function renderBusinessView(member) {
+      const canQuery = hasPermission('business:example:query', member);
+      const canMemberList = hasPermission('system:user:list', member);
+      const canRoleList = hasPermission('system:role:list', member);
+
+      // 场景 1：已登录但无 business:example:query 权限（拒绝态，严禁展示空表格）
+      if (!canQuery) {
+        return `
+          <section class="state-card" aria-labelledby="denied-business-title">
+            <div class="state-card__icon state-card__icon--denied">${ICONS.lock}</div>
+            <h1 id="denied-business-title" class="state-card__title">暂无业务访问权限</h1>
+            <p class="state-card__desc">
+              当前账号尚未授予示例业务访问权限，无法查看产线工装台账。请联系应用管理员为您分配相应角色后重试。
+            </p>
+            <span class="state-card__code mono">403 · 缺少权限 business:example:query</span>
+            <div class="state-card__actions">
+              <button type="button" class="btn btn--secondary" data-action="recheck-business">
+                ${ICONS.refresh}
+                <span>重新核验权限</span>
+              </button>
+              ${canMemberList ? `
+                <button type="button" class="btn btn--soft-brand" data-action="nav-route" data-route="/admin/members">
+                  ${ICONS.users}
+                  <span>前往成员管理</span>
+                </button>
+              ` : ''}
+              ${!canMemberList && canRoleList ? `
+                <button type="button" class="btn btn--soft-brand" data-action="nav-route" data-route="/admin/roles">
+                  ${ICONS.shield}
+                  <span>前往角色与权限</span>
+                </button>
+              ` : ''}
+            </div>
+          </section>
+        `;
+      }
+
+      const items = state.emptyExampleMode ? [] : state.db.exampleItems;
+
+      // 场景 2：已授权但接口返回空列表（可替换业务空状态，与无权限明确区分）
+      const contentHtml = items.length === 0
+        ? `
+          <div class="state-card state-card--inline" aria-labelledby="empty-business-title">
+            <div class="state-card__icon state-card__icon--empty">${ICONS.inbox}</div>
+            <h2 id="empty-business-title" class="state-card__title">暂无工装台账记录</h2>
+            <p class="state-card__desc">
+              当前账号已通过访问授权，接口返回空列表。接入实际业务模块后可在此替换展示具体数据。
+            </p>
+            <div class="state-card__actions">
+              <button type="button" class="btn btn--secondary" data-action="refresh-business">
+                ${ICONS.refresh}
+                <span>重新加载</span>
+              </button>
+            </div>
+          </div>
+        `
+        : `
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 96px;">编号</th>
+                  <th style="width: 240px;">工装名称</th>
+                  <th>说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map((item) => `
+                  <tr>
+                    <td class="cell-id mono">${item.id}</td>
+                    <td class="cell-title">${escapeHtml(item.title)}</td>
+                    <td class="cell-desc">${escapeHtml(item.description)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="tabular">共 ${items.length} 条记录</span>
+            <span>只读台账视图</span>
+          </div>
+        `;
+
+      return `
+        <section aria-labelledby="business-page-title">
+          <div class="page-header">
+            <div class="page-header__copy">
+              <h1 id="business-page-title" class="page-header__title">${APP_TITLE}</h1>
+              <p class="page-header__desc">受权只读台账示例，展示现场工装编号、名称及使用状态说明。</p>
+            </div>
+            <div class="page-header__actions">
+              <button type="button" class="btn btn--secondary" data-action="refresh-business">
+                ${ICONS.refresh}
+                <span>刷新</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            ${contentHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       视图渲染：管理区顶部分段切换（仅同时拥有两页权限时渲染）
+       ========================================================================== */
+    function renderAdminSwitcher(member) {
+      const canMembers = hasPermission('system:user:list', member);
+      const canRoles = hasPermission('system:role:list', member);
+      if (!canMembers || !canRoles) return '';
+
+      return `
+        <nav class="admin-nav-bar" aria-label="应用管理页面切换">
+          <div class="segmented" role="tablist">
+            <button
+              type="button"
+              class="segmented__tab"
+              role="tab"
+              aria-selected="${state.route === '/admin/members' ? 'true' : 'false'}"
+              data-action="nav-route"
+              data-route="/admin/members"
+            >
+              <span>成员管理</span>
+              <span class="segmented__count tabular">${state.db.members.length}</span>
+            </button>
+            <button
+              type="button"
+              class="segmented__tab"
+              role="tab"
+              aria-selected="${state.route === '/admin/roles' ? 'true' : 'false'}"
+              data-action="nav-route"
+              data-route="/admin/roles"
+            >
+              <span>角色与权限</span>
+              <span class="segmented__count tabular">${state.db.roles.length}</span>
+            </button>
+          </div>
+        </nav>
+      `;
+    }
+
+    function renderAdminDeniedCard(requiredCode, pageLabel) {
+      return `
+        <section class="state-card" aria-labelledby="admin-denied-title">
+          <div class="state-card__icon state-card__icon--denied">${ICONS.lock}</div>
+          <h1 id="admin-denied-title" class="state-card__title">无权访问「${escapeHtml(pageLabel)}」</h1>
+          <p class="state-card__desc">
+            当前账号缺少该管理页面的访问权限，服务端已拒绝对应列表接口请求。
+          </p>
+          <span class="state-card__code mono">403 · 缺少权限 ${escapeHtml(requiredCode)}</span>
+          <div class="state-card__actions">
+            <button type="button" class="btn btn--secondary" data-action="return-business">
+              ${ICONS.arrowLeft}
+              <span>返回业务</span>
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       视图渲染：成员管理页（/admin/members）
+       ========================================================================== */
+    function renderMembersView(member) {
+      if (!hasPermission('system:user:list', member)) {
+        return renderAdminDeniedCard('system:user:list', '成员管理');
+      }
+
+      const canAdd = hasPermission('system:user:add', member);
+      const canEdit = hasPermission('system:user:edit', member);
+      const canStatus = hasPermission('system:user:status', member);
+
+      const allMembers = [...state.db.members].sort((a, b) => a.id - b.id);
+      const total = allMembers.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.membersPage > totalPages) state.membersPage = totalPages;
+      const start = (state.membersPage - 1) * state.pageSize;
+      const pageRows = allMembers.slice(start, start + state.pageSize);
+
+      return `
+        ${renderAdminSwitcher(member)}
+        <section aria-labelledby="members-page-title">
+          <div class="page-header">
+            <div class="page-header__copy">
+              <h1 id="members-page-title" class="page-header__title">成员管理</h1>
+              <p class="page-header__desc">开通本地登录账号、分配角色，或停用成员以立即撤销其全部活跃会话。</p>
+            </div>
+            <div class="page-header__actions">
+              <button type="button" class="btn btn--secondary" data-action="refresh-members">
+                ${ICONS.refresh}
+                <span>刷新</span>
+              </button>
+              ${canAdd ? `
+                <button type="button" class="btn btn--primary" data-action="open-create-member">
+                  ${ICONS.plus}
+                  <span>新建成员</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="table-scroll">
+              <table class="data-table data-table--members">
+                <thead>
+                  <tr>
+                    <th style="width: 68px;">编号</th>
+                    <th style="width: 220px;">显示名</th>
+                    <th style="width: 150px;">登录账号</th>
+                    <th>已分配角色</th>
+                    <th style="width: 104px;">状态</th>
+                    <th style="width: 196px; text-align: right;">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pageRows.map((row) => {
+                    const rowRoles = getMemberRoles(row);
+                    const protection = getMemberProtectionReason(row, member);
+                    const isSelf = row.id === member.id;
+                    return `
+                      <tr>
+                        <td class="cell-id mono">${row.id}</td>
+                        <td>
+                          <div class="member-name-cell">
+                            <span class="cell-title">${escapeHtml(row.display_name)}</span>
+                            ${row.id === 1 ? '<span class="tag tag--neutral tag--compact">内置</span>' : ''}
+                            ${isSelf ? '<span class="tag tag--brand tag--compact">本人</span>' : ''}
+                          </div>
+                        </td>
+                        <td class="mono">${escapeHtml(row.username)}</td>
+                        <td>
+                          <div class="cell-tags">
+                            ${rowRoles.length === 0
+                              ? '<span class="tag tag--warning">未分配角色</span>'
+                              : rowRoles.map((r) => `
+                                <span class="tag ${BUILTIN_ADMIN_ROLE_KEYS.has(r.key) ? 'tag--brand' : 'tag--neutral'}">
+                                  ${escapeHtml(r.name)}
+                                </span>
+                              `).join('')}
+                          </div>
+                        </td>
+                        <td>
+                          ${row.enabled
+                            ? '<span class="tag tag--success"><span class="tag__dot"></span>正常</span>'
+                            : '<span class="tag tag--neutral"><span class="tag__dot"></span>已停用</span>'}
+                        </td>
+                        <td>
+                          <div class="cell-actions">
+                            ${protection ? `
+                              <span class="protected-label" title="${escapeHtml(protection)}">
+                                ${ICONS.lock}
+                                <span>${escapeHtml(protection)}</span>
+                              </span>
+                            ` : `
+                              ${canEdit ? `
+                                <button
+                                  type="button"
+                                  class="btn btn--link"
+                                  data-action="open-edit-member-roles"
+                                  data-member-id="${row.id}"
+                                >分配角色</button>
+                              ` : ''}
+                              ${canStatus ? `
+                                <button
+                                  type="button"
+                                  class="btn btn--link ${row.enabled ? 'btn--link-danger' : 'btn--link-success'}"
+                                  data-action="toggle-member-status"
+                                  data-member-id="${row.id}"
+                                >${row.enabled ? '停用' : '启用'}</button>
+                              ` : ''}
+                              ${!canEdit && !canStatus ? '<span class="protected-label">只读查看</span>' : ''}
+                            `}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <span class="tabular">共 ${total} 名成员</span>
+              <div class="pagination">
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  data-action="members-page"
+                  data-page="${state.membersPage - 1}"
+                  ${state.membersPage <= 1 ? 'disabled' : ''}
+                >上一页</button>
+                <span class="tabular">第 ${state.membersPage} / ${totalPages} 页</span>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  data-action="members-page"
+                  data-page="${state.membersPage + 1}"
+                  ${state.membersPage >= totalPages ? 'disabled' : ''}
+                >下一页</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       视图渲染：角色与权限页（/admin/roles）
+       ========================================================================== */
+    function renderRolesView(member) {
+      if (!hasPermission('system:role:list', member)) {
+        return renderAdminDeniedCard('system:role:list', '角色与权限');
+      }
+
+      const canAdd = hasPermission('system:role:add', member);
+      const canEdit = hasPermission('system:role:edit', member);
+
+      const allRoles = [...state.db.roles].sort((a, b) => a.id - b.id);
+      const total = allRoles.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.rolesPage > totalPages) state.rolesPage = totalPages;
+      const start = (state.rolesPage - 1) * state.pageSize;
+      const pageRoles = allRoles.slice(start, start + state.pageSize);
+
+      const selectedRole = getRoleById(state.selectedRoleId) || allRoles[0];
+      if (selectedRole && state.selectedRoleId !== selectedRole.id) {
+        state.selectedRoleId = selectedRole.id;
+      }
+
+      const activePerms = selectedRole
+        ? (state.roleDraftPerms !== null && !selectedRole.read_only ? state.roleDraftPerms : selectedRole.permissions)
+        : [];
+      const isDirty = hasUnsavedRolePermissionDraft();
+
+      let detailBodyHtml = '';
+      if (selectedRole) {
+        if (selectedRole.read_only) {
+          const readonlyDesc = selectedRole.key === 'admin'
+            ? '内置超级管理员角色不可修改或手动分配，默认持有全量应用权限。'
+            : selectedRole.key === 'member-manager'
+              ? '内置成员管理员角色为只读定义；仅预置超级管理员可将其分配给其他成员。'
+              : '内置角色管理员角色为只读定义；仅预置超级管理员可将其分配给其他成员。';
+
+          detailBodyHtml = `
+            <div class="alert alert--info" role="status">
+              ${ICONS.lock}
+              <span>${readonlyDesc}</span>
+            </div>
+
+            <div>
+              <div class="perm-section__head">
+                <h3 class="perm-section__title">固定权限清单（只读）</h3>
+                <span class="perm-section__hint">共 ${selectedRole.permissions.length} 项</span>
+              </div>
+              <div class="readonly-perm-list">
+                ${selectedRole.permissions.map((code) => `
+                  <div class="perm-card perm-card--readonly">
+                    <input type="checkbox" checked disabled aria-label="${escapeHtml(code)}" />
+                    <div class="perm-card__copy">
+                      <span class="perm-card__title">
+                        <span>${escapeHtml(SYSTEM_PERM_LABELS[code] || code)}</span>
+                        <code class="perm-card__code mono">${escapeHtml(code)}</code>
+                      </span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          detailBodyHtml = `
+            <div>
+              <div class="perm-section__head">
+                <h3 class="perm-section__title">可配置业务权限</h3>
+                <span class="perm-section__hint">普通角色仅支持配置业务权限，禁止授予系统管理权限</span>
+              </div>
+              <div class="readonly-perm-list">
+                ${CONFIGURABLE_PERMISSIONS.map((perm) => {
+                  const checked = activePerms.includes(perm.code);
+                  return `
+                    <label class="perm-card${checked ? ' perm-card--checked' : ''}${!canEdit ? ' perm-card--readonly' : ''}">
+                      <input
+                        type="checkbox"
+                        data-action="toggle-role-perm"
+                        data-perm-code="${escapeHtml(perm.code)}"
+                        ${checked ? 'checked' : ''}
+                        ${!canEdit ? 'disabled' : ''}
+                      />
+                      <span class="perm-card__copy">
+                        <span class="perm-card__title">
+                          <span>${escapeHtml(perm.label)}</span>
+                          <code class="perm-card__code mono">${escapeHtml(perm.code)}</code>
+                        </span>
+                        <span class="perm-card__desc">${escapeHtml(perm.desc)}</span>
+                      </span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${activePerms.length === 0 ? `
+              <div class="alert alert--warning" role="status">
+                ${ICONS.alert}
+                <span>当前未勾选任何业务权限。保存后，仅持有该角色的成员访问示例业务将被拒绝（403）。</span>
+              </div>
+            ` : ''}
+          `;
+        }
+      }
+
+      return `
+        ${renderAdminSwitcher(member)}
+        <section aria-labelledby="roles-page-title">
+          <div class="page-header">
+            <div class="page-header__copy">
+              <h1 id="roles-page-title" class="page-header__title">角色与权限</h1>
+              <p class="page-header__desc">查看内置角色范围，创建普通业务角色并配置可开放的业务访问权限。</p>
+            </div>
+            <div class="page-header__actions">
+              <button type="button" class="btn btn--secondary" data-action="refresh-roles">
+                ${ICONS.refresh}
+                <span>刷新</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="roles-grid">
+            <div class="surface-card">
+              <div class="card-head">
+                <h2 class="card-head__title tabular">角色列表（${total}）</h2>
+                ${canAdd ? `
+                  <button
+                    type="button"
+                    class="btn ${selectedRole && !selectedRole.read_only && canEdit ? 'btn--soft-brand' : 'btn--primary'} btn--sm"
+                    data-action="open-create-role"
+                  >
+                    ${ICONS.plus}
+                    <span>新建角色</span>
+                  </button>
+                ` : ''}
+              </div>
+
+              <div class="role-list" role="listbox" aria-label="角色列表">
+                ${pageRoles.map((role) => {
+                  const isSelected = selectedRole && selectedRole.id === role.id;
+                  return `
+                    <button
+                      type="button"
+                      class="role-item"
+                      role="option"
+                      aria-selected="${isSelected ? 'true' : 'false'}"
+                      aria-current="${isSelected ? 'true' : 'false'}"
+                      data-action="select-role"
+                      data-role-id="${role.id}"
+                    >
+                      <span class="role-item__copy">
+                        <span class="role-item__name">${escapeHtml(role.name)}</span>
+                        <span class="role-item__key mono">${escapeHtml(role.key)}</span>
+                      </span>
+                      ${role.read_only
+                        ? '<span class="tag tag--neutral">内置</span>'
+                        : role.permissions.length > 0
+                          ? `<span class="tag tag--success">${role.permissions.length} 项</span>`
+                          : '<span class="tag tag--warning">未授权</span>'}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${totalPages > 1 ? `
+                <div class="table-footer">
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    data-action="roles-page"
+                    data-page="${state.rolesPage - 1}"
+                    ${state.rolesPage <= 1 ? 'disabled' : ''}
+                  >上一页</button>
+                  <span class="tabular">${state.rolesPage} / ${totalPages}</span>
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    data-action="roles-page"
+                    data-page="${state.rolesPage + 1}"
+                    ${state.rolesPage >= totalPages ? 'disabled' : ''}
+                  >下一页</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="surface-card">
+              ${selectedRole ? `
+                <div class="role-detail-head">
+                  <div>
+                    <h2 class="card-head__title">${escapeHtml(selectedRole.name)}</h2>
+                    <div class="role-detail-head__meta">
+                      <code class="perm-card__code mono">${escapeHtml(selectedRole.key)}</code>
+                      ${selectedRole.read_only
+                        ? '<span class="tag tag--neutral">内置只读</span>'
+                        : '<span class="tag tag--brand">普通角色</span>'}
+                      ${isDirty ? '<span class="tag tag--warning">有未保存的修改</span>' : ''}
+                    </div>
+                  </div>
+
+                  ${!selectedRole.read_only && canEdit ? `
+                    <div class="role-detail-head__actions">
+                      <button
+                        type="button"
+                        class="btn btn--secondary btn--sm"
+                        data-action="reset-role-draft"
+                        ${isDirty ? '' : 'disabled'}
+                      >取消修改</button>
+                      <button
+                        type="button"
+                        class="btn btn--primary btn--sm"
+                        data-action="save-role-perms"
+                        ${isDirty ? '' : 'disabled'}
+                      >保存权限</button>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="role-detail-body">
+                  ${detailBodyHtml}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       视图渲染：表单弹窗与确认弹窗
+       ========================================================================== */
+    function renderModal() {
+      const root = document.getElementById('modal-root');
+      const modal = state.activeModal;
+      if (!modal) {
+        root.innerHTML = '';
+        return;
+      }
+
+      if (modal.type === 'create-role') {
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-create-role-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="modal-create-role-title" class="modal-panel__title">新建角色</h2>
+                  <p class="modal-panel__subtitle">创建普通业务角色，可直接勾选可开放的业务权限。</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭弹窗">
+                  ${ICONS.close}
+                </button>
+              </div>
+
+              <form id="create-role-form" novalidate>
+                <div class="modal-panel__body">
+                  ${modal.formError ? `
+                    <div class="alert alert--error" role="alert">
+                      ${ICONS.alert}
+                      <span>${escapeHtml(modal.formError)}</span>
+                    </div>
+                  ` : ''}
+
+                  <div class="field">
+                    <label class="field__label" for="modal-role-name">角色名称 <span class="field__required">*</span></label>
+                    <input
+                      id="modal-role-name"
+                      name="name"
+                      type="text"
+                      class="input"
+                      placeholder="例如：现场查阅员"
+                      maxlength="30"
+                      value="${escapeHtml(modal.form.name)}"
+                      aria-invalid="${modal.errors.name ? 'true' : 'false'}"
+                    />
+                    ${modal.errors.name ? `<p class="field__error">${escapeHtml(modal.errors.name)}</p>` : ''}
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="modal-role-key">角色标识 <span class="field__required">*</span></label>
+                    <input
+                      id="modal-role-key"
+                      name="key"
+                      type="text"
+                      class="input mono"
+                      placeholder="例如：line-viewer"
+                      maxlength="100"
+                      value="${escapeHtml(modal.form.key)}"
+                      aria-invalid="${modal.errors.key ? 'true' : 'false'}"
+                    />
+                    ${modal.errors.key
+                      ? `<p class="field__error">${escapeHtml(modal.errors.key)}</p>`
+                      : '<p class="field__help">小写字母开头，仅含小写字母、数字和短横线（-），创建后不可修改。</p>'}
+                  </div>
+
+                  <div class="field">
+                    <span class="field__label">业务权限（可创建时直接勾选）</span>
+                    ${CONFIGURABLE_PERMISSIONS.map((perm) => {
+                      const checked = modal.form.permissions.includes(perm.code);
+                      return `
+                        <label class="perm-card${checked ? ' perm-card--checked' : ''}">
+                          <input
+                            type="checkbox"
+                            name="permissions"
+                            value="${escapeHtml(perm.code)}"
+                            ${checked ? 'checked' : ''}
+                          />
+                          <span class="perm-card__copy">
+                            <span class="perm-card__title">
+                              <span>${escapeHtml(perm.label)}</span>
+                              <code class="perm-card__code mono">${escapeHtml(perm.code)}</code>
+                            </span>
+                            <span class="perm-card__desc">${escapeHtml(perm.desc)}</span>
+                          </span>
+                        </label>
+                      `;
+                    }).join('')}
+                    ${modal.errors.permissions ? `<p class="field__error">${escapeHtml(modal.errors.permissions)}</p>` : ''}
+                  </div>
+                </div>
+
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">创建角色</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (modal.type === 'create-member') {
+        const assignableRoles = getAssignableRoleOptions();
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-create-member-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="modal-create-member-title" class="modal-panel__title">新建成员</h2>
+                  <p class="modal-panel__subtitle">开通本地登录账号并分配初始角色（至少选择一个角色）。</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭弹窗">
+                  ${ICONS.close}
+                </button>
+              </div>
+
+              <form id="create-member-form" novalidate>
+                <div class="modal-panel__body">
+                  ${modal.formError ? `
+                    <div class="alert alert--error" role="alert">
+                      ${ICONS.alert}
+                      <span>${escapeHtml(modal.formError)}</span>
+                    </div>
+                  ` : ''}
+
+                  <div class="field">
+                    <label class="field__label" for="modal-member-username">登录账号 <span class="field__required">*</span></label>
+                    <input
+                      id="modal-member-username"
+                      name="username"
+                      type="text"
+                      class="input mono"
+                      placeholder="例如：lin.zhou"
+                      maxlength="30"
+                      value="${escapeHtml(modal.form.username)}"
+                      aria-invalid="${modal.errors.username ? 'true' : 'false'}"
+                    />
+                    ${modal.errors.username
+                      ? `<p class="field__error">${escapeHtml(modal.errors.username)}</p>`
+                      : '<p class="field__help">1–30 个字符且不含空白，创建后不可修改。</p>'}
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="modal-member-display-name">显示名 <span class="field__required">*</span></label>
+                    <input
+                      id="modal-member-display-name"
+                      name="display_name"
+                      type="text"
+                      class="input"
+                      placeholder="例如：周琳"
+                      maxlength="30"
+                      value="${escapeHtml(modal.form.display_name)}"
+                      aria-invalid="${modal.errors.display_name ? 'true' : 'false'}"
+                    />
+                    ${modal.errors.display_name ? `<p class="field__error">${escapeHtml(modal.errors.display_name)}</p>` : ''}
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="modal-member-password">初始密码 <span class="field__required">*</span></label>
+                    <div class="field__control-wrap">
+                      <input
+                        id="modal-member-password"
+                        name="password"
+                        type="${modal.form.showPassword ? 'text' : 'password'}"
+                        class="input input--with-action"
+                        placeholder="请输入 8 位及以上初始密码"
+                        maxlength="256"
+                        value="${escapeHtml(modal.form.password)}"
+                        aria-invalid="${modal.errors.password ? 'true' : 'false'}"
+                      />
+                      <button
+                        type="button"
+                        class="input-icon-btn"
+                        data-action="toggle-modal-password"
+                        aria-label="${modal.form.showPassword ? '隐藏密码' : '显示密码'}"
+                      >
+                        ${modal.form.showPassword ? ICONS.eyeOff : ICONS.eye}
+                      </button>
+                    </div>
+                    ${modal.errors.password
+                      ? `<p class="field__error">${escapeHtml(modal.errors.password)}</p>`
+                      : '<p class="field__help">8–256 个字符且不超过 72 UTF-8 字节，保存后不回显。</p>'}
+                  </div>
+
+                  <div class="field">
+                    <span class="field__label">分配角色 <span class="field__required">*</span></span>
+                    <div class="role-option-list">
+                      ${assignableRoles.map((role) => {
+                        const checked = modal.form.role_ids.includes(role.id);
+                        return `
+                          <label class="role-option${checked ? ' role-option--checked' : ''}">
+                            <span class="role-option__left">
+                              <input
+                                type="checkbox"
+                                name="role_ids"
+                                value="${role.id}"
+                                ${checked ? 'checked' : ''}
+                              />
+                              <span>
+                                <span class="role-option__name">${escapeHtml(role.name)}</span>
+                                <span class="role-option__key mono">${escapeHtml(role.key)}</span>
+                              </span>
+                            </span>
+                            ${role.read_only ? '<span class="tag tag--brand">管理角色</span>' : '<span class="tag tag--neutral">普通角色</span>'}
+                          </label>
+                        `;
+                      }).join('')}
+                    </div>
+                    ${modal.errors.role_ids
+                      ? `<p class="field__error">${escapeHtml(modal.errors.role_ids)}</p>`
+                      : '<p class="field__help">仅显示当前账号可分配的角色；超级管理员角色不可分配。</p>'}
+                  </div>
+                </div>
+
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">创建成员</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (modal.type === 'edit-member-roles') {
+        const target = getMemberById(modal.memberId);
+        if (!target) {
+          root.innerHTML = '';
+          return;
+        }
+        const assignableRoles = getAssignableRoleOptions();
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-edit-roles-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="modal-edit-roles-title" class="modal-panel__title">分配角色</h2>
+                  <p class="modal-panel__subtitle">成员：${escapeHtml(target.display_name)}（<span class="mono">${escapeHtml(target.username)}</span>）</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭弹窗">
+                  ${ICONS.close}
+                </button>
+              </div>
+
+              <form id="edit-member-roles-form" novalidate>
+                <div class="modal-panel__body">
+                  ${modal.formError ? `
+                    <div class="alert alert--error" role="alert">
+                      ${ICONS.alert}
+                      <span>${escapeHtml(modal.formError)}</span>
+                    </div>
+                  ` : ''}
+
+                  <div class="field">
+                    <span class="field__label">勾选角色（整组替换保存）</span>
+                    <div class="role-option-list">
+                      ${assignableRoles.map((role) => {
+                        const checked = modal.form.role_ids.includes(role.id);
+                        return `
+                          <label class="role-option${checked ? ' role-option--checked' : ''}">
+                            <span class="role-option__left">
+                              <input
+                                type="checkbox"
+                                name="role_ids"
+                                value="${role.id}"
+                                ${checked ? 'checked' : ''}
+                              />
+                              <span>
+                                <span class="role-option__name">${escapeHtml(role.name)}</span>
+                                <span class="role-option__key mono">${escapeHtml(role.key)}</span>
+                              </span>
+                            </span>
+                            ${role.read_only ? '<span class="tag tag--brand">管理角色</span>' : '<span class="tag tag--neutral">普通角色</span>'}
+                          </label>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+
+                  ${modal.form.role_ids.length === 0 ? `
+                    <div class="alert alert--warning" role="status">
+                      ${ICONS.alert}
+                      <span>当前未勾选任何角色。保存后将撤掉该成员全部角色，其仍可登录，但访问业务和管理接口将被拒绝。</span>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">保存角色</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderConfirm() {
+      const root = document.getElementById('confirm-root');
+      const dlg = state.confirmDialog;
+      if (!dlg) {
+        root.innerHTML = '';
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="modal-backdrop modal-backdrop--confirm" role="presentation">
+          <div class="modal-panel modal-panel--sm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+            <div class="modal-panel__head">
+              <h2 id="confirm-title" class="modal-panel__title">${escapeHtml(dlg.title)}</h2>
+              <button type="button" class="modal-close" data-action="confirm-cancel" aria-label="关闭确认窗">
+                ${ICONS.close}
+              </button>
+            </div>
+            <div class="modal-panel__body">
+              <p id="confirm-body" style="margin:0;color:var(--app-color-text-secondary);line-height:1.65;">
+                ${escapeHtml(dlg.body)}
+              </p>
+            </div>
+            <div class="modal-panel__footer">
+              <button type="button" class="btn btn--secondary" data-action="confirm-cancel">
+                ${escapeHtml(dlg.cancelLabel || '取消')}
+              </button>
+              <button
+                id="confirm-primary-btn"
+                type="button"
+                class="btn ${dlg.danger ? 'btn--danger' : 'btn--primary'}"
+                data-action="confirm-accept"
+              >
+                ${escapeHtml(dlg.confirmLabel || '确认')}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderToasts() {
+      const root = document.getElementById('toast-root');
+      root.innerHTML = state.toasts.map((t) => {
+        const icon = t.type === 'success' ? ICONS.check : t.type === 'error' ? ICONS.alert : ICONS.info;
+        return `
+          <div class="toast toast--${t.type}" role="status">
+            ${icon}
+            <span>${escapeHtml(t.message)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ==========================================================================
+       视图渲染：右下角低干扰「原型演示」浮标（用于无头/人工验收边界态）
+       ========================================================================== */
+    function renderDemoDock() {
+      const root = document.getElementById('demo-dock-root');
+      const member = getCurrentMember();
+
+      const popoverHtml = state.demoPanelOpen ? `
+        <div class="demo-popover" role="region" aria-label="原型演示控制面板">
+          <div class="demo-popover__head">
+            <strong>原型演示控制（仅内存）</strong>
+            <button type="button" class="btn btn--link" data-action="toggle-demo-panel">收起</button>
+          </div>
+
+          ${member ? `
+            <div class="demo-kv">
+              <span>当前身份：<strong>${escapeHtml(member.display_name)}</strong>（<span class="mono">${escapeHtml(member.username)}</span>）</span>
+              <span>会话版本：<span class="mono">v${member.session_version}</span> · 固定 72h</span>
+              <span>权限：<span class="mono">${escapeHtml(getMemberPermissions(member).join(', ') || '无')}</span></span>
+            </div>
+          ` : `
+            <div class="demo-kv">
+              <span>当前状态：未登录（<span class="mono">/login</span>）</span>
+              <span>演示口令统一为：<span class="mono">${DEMO_DEFAULT_PASS}</span></span>
+            </div>
+          `}
+
+          ${member ? `
+            <div class="demo-popover__group">
+              <span class="demo-popover__label">首页示例数据状态（区分空态与无权）</span>
+              <div class="demo-row-btns">
+                <button
+                  type="button"
+                  class="btn btn--sm ${!state.emptyExampleMode ? 'btn--soft-brand' : 'btn--secondary'}"
+                  data-action="set-empty-mode"
+                  data-value="false"
+                >正常 3 条</button>
+                <button
+                  type="button"
+                  class="btn btn--sm ${state.emptyExampleMode ? 'btn--soft-brand' : 'btn--secondary'}"
+                  data-action="set-empty-mode"
+                  data-value="true"
+                >空列表 0 条</button>
+              </div>
+            </div>
+
+            <div class="demo-popover__group">
+              <span class="demo-popover__label">直达路由测试（验证无权 403 守卫）</span>
+              <div class="demo-row-btns">
+                <button type="button" class="btn btn--secondary btn--sm" data-action="nav-route" data-route="/app">/app</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-action="nav-route" data-route="/admin/members">/admin/members</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-action="nav-route" data-route="/admin/roles">/admin/roles</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="demo-popover__group">
+            <button type="button" class="btn btn--danger-outline btn--sm" data-action="reset-demo-db">
+              重置内存演示数据
+            </button>
+          </div>
+        </div>
+      ` : '';
+
+      root.innerHTML = `
+        ${popoverHtml}
+        <button
+          type="button"
+          class="demo-fab"
+          data-action="toggle-demo-panel"
+          aria-expanded="${state.demoPanelOpen ? 'true' : 'false'}"
+        >
+          ${ICONS.sliders}
+          <span>原型演示</span>
+        </button>
+      `;
+    }
+
+    /* ==========================================================================
+       主渲染入口
+       ========================================================================== */
+    function renderApp() {
+      const appEl = document.getElementById('app');
+      const member = getCurrentMember();
+
+      if (!member || state.route === '/login') {
+        appEl.innerHTML = renderLoginView();
+        return;
+      }
+
+      let mainHtml = '';
+      if (state.route === '/app') {
+        mainHtml = renderBusinessView(member);
+      } else if (state.route === '/admin/members') {
+        mainHtml = renderMembersView(member);
+      } else if (state.route === '/admin/roles') {
+        mainHtml = renderRolesView(member);
+      } else {
+        mainHtml = renderBusinessView(member);
+      }
+
+      appEl.innerHTML = `
+        <div class="app-shell">
+          ${renderTopbar(member)}
+          <main class="main-viewport">
+            ${mainHtml}
+          </main>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderApp();
+      renderModal();
+      renderConfirm();
+      renderDemoDock();
+    }
+
+    /* ==========================================================================
+       事件委派与表单绑定
+       ========================================================================== */
+    document.addEventListener('click', (event) => {
+      const actionEl = event.target.closest('[data-action]');
+
+      // 点击用户菜单外部自动收起
+      if (state.userMenuOpen && !event.target.closest('.topbar__right')) {
+        state.userMenuOpen = false;
+        renderApp();
+      }
+
+      if (!actionEl) return;
+      const action = actionEl.dataset.action;
+
+      switch (action) {
+        case 'fill-demo-account': {
+          const member = getMemberById(Number(actionEl.dataset.memberId));
+          if (!member) return;
+          state.loginForm.username = member.username;
+          state.loginForm.password = member.password;
+          state.loginError = '';
+          renderApp();
+          showToast(`已填充「${member.display_name}（${member.username}）」演示凭据，点击“登录”体验`, 'info');
+          break;
+        }
+        case 'toggle-login-password': {
+          state.loginForm.showPassword = !state.loginForm.showPassword;
+          renderApp();
+          break;
+        }
+        case 'toggle-user-menu': {
+          state.userMenuOpen = !state.userMenuOpen;
+          renderApp();
+          break;
+        }
+        case 'nav-route': {
+          navigateTo(actionEl.dataset.route);
+          break;
+        }
+        case 'return-business': {
+          returnToBusiness();
+          break;
+        }
+        case 'logout': {
+          performLogout();
+          break;
+        }
+        case 'refresh-business': {
+          if (!verifySessionOrRedirect()) return;
+          renderApp();
+          showToast('已重新加载产线工装台账', 'info');
+          break;
+        }
+        case 'recheck-business': {
+          if (!verifySessionOrRedirect()) return;
+          renderApp();
+          showToast(
+            hasPermission('business:example:query')
+              ? '权限核验通过，已展示台账内容'
+              : '已复核当前身份，仍缺少示例业务访问权限',
+            hasPermission('business:example:query') ? 'success' : 'info'
+          );
+          break;
+        }
+        case 'refresh-members': {
+          if (!verifySessionOrRedirect()) return;
+          renderApp();
+          showToast('已刷新成员列表', 'info');
+          break;
+        }
+        case 'refresh-roles': {
+          if (!verifySessionOrRedirect()) return;
+          guardUnsavedChanges(() => {
+            renderApp();
+            showToast('已刷新角色与权限列表', 'info');
+          });
+          break;
+        }
+        case 'members-page': {
+          const next = Number(actionEl.dataset.page);
+          if (next >= 1) {
+            state.membersPage = next;
+            renderApp();
+          }
+          break;
+        }
+        case 'roles-page': {
+          const next = Number(actionEl.dataset.page);
+          if (next >= 1) {
+            guardUnsavedChanges(() => {
+              state.rolesPage = next;
+              renderApp();
+            });
+          }
+          break;
+        }
+        case 'select-role': {
+          const nextId = Number(actionEl.dataset.roleId);
+          if (nextId === state.selectedRoleId) return;
+          guardUnsavedChanges(() => {
+            state.selectedRoleId = nextId;
+            state.roleDraftPerms = null;
+            renderApp();
+          });
+          break;
+        }
+        case 'reset-role-draft': {
+          state.roleDraftPerms = null;
+          renderApp();
+          showToast('已取消未保存的权限修改', 'info');
+          break;
+        }
+        case 'save-role-perms': {
+          saveSelectedRolePermissions();
+          break;
+        }
+        case 'open-create-role': {
+          guardUnsavedChanges(() => openCreateRoleModal());
+          break;
+        }
+        case 'open-create-member': {
+          openCreateMemberModal();
+          break;
+        }
+        case 'open-edit-member-roles': {
+          openEditMemberRolesModal(Number(actionEl.dataset.memberId));
+          break;
+        }
+        case 'toggle-member-status': {
+          openToggleMemberStatusConfirm(Number(actionEl.dataset.memberId));
+          break;
+        }
+        case 'toggle-modal-password': {
+          if (state.activeModal && state.activeModal.type === 'create-member') {
+            state.activeModal.form.showPassword = !state.activeModal.form.showPassword;
+            renderModal();
+          }
+          break;
+        }
+        case 'close-modal': {
+          requestCloseActiveModal();
+          break;
+        }
+        case 'confirm-cancel': {
+          closeConfirmDialog();
+          break;
+        }
+        case 'confirm-accept': {
+          const handler = state.confirmDialog && state.confirmDialog.onConfirm;
+          closeConfirmDialog();
+          if (typeof handler === 'function') handler();
+          break;
+        }
+        case 'toggle-demo-panel': {
+          state.demoPanelOpen = !state.demoPanelOpen;
+          renderDemoDock();
+          break;
+        }
+        case 'set-empty-mode': {
+          state.emptyExampleMode = actionEl.dataset.value === 'true';
+          renderAll();
+          showToast(state.emptyExampleMode ? '示例业务已切换为空列表态' : '示例业务已恢复 3 条样例数据', 'info');
+          break;
+        }
+        case 'reset-demo-db': {
+          state.db = createInitialData();
+          state.session = null;
+          state.route = '/login';
+          state.returnTo = '/app';
+          state.loginNotice = '';
+          state.loginError = '';
+          state.loginForm = { username: '', password: '', showPassword: false };
+          state.emptyExampleMode = false;
+          state.roleDraftPerms = null;
+          state.activeModal = null;
+          state.confirmDialog = null;
+          state.membersPage = 1;
+          state.rolesPage = 1;
+          state.selectedRoleId = 1;
+          state.demoPanelOpen = false;
+          renderAll();
+          showToast('内存演示数据已重置为初始状态', 'info');
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('input', (event) => {
+      const target = event.target;
+      if (target.closest('#login-form')) {
+        if (target.name === 'username') state.loginForm.username = target.value;
+        if (target.name === 'password') state.loginForm.password = target.value;
+        return;
+      }
+
+      if (state.activeModal && state.activeModal.type === 'create-role' && target.closest('#create-role-form')) {
+        if (target.name === 'name') {
+          state.activeModal.form.name = target.value;
+          delete state.activeModal.errors.name;
+        }
+        if (target.name === 'key') {
+          state.activeModal.form.key = target.value;
+          delete state.activeModal.errors.key;
+        }
+        return;
+      }
+
+      if (state.activeModal && state.activeModal.type === 'create-member' && target.closest('#create-member-form')) {
+        if (target.name === 'username') {
+          state.activeModal.form.username = target.value;
+          delete state.activeModal.errors.username;
+        }
+        if (target.name === 'display_name') {
+          state.activeModal.form.display_name = target.value;
+          delete state.activeModal.errors.display_name;
+        }
+        if (target.name === 'password') {
+          state.activeModal.form.password = target.value;
+          delete state.activeModal.errors.password;
+        }
+      }
+    });
+
+    document.addEventListener('change', (event) => {
+      const target = event.target;
+
+      // 角色详情页权限勾选（仅改草稿，需点击“保存权限”才生效）
+      if (target.dataset && target.dataset.action === 'toggle-role-perm') {
+        const role = getRoleById(state.selectedRoleId);
+        if (!role || role.read_only) return;
+        const code = target.dataset.permCode;
+        const current = state.roleDraftPerms === null ? [...role.permissions] : [...state.roleDraftPerms];
+        if (target.checked) {
+          if (!current.includes(code)) current.push(code);
+        } else {
+          const idx = current.indexOf(code);
+          if (idx >= 0) current.splice(idx, 1);
+        }
+        state.roleDraftPerms = arraysEqualAsSet(current, role.permissions) ? null : current;
+        renderApp();
+        return;
+      }
+
+      // 新建角色弹窗内业务权限勾选
+      if (state.activeModal && state.activeModal.type === 'create-role' && target.name === 'permissions') {
+        const code = target.value;
+        const list = state.activeModal.form.permissions;
+        if (target.checked) {
+          if (!list.includes(code)) list.push(code);
+        } else {
+          const idx = list.indexOf(code);
+          if (idx >= 0) list.splice(idx, 1);
+        }
+        delete state.activeModal.errors.permissions;
+        renderModal();
+        return;
+      }
+
+      // 新建成员 / 分配角色弹窗内角色勾选
+      if (
+        state.activeModal &&
+        (state.activeModal.type === 'create-member' || state.activeModal.type === 'edit-member-roles') &&
+        target.name === 'role_ids'
+      ) {
+        const id = Number(target.value);
+        const list = state.activeModal.form.role_ids;
+        if (target.checked) {
+          if (!list.includes(id)) list.push(id);
+        } else {
+          const idx = list.indexOf(id);
+          if (idx >= 0) list.splice(idx, 1);
+        }
+        if (state.activeModal.errors) delete state.activeModal.errors.role_ids;
+        renderModal();
+      }
+    });
+
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (form.id === 'login-form') {
+        handleLoginSubmit(event);
+        return;
+      }
+
+      if (form.id === 'create-role-form' && state.activeModal && state.activeModal.type === 'create-role') {
+        event.preventDefault();
+        const res = createRole(state.activeModal.form);
+        if (!res.ok) {
+          state.activeModal.errors = res.errors || {};
+          state.activeModal.formError = res.formError || '';
+          renderModal();
+          return;
+        }
+        state.activeModal = null;
+        renderAll();
+        showToast(`已创建角色「${res.role.name}」`, 'success');
+        return;
+      }
+
+      if (form.id === 'create-member-form' && state.activeModal && state.activeModal.type === 'create-member') {
+        event.preventDefault();
+        const res = createMember(state.activeModal.form);
+        if (!res.ok) {
+          state.activeModal.errors = res.errors || {};
+          state.activeModal.formError = res.formError || '';
+          renderModal();
+          return;
+        }
+        state.activeModal = null;
+        renderAll();
+        showToast(`已开通成员「${res.member.display_name}（${res.member.username}）」`, 'success');
+        return;
+      }
+
+      if (form.id === 'edit-member-roles-form' && state.activeModal && state.activeModal.type === 'edit-member-roles') {
+        event.preventDefault();
+        const res = updateMemberRoles(state.activeModal.memberId, state.activeModal.form.role_ids);
+        if (!res.ok) {
+          state.activeModal.formError = res.formError || '';
+          renderModal();
+          return;
+        }
+        state.activeModal = null;
+        renderAll();
+        showToast(`已更新成员「${res.member.display_name}」的角色分配`, 'success');
+      }
+    });
+
+    // 键盘 Escape 支持（确认窗 -> 表单弹窗未保存拦截 -> 下拉/演示浮层）
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (state.confirmDialog) {
+        closeConfirmDialog();
+        return;
+      }
+      if (state.activeModal) {
+        requestCloseActiveModal();
+        return;
+      }
+      if (state.userMenuOpen) {
+        state.userMenuOpen = false;
+        renderApp();
+        focusById('user-menu-trigger');
+        return;
+      }
+      if (state.demoPanelOpen) {
+        state.demoPanelOpen = false;
+        renderDemoDock();
+      }
+    });
+
+    // 初始渲染
+    renderAll();
+  </script>
+</body>
+</html>

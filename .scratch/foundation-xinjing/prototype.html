@@ -1,0 +1,3456 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>产线工装台账 · 可选芯境接入交互原型</title>
+  <style>
+    /* ==========================================================================
+       1. 延续首批设计 Token（对齐 tokens.css 与芯境 V3.2 浅色体系）
+       ========================================================================== */
+    :root {
+      color-scheme: light;
+
+      --app-font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      --app-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --app-color-brand: #2563eb;
+      --app-color-brand-active: #1769ff;
+      --app-color-brand-gradient: linear-gradient(135deg, #2174ff, #0757e7);
+      --app-color-brand-gradient-hover: linear-gradient(135deg, #1769ff, #0b4fd3);
+      --app-color-brand-soft-bg: rgba(37, 99, 235, 0.08);
+      --app-color-brand-soft-border: rgba(37, 99, 235, 0.24);
+
+      --app-color-success: #039855;
+      --app-color-success-bg: #ecfdf3;
+      --app-color-success-border: rgba(3, 152, 85, 0.24);
+      --app-color-warning: #d97706;
+      --app-color-warning-bg: #fff7ed;
+      --app-color-warning-border: rgba(217, 119, 6, 0.28);
+      --app-color-danger: #dc2626;
+      --app-color-danger-text: #b42318;
+      --app-color-danger-bg: #fef2f2;
+      --app-color-danger-border: rgba(220, 38, 38, 0.26);
+      --app-color-neutral-bg: #f2f4f7;
+      --app-color-neutral-text: #475467;
+
+      --app-color-text-heading: #0f172a;
+      --app-color-text: #111827;
+      --app-color-text-secondary: #59616d;
+      --app-color-text-placeholder: #8a96a8;
+      --app-color-text-menu: #25314c;
+
+      --app-color-bg-page-layer:
+        radial-gradient(circle at 86% 10%, rgba(55, 135, 255, 0.09), transparent 36%),
+        linear-gradient(132deg, #f8fbff 0%, #f5f8ff 43%, #ffffff 100%);
+      --app-color-bg-container: rgba(255, 255, 255, 0.94);
+      --app-color-bg-muted: #f8fafc;
+      --app-color-border: rgba(203, 216, 235, 0.9);
+      --app-color-border-subtle: #e7eef8;
+      --app-color-border-hover: rgba(173, 196, 227, 0.96);
+
+      --app-radius-sm: 8px;
+      --app-radius-md: 10px;
+      --app-radius-container: 10px;
+      --app-radius-control: 12px;
+      --app-radius-input: 14px;
+      --app-radius-modal: 22px;
+      --app-radius-full: 999px;
+
+      --app-shadow-container: 0 18px 40px rgba(30, 64, 175, 0.045);
+      --app-shadow-control: 0 6px 18px rgba(56, 98, 160, 0.06);
+      --app-shadow-primary: 0 10px 22px rgba(23, 105, 255, 0.2);
+      --app-shadow-dropdown: 0 16px 36px rgba(15, 23, 42, 0.13);
+      --app-shadow-overlay: 0 28px 80px rgba(42, 92, 168, 0.2), 0 8px 22px rgba(15, 23, 42, 0.08);
+      --app-shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.15);
+
+      --proto-bar-h: 44px;
+      --topbar-h: 56px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: var(--app-color-bg-page-layer);
+      background-attachment: fixed;
+      color: var(--app-color-text);
+      font-family: var(--app-font-family-sans);
+      font-size: 14px;
+      line-height: 1.57;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      padding: 0;
+    }
+
+    button:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--app-color-brand);
+      outline-offset: 2px;
+      box-shadow: var(--app-shadow-focus);
+    }
+
+    .mono {
+      font-family: var(--app-font-family-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    svg.ic {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       2. 原型演示控制区（深色顶栏与抽屉，与正式浅色页面明确分区）
+       ========================================================================== */
+    .proto-console {
+      position: sticky;
+      top: 0;
+      z-index: 300;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-bottom: 2px dashed rgba(96, 165, 250, 0.45);
+      font-size: 12px;
+    }
+
+    .proto-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 6px 18px;
+      flex-wrap: wrap;
+    }
+
+    .proto-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .proto-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(96, 165, 250, 0.46);
+      color: #bfdbfe;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .proto-badge__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #60a5fa;
+    }
+
+    .proto-summary {
+      color: #94a3b8;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .proto-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .proto-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+
+    .proto-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(148, 163, 184, 0.55);
+      color: #ffffff;
+    }
+
+    .proto-btn--accent {
+      border-color: rgba(96, 165, 250, 0.52);
+      background: rgba(37, 99, 235, 0.32);
+      color: #dbeafe;
+    }
+
+    .proto-btn--accent:hover {
+      background: rgba(37, 99, 235, 0.5);
+      color: #ffffff;
+    }
+
+    .proto-btn--danger {
+      border-color: rgba(248, 113, 113, 0.42);
+      background: rgba(220, 38, 38, 0.22);
+      color: #fecaca;
+    }
+
+    .proto-btn--danger:hover {
+      background: rgba(220, 38, 38, 0.38);
+      color: #ffffff;
+    }
+
+    .proto-panel {
+      padding: 10px 18px 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      background: #131f35;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .proto-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+
+    .proto-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .proto-label {
+      color: #94a3b8;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .proto-seg {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .proto-seg button {
+      min-height: 25px;
+      padding: 2px 9px;
+      border-radius: 6px;
+      color: #cbd5e1;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .proto-seg button[aria-pressed="true"] {
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .proto-select {
+      height: 29px;
+      padding: 0 24px 0 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: #1e293b;
+      color: #f1f5f9;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       3. 通用正式组件（按钮、标签、Alert、输入）
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.14s;
+    }
+
+    .btn--sm {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .btn--lg {
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: var(--app-radius-input);
+      font-size: 15px;
+    }
+
+    .btn--full {
+      width: 100%;
+    }
+
+    .btn--primary {
+      border-color: #1f63f3;
+      background: var(--app-color-brand-gradient);
+      color: #ffffff;
+      box-shadow: var(--app-shadow-primary);
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: var(--app-color-brand-gradient-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn--secondary {
+      border-color: var(--app-color-border);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--app-color-text-menu);
+      box-shadow: var(--app-shadow-control);
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      border-color: var(--app-color-border-hover);
+      background: #ffffff;
+      color: var(--app-color-brand-active);
+    }
+
+    .btn--soft-brand {
+      border-color: var(--app-color-brand-soft-border);
+      background: var(--app-color-brand-soft-bg);
+      color: var(--app-color-brand-active);
+    }
+
+    .btn--soft-brand:hover:not(:disabled) {
+      background: rgba(37, 99, 235, 0.14);
+    }
+
+    .btn--danger {
+      border-color: #dc2626;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(220, 38, 38, 0.18);
+    }
+
+    .btn--link {
+      min-height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      color: var(--app-color-brand);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn--link:hover:not(:disabled) {
+      background: var(--app-color-brand-soft-bg);
+      color: var(--app-color-brand-active);
+    }
+
+    .btn--link-danger {
+      color: var(--app-color-danger);
+    }
+
+    .btn--link-danger:hover:not(:disabled) {
+      background: var(--app-color-danger-bg);
+    }
+
+    .btn--link-success {
+      color: var(--app-color-success);
+    }
+
+    .btn--link-success:hover:not(:disabled) {
+      background: var(--app-color-success-bg);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 23px;
+      padding: 2px 9px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .tag__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .tag--success { border-color: var(--app-color-success-border); background: var(--app-color-success-bg); color: var(--app-color-success); }
+    .tag--brand { border-color: var(--app-color-brand-soft-border); background: #eff6ff; color: var(--app-color-brand-active); }
+    .tag--warning { border-color: var(--app-color-warning-border); background: var(--app-color-warning-bg); color: var(--app-color-warning); }
+    .tag--danger { border-color: var(--app-color-danger-border); background: var(--app-color-danger-bg); color: var(--app-color-danger); }
+    .tag--neutral { border-color: #e2e8f0; background: var(--app-color-neutral-bg); color: var(--app-color-neutral-text); }
+    .tag--compact { min-height: 20px; padding: 1px 7px; font-size: 11px; }
+
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 11px 13px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .alert svg {
+      margin-top: 2px;
+    }
+
+    .alert--info { border-color: rgba(37, 99, 235, 0.24); background: #eff6ff; color: #1e40af; }
+    .alert--warning { border-color: var(--app-color-warning-border); background: var(--app-color-warning-bg); color: #9a3412; }
+    .alert--error { border-color: var(--app-color-danger-border); background: var(--app-color-danger-bg); color: var(--app-color-danger-text); }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .field__label {
+      color: #16213d;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .field__required {
+      color: var(--app-color-danger);
+    }
+
+    .field__control-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      height: 40px;
+      padding: 0 13px;
+      border: 1px solid rgba(208, 220, 238, 0.96);
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 14px;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .input--lg {
+      height: 46px;
+      padding: 0 15px;
+      border-radius: 14px;
+    }
+
+    .input--with-action {
+      padding-right: 42px;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: rgba(37, 99, 235, 0.9);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .input[aria-invalid="true"] {
+      border-color: var(--app-color-danger);
+    }
+
+    .input-icon-btn {
+      position: absolute;
+      right: 6px;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      color: var(--app-color-text-secondary);
+    }
+
+    .input-icon-btn:hover {
+      background: var(--app-color-bg-muted);
+      color: var(--app-color-text-heading);
+    }
+
+    .field__help {
+      margin: 0;
+      color: var(--app-color-text-secondary);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .field__error {
+      margin: 0;
+      color: var(--app-color-danger);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       4. 登录页与芯境首跳独立落地卡（/login 与 6 类首跳状态）
+       ========================================================================== */
+    .centered-shell {
+      min-height: calc(100vh - var(--proto-bar-h));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 44px;
+      gap: 14px;
+    }
+
+    .auth-card {
+      width: min(100%, 444px);
+      padding: 30px;
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-modal);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--app-shadow-overlay);
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 20px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      background: var(--app-color-brand-gradient);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(23, 105, 255, 0.22);
+      flex: 0 0 auto;
+    }
+
+    .brand-mark--lg { width: 42px; height: 42px; border-radius: 13px; }
+    .brand-mark--sm { width: 32px; height: 32px; border-radius: 10px; }
+    .brand-mark svg { width: 56%; height: 56%; }
+
+    .login-brand h1 {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .login-brand p {
+      margin: 3px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+    }
+
+    .xinjing-guidance {
+      padding: 16px;
+      border: 1px solid #dbe7fa;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #f8fbff, #f2f7ff);
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .xinjing-guidance__title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--app-color-text-heading);
+      font-size: 14.5px;
+      font-weight: 650;
+    }
+
+    .xinjing-guidance__title svg {
+      color: var(--app-color-brand);
+    }
+
+    .xinjing-guidance__desc {
+      margin: 0;
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .local-disclosure {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--app-color-border-subtle);
+    }
+
+    .local-disclosure__toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 2px;
+      border-radius: 8px;
+    }
+
+    .local-disclosure__toggle:hover {
+      color: var(--app-color-brand-active);
+    }
+
+    .login-form {
+      display: grid;
+      gap: 15px;
+      margin-top: 14px;
+    }
+
+    .login-footer-note {
+      margin: 16px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--app-color-border-subtle);
+      color: var(--app-color-text-secondary);
+      font-size: 12px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .quick-fill-strip {
+      width: min(100%, 444px);
+      padding: 12px 14px;
+      border: 1px dashed rgba(148, 174, 212, 0.85);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.78);
+      display: grid;
+      gap: 8px;
+    }
+
+    .quick-fill-strip__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--app-color-text-menu);
+    }
+
+    .quick-fill-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .demo-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 30px;
+      padding: 3px 10px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--app-color-text-menu);
+      font-size: 12px;
+    }
+
+    .demo-chip:hover {
+      border-color: var(--app-color-brand);
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+    }
+
+    /* 独立首跳结果卡（无会话，零旧数据） */
+    .landing-result {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .landing-icon {
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+    }
+
+    .landing-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .landing-icon--warn { border: 1px solid var(--app-color-warning-border); background: var(--app-color-warning-bg); color: var(--app-color-warning); }
+    .landing-icon--danger { border: 1px solid var(--app-color-danger-border); background: var(--app-color-danger-bg); color: var(--app-color-danger); }
+
+    .landing-result h2 {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .landing-result p {
+      margin: 0;
+      color: var(--app-color-text-secondary);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .subject-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    /* ==========================================================================
+       5. 正式已登录应用壳层（单顶栏 + 台账 / 成员 / 角色）
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - var(--proto-bar-h));
+    }
+
+    .topbar {
+      position: sticky;
+      top: var(--proto-bar-h);
+      z-index: 100;
+      height: var(--topbar-h);
+      border-bottom: 1px solid var(--app-color-border);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1240px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    .topbar__left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .topbar__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--app-color-text-heading);
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .topbar__brand-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar__divider {
+      width: 1px;
+      height: 18px;
+      background: var(--app-color-border);
+      flex: 0 0 1px;
+    }
+
+    .topbar__right {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 0 0 auto;
+    }
+
+    .user-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 4px 9px 4px 5px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: var(--app-color-text-heading);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .user-trigger:hover,
+    .user-trigger[aria-expanded="true"] {
+      border-color: var(--app-color-border);
+      background: #ffffff;
+    }
+
+    .user-avatar {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #dbeafe, #eff6ff);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      color: var(--app-color-brand-active);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .user-trigger__name {
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 220;
+      width: 236px;
+      padding: 6px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.99);
+      box-shadow: var(--app-shadow-dropdown);
+    }
+
+    .user-dropdown__profile {
+      padding: 10px;
+    }
+
+    .user-dropdown__name {
+      color: var(--app-color-text-heading);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .user-dropdown__sub {
+      margin-top: 2px;
+      color: var(--app-color-text-secondary);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .user-dropdown__sep {
+      height: 1px;
+      margin: 4px 6px;
+      background: var(--app-color-border-subtle);
+    }
+
+    .user-dropdown__item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--app-color-text-menu);
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .user-dropdown__item:hover { background: #eef6ff; color: var(--app-color-brand-active); }
+    .user-dropdown__item--active { background: #eff6ff; color: var(--app-color-brand-active); font-weight: 600; }
+    .user-dropdown__item--danger { color: var(--app-color-danger); }
+    .user-dropdown__item--danger:hover { background: var(--app-color-danger-bg); color: var(--app-color-danger-text); }
+
+    .main-viewport {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 28px 64px;
+    }
+
+    .admin-nav-bar {
+      margin-bottom: 18px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      max-width: 100%;
+      padding: 4px;
+      border: 1px solid var(--app-color-border-subtle);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--app-shadow-control);
+    }
+
+    .segmented__tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      color: var(--app-color-text-menu);
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .segmented__tab[aria-selected="true"] {
+      border-color: #c7dbff;
+      background: #e8f1ff;
+      color: var(--app-color-brand-active);
+      font-weight: 600;
+    }
+
+    .segmented__count {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--app-color-text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .segmented__count--alert {
+      background: #fff7ed;
+      color: #c2410c;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-header__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 25px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .page-header__desc {
+      margin: 5px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: 14px;
+    }
+
+    .page-header__actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .surface-card {
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-container);
+      background: var(--app-color-bg-container);
+      box-shadow: var(--app-shadow-container);
+      overflow: hidden;
+    }
+
+    .card-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+      background: rgba(248, 250, 252, 0.72);
+      flex-wrap: wrap;
+    }
+
+    .sub-tabs {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sub-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--app-color-border);
+      background: #ffffff;
+      color: var(--app-color-text-menu);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .sub-tab[aria-selected="true"] {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+      font-weight: 600;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .data-table--wide {
+      min-width: 760px;
+    }
+
+    .data-table--pending {
+      min-width: 640px;
+    }
+
+    .data-table thead th {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+      background: var(--app-color-bg-muted);
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .data-table tbody td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #eef2f7;
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .data-table tbody tr:hover td {
+      background: #f8fbff;
+    }
+
+    .cell-title { color: var(--app-color-text-heading); font-weight: 600; }
+    .cell-id { color: var(--app-color-text-secondary); font-size: 13px; }
+    .cell-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cell-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+
+    .member-name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .protected-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--app-color-text-secondary);
+      font-size: 12px;
+    }
+
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      border-top: 1px solid var(--app-color-border-subtle);
+      background: rgba(248, 250, 252, 0.78);
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .state-card {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      max-width: 540px;
+      margin: 32px auto;
+      padding: 36px 26px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--app-shadow-container);
+      text-align: center;
+    }
+
+    .state-card--inline {
+      margin: 0;
+      max-width: none;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      padding: 46px 20px;
+    }
+
+    .state-card h1,
+    .state-card h2 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--app-color-text-heading);
+    }
+
+    .state-card p {
+      margin: 0;
+      max-width: 420px;
+      color: var(--app-color-text-secondary);
+      line-height: 1.6;
+    }
+
+    /* 角色双栏 */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+    }
+
+    .card-head__title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--app-color-text-heading);
+    }
+
+    .role-list {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+    }
+
+    .role-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-height: 56px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    .role-item:hover { background: #f5f9ff; }
+    .role-item[aria-current="true"] { border-color: #9dc0ff; background: #eef6ff; }
+    .role-item__name { display: block; font-weight: 600; color: var(--app-color-text-heading); }
+    .role-item__key { display: block; font-size: 12px; color: var(--app-color-text-secondary); }
+
+    .role-detail-body {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .perm-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--app-color-border-subtle);
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .perm-card--checked { border-color: #9dc0ff; background: #f5f9ff; }
+    .perm-card--readonly { background: var(--app-color-bg-muted); cursor: default; }
+    .perm-card input[type="checkbox"] { width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--app-color-brand); }
+
+    /* ==========================================================================
+       6. 弹窗与选择卡片（maskClosable=false，防同名误合并）
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: grid;
+      place-items: center;
+      padding: 16px 12px;
+      background: rgba(15, 23, 42, 0.3);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop--confirm { z-index: 600; }
+
+    .modal-panel {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 540px);
+      max-height: calc(100vh - 36px);
+      border: 1px solid rgba(198, 213, 236, 0.95);
+      border-radius: var(--app-radius-modal);
+      background: linear-gradient(180deg, #ffffff, #f8fbff);
+      box-shadow: var(--app-shadow-overlay);
+      overflow: hidden;
+    }
+
+    .modal-panel--sm { width: min(100%, 420px); }
+
+    .modal-panel__head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px 22px 0;
+    }
+
+    .modal-panel__title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--app-color-text-heading);
+    }
+
+    .modal-panel__subtitle {
+      margin: 4px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+    }
+
+    .modal-close {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--app-color-text-secondary);
+      flex: 0 0 32px;
+    }
+
+    .modal-panel__body {
+      padding: 18px 22px 4px;
+      overflow-y: auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .modal-panel__footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 18px 22px 20px;
+    }
+
+    .identity-summary-box {
+      padding: 12px 14px;
+      border: 1px solid #dbe7fa;
+      border-radius: 12px;
+      background: #f5f9ff;
+      display: grid;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .option-list {
+      display: grid;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--app-color-border-subtle);
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .option-row:hover { border-color: #b7cef4; background: #fafdff; }
+    .option-row--checked { border-color: #9dc0ff; background: #eff6ff; }
+    .option-row__left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .option-row input { width: 17px; height: 17px; margin: 0; accent-color: var(--app-color-brand); flex: 0 0 17px; }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      top: calc(var(--proto-bar-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(420px, calc(100vw - 24px));
+      padding: 8px 14px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.98);
+      color: var(--app-color-text-heading);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--app-shadow-dropdown);
+    }
+
+    .toast--success { border-color: var(--app-color-success-border); }
+    .toast--success svg { color: var(--app-color-success); }
+    .toast--warning { border-color: var(--app-color-warning-border); }
+    .toast--warning svg { color: var(--app-color-warning); }
+    .toast--error { border-color: var(--app-color-danger-border); }
+    .toast--error svg { color: var(--app-color-danger); }
+
+    /* ==========================================================================
+       7. 响应式适配（重点保障 1440 / 740 / 440 宽度零横向溢出且可顺畅操作）
+       ========================================================================== */
+    @media (max-width: 959px) {
+      .roles-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 740px) {
+      .topbar__inner,
+      .main-viewport {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .main-viewport {
+        padding-top: 18px;
+      }
+
+      .page-header__title {
+        font-size: 22px;
+      }
+
+      .proto-bar-head,
+      .proto-panel {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .auth-card {
+        padding: 22px 18px;
+        border-radius: 18px;
+      }
+
+      .topbar__inner {
+        padding: 0 12px;
+      }
+
+      .main-viewport {
+        padding: 14px 12px 56px;
+      }
+
+      .user-trigger__name {
+        max-width: 78px;
+      }
+
+      .page-header__actions {
+        width: 100%;
+      }
+
+      .page-header__actions .btn {
+        flex: 1 1 auto;
+      }
+
+      .modal-panel__head,
+      .modal-panel__body,
+      .modal-panel__footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .proto-summary {
+        display: none;
+      }
+
+      .proto-seg {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 原型演示控制区（深色隔离，非正式产品 UI） -->
+  <aside id="proto-console" class="proto-console" aria-label="原型模拟控制区（非正式界面）"></aside>
+
+  <!-- 正式应用视图容器 -->
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="confirm-root"></div>
+  <div id="toast-root" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    'use strict';
+
+    /* ==========================================================================
+       内联 SVG 图标（零外网资源）
+       ========================================================================== */
+    const ICONS = {
+      brand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="14.5" width="7" height="5" rx="1.5"/><path d="M13.5 17h7"/><path d="M17 13.5v7"/></svg>`,
+      arrowLeft: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>`,
+      chevronDown: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
+      users: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      shield: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.9-3 8.8-7 10-4-1.2-7-5.1-7-10V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-3.8"/></svg>`,
+      logout: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>`,
+      plus: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+      refresh: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2.3 5.7"/><path d="M20 4v7h-7"/></svg>`,
+      lock: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+      clock: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+      link: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 0 0 7.1 7.1L13 19.1"/></svg>`,
+      alert: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/></svg>`,
+      info: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>`,
+      check: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></svg>`,
+      close: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>`,
+      eye: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`,
+      eyeOff: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"/><path d="M9.4 5.6A10.7 10.7 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.3 4"/><path d="M6.4 6.8C3.8 8.7 2 12 2 12s3.8 6.5 10 6.5a10.4 10.4 0 0 0 4.6-1.1"/></svg>`,
+      external: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M20 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/></svg>`
+    };
+
+    /* ==========================================================================
+       合成脱敏数据（严禁包含真实票据或个人信息，纯内存运行、无持久化）
+       ========================================================================== */
+    const APP_TITLE = '产线工装台账';
+    const DEMO_PASS = 'Demo1234!';
+    const ROLE_KEY_PATTERN = /^[a-z][a-z0-9-]{0,99}$/;
+    const BUILTIN_ADMIN_ROLE_KEYS = new Set(['admin', 'member-manager', 'role-manager']);
+
+    // 合成芯境外部人员（仅展示脱敏主体指纹 xj:sub_…，严禁在 UI 显示或输入票据原文）
+    const SYNTHETIC_XINJING_ACTORS = [
+      { key: 'hanmei', sub: 'xj:sub_6e19…f830', refName: '韩梅', note: '首访未关联' },
+      { key: 'zhoulin_rd', sub: 'xj:sub_9d41…e204', refName: '周琳（研发二组）', note: '同名未关联' },
+      { key: 'xuchen', sub: 'xj:sub_2c71…a104', refName: '许晨', note: '已关联启用' },
+      { key: 'zhaomin', sub: 'xj:sub_5b08…d412', refName: '赵敏', note: '已关联已停用' },
+      { key: 'lintao', sub: 'xj:sub_3a82…c901', refName: '林涛', note: '未关联新员工' }
+    ];
+
+    function createInitialDb() {
+      return {
+        nextMemberId: 7,
+        nextRoleId: 5,
+        roles: [
+          { id: 1, key: 'admin', name: '超级管理员', permissions: ['*:*:*'], read_only: true },
+          { id: 2, key: 'member-manager', name: '成员管理员', permissions: ['system:user:list', 'system:user:add', 'system:user:edit', 'system:user:status'], read_only: true },
+          { id: 3, key: 'role-manager', name: '角色管理员', permissions: ['system:role:list', 'system:role:add', 'system:role:edit'], read_only: true },
+          { id: 4, key: 'ledger-viewer', name: '台账查阅员', permissions: ['business:example:query'], read_only: false }
+        ],
+        members: [
+          {
+            id: 1,
+            username: 'admin',
+            display_name: '系统管理员',
+            password: DEMO_PASS,
+            localAllowedInXinjing: true,
+            xinjingSub: null,
+            enabled: true,
+            role_ids: [1],
+            session_version: 1
+          },
+          {
+            id: 2,
+            username: 'chen.xu',
+            display_name: '许晨',
+            password: DEMO_PASS,
+            localAllowedInXinjing: false,
+            xinjingSub: 'xj:sub_2c71…a104',
+            enabled: true,
+            role_ids: [4],
+            session_version: 1
+          },
+          {
+            id: 3,
+            username: 'lin.zhou',
+            display_name: '周琳',
+            password: DEMO_PASS,
+            localAllowedInXinjing: false,
+            xinjingSub: null,
+            enabled: true,
+            role_ids: [4],
+            session_version: 1
+          },
+          {
+            id: 4,
+            username: 'kai.song',
+            display_name: '宋凯',
+            password: DEMO_PASS,
+            localAllowedInXinjing: false,
+            xinjingSub: null,
+            enabled: true,
+            role_ids: [2],
+            session_version: 1
+          },
+          {
+            id: 5,
+            username: 'hao.wang',
+            display_name: '王浩',
+            password: DEMO_PASS,
+            localAllowedInXinjing: false,
+            xinjingSub: null,
+            enabled: true,
+            role_ids: [],
+            session_version: 1
+          },
+          {
+            id: 6,
+            username: 'min.zhao',
+            display_name: '赵敏',
+            password: DEMO_PASS,
+            localAllowedInXinjing: false,
+            xinjingSub: 'xj:sub_5b08…d412',
+            enabled: false,
+            role_ids: [4],
+            session_version: 2
+          }
+        ],
+        // 预置 1 条同名待授权记录，便于管理员在成员页直接复核防误合并；韩梅首次点击后幂等追加
+        pendingVisits: [
+          {
+            sub: 'xj:sub_9d41…e204',
+            refName: '周琳（研发二组）',
+            firstVisitAt: '2026-12-27 09:12'
+          }
+        ],
+        exampleItems: [
+          { id: 1, title: '晶圆载具定位治具', description: '一号洁净间 A 区 · 在用 · 周琳' },
+          { id: 2, title: '封装引线框架压块', description: '封装车间 B 区 · 备用 · 陈宇' },
+          { id: 3, title: '测试插座校准治具', description: '测试中心 C 区 · 校准中 · 李珊' }
+        ]
+      };
+    }
+
+    function createInitialState() {
+      return {
+        db: createInitialDb(),
+        // 原型部署配置模拟（仅模拟区控制，正式代码由服务端配置决定）
+        xinjingEnabled: true,
+        firstVisitPolicy: 'pending', // 'pending' | 'prelinked' | 'base_role'
+        baseRoleId: 4, // 指定基础角色（仅允许普通角色）
+        localEntryPolicy: 'admin_only', // 'admin_only' | 'closed'
+        protoExpanded: window.innerWidth >= 900,
+
+        // 当前应用会话（纯内存）
+        session: null, // { memberId, sessionVersion, via: 'xinjing' | 'local' }
+        route: '/login', // '/login' | '/landing' | '/app' | '/admin/members' | '/admin/roles'
+        landingResult: null, // { kind: 'pending' | 'prelinked_denied' | 'disabled' | 'invalid_entry' | 'base_role_invalid', title, desc, sub? }
+        loginNotice: '',
+        loginError: '',
+        localFormOpen: false,
+        loginForm: { username: '', password: '', showPassword: false },
+
+        userMenuOpen: false,
+        membersTab: 'active', // 'active' | 'pending'
+        selectedRoleId: 1,
+        roleDraftPerms: null,
+        activeModal: null,
+        confirmDialog: null,
+        toasts: []
+      };
+    }
+
+    let state = createInitialState();
+
+    /* ==========================================================================
+       工具与权限逻辑
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return `2026-12-27 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getRoleById(id) {
+      return state.db.roles.find((r) => r.id === id) || null;
+    }
+
+    function getMemberById(id) {
+      return state.db.members.find((m) => m.id === id) || null;
+    }
+
+    function getMemberBySub(sub) {
+      return state.db.members.find((m) => m.xinjingSub === sub) || null;
+    }
+
+    function getCurrentMember() {
+      if (!state.session) return null;
+      const m = getMemberById(state.session.memberId);
+      if (!m || !m.enabled || m.session_version !== state.session.sessionVersion) return null;
+      return m;
+    }
+
+    function getMemberRoles(member) {
+      return member ? member.role_ids.map(getRoleById).filter(Boolean) : [];
+    }
+
+    function getMemberPermissions(member) {
+      if (!member) return [];
+      const set = new Set();
+      getMemberRoles(member).forEach((r) => r.permissions.forEach((p) => set.add(p)));
+      return Array.from(set);
+    }
+
+    function hasPermission(code, member = getCurrentMember()) {
+      if (!member) return false;
+      const perms = getMemberPermissions(member);
+      return perms.includes('*:*:*') || perms.includes(code);
+    }
+
+    function isPresetAdmin(member = getCurrentMember()) {
+      return Boolean(member && member.id === 1 && hasPermission('*:*:*', member));
+    }
+
+    function getAssignableRoleOptions(actor = getCurrentMember()) {
+      if (!actor) return [];
+      return state.db.roles.filter((r) => {
+        if (r.key === 'admin') return false;
+        if (r.key === 'member-manager' || r.key === 'role-manager') return isPresetAdmin(actor);
+        return true;
+      });
+    }
+
+    function getMemberProtectionReason(target, actor = getCurrentMember()) {
+      if (!actor || !target) return '无权操作';
+      if (target.id === 1) return '内置管理员受保护';
+      if (target.id === actor.id) return '本人账号不可修改';
+      const hasAdminRole = getMemberRoles(target).some((r) => BUILTIN_ADMIN_ROLE_KEYS.has(r.key));
+      if (!isPresetAdmin(actor) && hasAdminRole) return '仅超级管理员可修改';
+      return '';
+    }
+
+    function extractBaseName(name) {
+      return (name || '').replace(/（.*?）|\(.*?\)/g, '').trim();
+    }
+
+    function findSameNameLocalCandidates(refName) {
+      const base = extractBaseName(refName);
+      if (!base) return [];
+      return state.db.members.filter((m) => !m.xinjingSub && extractBaseName(m.display_name) === base);
+    }
+
+    function showToast(message, type = 'info') {
+      const id = Date.now() + Math.random();
+      state.toasts = [...state.toasts.slice(-1), { id, message, type }];
+      renderToasts();
+      window.setTimeout(() => {
+        state.toasts = state.toasts.filter((t) => t.id !== id);
+        renderToasts();
+      }, 2800);
+    }
+
+    function syncProtoBarHeight() {
+      const bar = document.getElementById('proto-console');
+      if (bar) {
+        document.documentElement.style.setProperty('--proto-bar-h', `${bar.offsetHeight}px`);
+      }
+    }
+
+    /* ==========================================================================
+       核心流程 1：模拟芯境新标签页首跳（XJ-1 严格冲断旧会话，不展示旧数据）
+       ========================================================================== */
+    function clearActiveSessionState() {
+      state.session = null;
+      state.userMenuOpen = false;
+      state.activeModal = null;
+      state.confirmDialog = null;
+      state.roleDraftPerms = null;
+      state.loginError = '';
+      state.loginNotice = '';
+      state.localFormOpen = false;
+    }
+
+    function simulateXinjingNewTabEntry(actorKey) {
+      if (!state.xinjingEnabled) {
+        showToast('当前处于「未接芯境」模式，请先切换为接入芯境模式再体验首跳', 'warning');
+        return;
+      }
+
+      // XJ-1：任何芯境首跳落地前先清除原浏览器应用会话，失败或待授权绝不回退展示旧账号数据
+      const hadPrevSession = Boolean(state.session);
+      clearActiveSessionState();
+
+      if (actorKey === 'invalid_entry') {
+        state.landingResult = {
+          kind: 'invalid_entry',
+          title: '无法完成芯境登录核验',
+          desc: '入口凭证无效、已过期或应用配置不匹配，请关闭本页并从芯境应用中心重新打开。',
+          sub: null
+        };
+        state.route = '/landing';
+        renderAll();
+        showToast(hadPrevSession ? '核验失败，已清除原应用会话，未保留旧账号数据' : '入口凭证核验未通过，未建立会话', 'error');
+        return;
+      }
+
+      const actor = SYNTHETIC_XINJING_ACTORS.find((a) => a.key === actorKey);
+      if (!actor) return;
+
+      // 先按已核验的 iss + sub 查找现有关联（绝不按姓名或工号合并，XJ-4 绝不重走自动赋权）
+      const linked = getMemberBySub(actor.sub);
+      if (linked) {
+        if (!linked.enabled) {
+          state.landingResult = {
+            kind: 'disabled',
+            title: '账号已被停用',
+            desc: '当前账号在本应用的访问权限已停用，请联系应用管理员。',
+            sub: actor.sub
+          };
+          state.route = '/landing';
+          renderAll();
+          showToast(hadPrevSession ? '目标账号已停用，已清除原会话并拒绝进入' : '该成员已停用，拒绝建立会话', 'error');
+          return;
+        }
+
+        // 状态 1：已关联且启用 -> 建立 72h 固定应用会话，直达 /app
+        state.session = {
+          memberId: linked.id,
+          sessionVersion: linked.session_version,
+          via: 'xinjing'
+        };
+        state.landingResult = null;
+        state.route = '/app';
+        renderAll();
+        showToast(`已通过芯境身份「${linked.display_name}」免密进入应用`, 'success');
+        return;
+      }
+
+      // 尚无 iss + sub 关联 -> 按部署配置的首次访问策略处理
+      if (state.firstVisitPolicy === 'pending') {
+        const exists = state.db.pendingVisits.some((p) => p.sub === actor.sub);
+        if (!exists) {
+          state.db.pendingVisits.unshift({
+            sub: actor.sub,
+            refName: actor.refName,
+            firstVisitAt: nowTimeStr()
+          });
+        }
+        state.landingResult = {
+          kind: 'pending',
+          title: '账号待管理员授权',
+          desc: '已登记您的首次访问申请，请联系应用管理员开通或关联权限后，从芯境应用中心重新打开。',
+          sub: actor.sub,
+          refName: actor.refName,
+          idempotentHit: exists
+        };
+        state.route = '/landing';
+        renderAll();
+        showToast(
+          exists ? '该芯境主体已登记过待授权申请（幂等不重复写入）' : '已登记首次访问申请，未创建应用会话',
+          'warning'
+        );
+        return;
+      }
+
+      if (state.firstVisitPolicy === 'prelinked') {
+        state.landingResult = {
+          kind: 'prelinked_denied',
+          title: '暂无应用访问权限',
+          desc: '本应用仅向预先关联的成员开放，当前芯境身份未获得准入，请联系应用管理员。',
+          sub: actor.sub
+        };
+        state.route = '/landing';
+        renderAll();
+        showToast('预先关联策略拒绝未关联身份，未登记待授权记录', 'warning');
+        return;
+      }
+
+      if (state.firstVisitPolicy === 'base_role') {
+        const baseRole = getRoleById(state.baseRoleId);
+        if (!baseRole || baseRole.read_only) {
+          state.landingResult = {
+            kind: 'base_role_invalid',
+            title: '无法完成首次访问授权',
+            desc: '应用未配置有效的普通基础角色，请联系应用管理员核查配置。',
+            sub: actor.sub
+          };
+          state.route = '/landing';
+          renderAll();
+          return;
+        }
+        // 自动创建纯芯境普通成员（无本地密码，仅授指定普通角色）
+        const newMember = {
+          id: state.db.nextMemberId++,
+          username: null,
+          display_name: actor.refName,
+          password: null,
+          localAllowedInXinjing: false,
+          xinjingSub: actor.sub,
+          enabled: true,
+          role_ids: [baseRole.id],
+          session_version: 1
+        };
+        state.db.members.push(newMember);
+        state.db.pendingVisits = state.db.pendingVisits.filter((p) => p.sub !== actor.sub);
+        state.session = {
+          memberId: newMember.id,
+          sessionVersion: newMember.session_version,
+          via: 'xinjing'
+        };
+        state.landingResult = null;
+        state.route = '/app';
+        renderAll();
+        showToast(`按「指定基础角色」自动开通普通成员「${newMember.display_name}」并授予「${baseRole.name}」`, 'success');
+      }
+    }
+
+    /* ==========================================================================
+       核心流程 2：本地密码登录（区分独立未接 vs 接入芯境受限本地入口）
+       ========================================================================== */
+    function handleLocalLoginSubmit(event) {
+      event.preventDefault();
+      state.loginError = '';
+      state.loginNotice = '';
+
+      if (state.xinjingEnabled && state.localEntryPolicy === 'closed') {
+        state.loginError = '当前部署已关闭本地密码登录入口。';
+        renderApp();
+        return;
+      }
+
+      const username = state.loginForm.username.trim();
+      const password = state.loginForm.password;
+      if (!username || !password) {
+        state.loginError = '请输入登录账号和密码。';
+        renderApp();
+        return;
+      }
+
+      const member = state.db.members.find((m) => m.username === username);
+      // 接入芯境时：仅允许显式授权的本地应急账号（白名单 @admin）使用本地密码登录
+      if (state.xinjingEnabled && member && !member.localAllowedInXinjing) {
+        state.loginError = '当前环境未向该账号开放本地密码登录，请从芯境应用中心进入。';
+        renderApp();
+        return;
+      }
+
+      // 停用、无本地口令或密码错误统一拒绝，不暴露账号状态
+      if (!member || !member.password || member.password !== password || !member.enabled) {
+        state.loginError = '账号或密码不正确，请检查输入或联系管理员。';
+        renderApp();
+        return;
+      }
+
+      state.session = {
+        memberId: member.id,
+        sessionVersion: member.session_version,
+        via: 'local'
+      };
+      state.route = '/app';
+      state.landingResult = null;
+      state.loginError = '';
+      state.loginForm.password = '';
+      state.localFormOpen = false;
+      renderAll();
+      showToast(`欢迎回来，${member.display_name}`, 'success');
+    }
+
+    function performLogout() {
+      const wasXinjingMode = state.xinjingEnabled;
+      clearActiveSessionState();
+      state.route = '/login';
+      state.landingResult = null;
+      state.loginForm = { username: '', password: '', showPassword: false };
+      state.loginNotice = wasXinjingMode
+        ? '已退出本应用当前会话（本应用不同步退出芯境）；如需继续使用，请从芯境应用中心重新打开。'
+        : '已安全退出当前登录会话。';
+      renderAll();
+    }
+
+    /* ==========================================================================
+       核心流程 3：管理员在成员页处理待授权（开通新成员 / 关联已有成员 / 预先关联）
+       ========================================================================== */
+    function approvePendingAsNewMember(sub, displayName, roleIds) {
+      const name = (displayName || '').trim();
+      const uniqueRoles = Array.from(new Set(roleIds || []));
+      const assignableIds = new Set(getAssignableRoleOptions().map((r) => r.id));
+      const errors = {};
+      if (!name || name.length > 30) errors.display_name = '请输入 1–30 个字符的应用内显示名。';
+      if (uniqueRoles.length === 0) errors.role_ids = '开通成员请至少分配一个角色。';
+      else if (uniqueRoles.some((id) => !assignableIds.has(id))) errors.role_ids = '包含不可分配的角色。';
+      if (getMemberBySub(sub)) errors.form = '该芯境主体已关联正式成员，无需重复开通。';
+      if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+      const newMember = {
+        id: state.db.nextMemberId++,
+        username: null, // 纯芯境成员无本地密码账号
+        display_name: name,
+        password: null,
+        localAllowedInXinjing: false,
+        xinjingSub: sub,
+        enabled: true,
+        role_ids: uniqueRoles,
+        session_version: 1
+      };
+      state.db.members.push(newMember);
+      state.db.pendingVisits = state.db.pendingVisits.filter((p) => p.sub !== sub);
+      return { ok: true, member: newMember };
+    }
+
+    function linkPendingToExistingMember(sub, memberId) {
+      const target = getMemberById(Number(memberId));
+      if (!target) return { ok: false, formError: '请选择要关联的已有成员。' };
+      if (target.xinjingSub) return { ok: false, formError: '该成员已绑定其他芯境主体。' };
+      if (getMemberBySub(sub)) return { ok: false, formError: '该芯境主体已关联正式成员。' };
+
+      target.xinjingSub = sub; // 保留原成员 ID、角色、历史，不额外开放本地密码
+      state.db.pendingVisits = state.db.pendingVisits.filter((p) => p.sub !== sub);
+      return { ok: true, member: target };
+    }
+
+    function createPrelinkedMember(sub, displayName, roleIds) {
+      const cleanSub = (sub || '').trim();
+      const name = (displayName || '').trim();
+      const uniqueRoles = Array.from(new Set(roleIds || []));
+      const assignableIds = new Set(getAssignableRoleOptions().map((r) => r.id));
+      const errors = {};
+      if (!cleanSub || cleanSub.length > 64) errors.sub = '请输入有效的芯境主体识别码（例如 xj:sub_3a82…c901）。';
+      else if (getMemberBySub(cleanSub)) errors.sub = '该芯境主体已存在关联成员（409）。';
+      if (!name || name.length > 30) errors.display_name = '请输入 1–30 个字符的显示名。';
+      if (uniqueRoles.length === 0) errors.role_ids = '请至少分配一个初始角色。';
+      else if (uniqueRoles.some((id) => !assignableIds.has(id))) errors.role_ids = '包含无权分配的角色。';
+      if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+      const newMember = {
+        id: state.db.nextMemberId++,
+        username: null,
+        display_name: name,
+        password: null,
+        localAllowedInXinjing: false,
+        xinjingSub: cleanSub,
+        enabled: true,
+        role_ids: uniqueRoles,
+        session_version: 1
+      };
+      state.db.members.push(newMember);
+      state.db.pendingVisits = state.db.pendingVisits.filter((p) => p.sub !== cleanSub);
+      return { ok: true, member: newMember };
+    }
+
+    /* ==========================================================================
+       渲染 1：顶部深色原型控制区（清晰分区 + 440px 可折叠）
+       ========================================================================== */
+    function renderProtoConsole() {
+      const root = document.getElementById('proto-console');
+      const policyLabels = { pending: '待授权（默认）', prelinked: '预先关联', base_role: '指定基础角色' };
+      const modeText = state.xinjingEnabled
+        ? `接入芯境 · ${policyLabels[state.firstVisitPolicy]}`
+        : '未接芯境（纯本地）';
+
+      root.innerHTML = `
+        <div class="proto-bar-head">
+          <div class="proto-head-left">
+            <span class="proto-badge"><span class="proto-badge__dot"></span>原型模拟控制（非正式界面）</span>
+            <span class="proto-summary">${escapeHtml(modeText)}</span>
+          </div>
+          <div class="proto-head-right">
+            <button type="button" class="proto-btn" data-action="toggle-proto-panel" aria-expanded="${state.protoExpanded ? 'true' : 'false'}">
+              <span>${state.protoExpanded ? '收起控制' : '展开模拟控制'}</span>
+              ${ICONS.chevronDown}
+            </button>
+            <button type="button" class="proto-btn" data-action="reset-proto">重置</button>
+          </div>
+        </div>
+
+        ${state.protoExpanded ? `
+          <div class="proto-panel">
+            <div class="proto-row">
+              <div class="proto-group">
+                <span class="proto-label">应用接入模式</span>
+                <div class="proto-seg" role="group" aria-label="切换是否接入芯境">
+                  <button type="button" data-action="set-xinjing-enabled" data-val="true" aria-pressed="${state.xinjingEnabled ? 'true' : 'false'}">接入芯境</button>
+                  <button type="button" data-action="set-xinjing-enabled" data-val="false" aria-pressed="${!state.xinjingEnabled ? 'true' : 'false'}">未接芯境（独立本地）</button>
+                </div>
+              </div>
+
+              ${state.xinjingEnabled ? `
+                <div class="proto-group">
+                  <label class="proto-label" for="proto-policy">首次访问策略</label>
+                  <select id="proto-policy" class="proto-select" data-action="change-policy">
+                    <option value="pending" ${state.firstVisitPolicy === 'pending' ? 'selected' : ''}>待授权（默认）</option>
+                    <option value="prelinked" ${state.firstVisitPolicy === 'prelinked' ? 'selected' : ''}>预先关联</option>
+                    <option value="base_role" ${state.firstVisitPolicy === 'base_role' ? 'selected' : ''}>指定基础角色（台账查阅员）</option>
+                  </select>
+                </div>
+
+                <div class="proto-group">
+                  <label class="proto-label" for="proto-local-entry">受限本地入口</label>
+                  <select id="proto-local-entry" class="proto-select" data-action="change-local-entry">
+                    <option value="admin_only" ${state.localEntryPolicy === 'admin_only' ? 'selected' : ''}>仅开放 @admin</option>
+                    <option value="closed" ${state.localEntryPolicy === 'closed' ? 'selected' : ''}>已关闭</option>
+                  </select>
+                </div>
+              ` : ''}
+            </div>
+
+            ${state.xinjingEnabled ? `
+              <div class="proto-row">
+                <span class="proto-label">模拟从芯境新标签打开</span>
+                ${SYNTHETIC_XINJING_ACTORS.map((a) => {
+                  const linked = getMemberBySub(a.sub);
+                  const statusTxt = linked
+                    ? (linked.enabled ? '已关联' : '已停用')
+                    : (state.db.pendingVisits.some((p) => p.sub === a.sub) ? '待授权' : '首访');
+                  return `
+                    <button
+                      type="button"
+                      class="proto-btn ${a.key === 'hanmei' ? 'proto-btn--accent' : ''}"
+                      data-action="sim-xinjing-entry"
+                      data-actor="${a.key}"
+                    >
+                      ${ICONS.external}
+                      <span>${escapeHtml(a.refName)}（${statusTxt}）</span>
+                    </button>
+                  `;
+                }).join('')}
+                <button type="button" class="proto-btn proto-btn--danger" data-action="sim-xinjing-entry" data-actor="invalid_entry">
+                  ${ICONS.alert}
+                  <span>凭证无效/过期</span>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    /* ==========================================================================
+       渲染 2：登录页（未接芯境纯本地 vs 接入芯境常态页）与独立首跳结果卡
+       ========================================================================== */
+    function renderLocalFormFields() {
+      return `
+        <form id="login-form" class="login-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="login-username">账号 <span class="field__required">*</span></label>
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              class="input input--lg"
+              autocomplete="username"
+              placeholder="请输入登录账号"
+              value="${escapeHtml(state.loginForm.username)}"
+              maxlength="64"
+            />
+          </div>
+          <div class="field">
+            <label class="field__label" for="login-password">密码 <span class="field__required">*</span></label>
+            <div class="field__control-wrap">
+              <input
+                id="login-password"
+                name="password"
+                type="${state.loginForm.showPassword ? 'text' : 'password'}"
+                class="input input--lg input--with-action"
+                autocomplete="current-password"
+                placeholder="请输入密码"
+                value="${escapeHtml(state.loginForm.password)}"
+                maxlength="256"
+              />
+              <button type="button" class="input-icon-btn" data-action="toggle-login-password" aria-label="切换密码可见">
+                ${state.loginForm.showPassword ? ICONS.eyeOff : ICONS.eye}
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn--primary btn--lg btn--full">登录</button>
+        </form>
+      `;
+    }
+
+    function renderLoginView() {
+      // 模式 A：未接芯境（100% 沿用首批纯本地账号密码单卡，无任何芯境字样）
+      if (!state.xinjingEnabled) {
+        return `
+          <main class="centered-shell">
+            <section class="auth-card" aria-labelledby="login-heading">
+              <div class="login-brand">
+                <div class="brand-mark brand-mark--lg">${ICONS.brand}</div>
+                <div>
+                  <h1 id="login-heading">${APP_TITLE}</h1>
+                  <p>使用本地工作账号登录</p>
+                </div>
+              </div>
+              ${state.loginNotice ? `<div class="alert alert--info" role="status">${ICONS.info}<span>${escapeHtml(state.loginNotice)}</span></div>` : ''}
+              ${state.loginError ? `<div class="alert alert--error" role="alert" style="margin-top:10px">${ICONS.alert}<span>${escapeHtml(state.loginError)}</span></div>` : ''}
+              ${renderLocalFormFields()}
+              <p class="login-footer-note">账号由应用管理员统一开通，如需开通或调整权限请联系管理员。</p>
+            </section>
+
+            <aside class="quick-fill-strip" aria-label="原型本地账号快捷填充">
+              <div class="quick-fill-strip__head">
+                <span>原型演示 · 本地账号快捷填充（仅内存）</span>
+              </div>
+              <div class="quick-fill-chips">
+                <button type="button" class="demo-chip" data-action="fill-local" data-username="admin">系统管理员 (@admin)</button>
+                <button type="button" class="demo-chip" data-action="fill-local" data-username="chen.xu">许晨 (@chen.xu)</button>
+                <button type="button" class="demo-chip" data-action="fill-local" data-username="min.zhao">赵敏（已停用）</button>
+              </div>
+            </aside>
+          </main>
+        `;
+      }
+
+      // 模式 B：接入芯境常态 /login 页（无假跳转、无票据输入、受限本地入口折叠按配置开放）
+      const localAllowed = state.localEntryPolicy === 'admin_only';
+      return `
+        <main class="centered-shell">
+          <section class="auth-card" aria-labelledby="login-heading">
+            <div class="login-brand">
+              <div class="brand-mark brand-mark--lg">${ICONS.brand}</div>
+              <div>
+                <h1 id="login-heading">${APP_TITLE}</h1>
+                <p>已接入芯境工作台统一身份入口</p>
+              </div>
+            </div>
+
+            ${state.loginNotice ? `<div class="alert alert--info" role="status">${ICONS.info}<span>${escapeHtml(state.loginNotice)}</span></div>` : ''}
+
+            <div class="xinjing-guidance">
+              <div class="xinjing-guidance__title">
+                ${ICONS.external}
+                <span>请从芯境应用中心打开本应用</span>
+              </div>
+              <p class="xinjing-guidance__desc">
+                请在芯境应用中心点击「${APP_TITLE}」，系统将在新标签页自动完成身份核验并进入业务页面，无需在此输入票据或额外注册。
+              </p>
+            </div>
+
+            ${localAllowed ? `
+              <div class="local-disclosure">
+                <button
+                  type="button"
+                  id="local-entry-toggle"
+                  class="local-disclosure__toggle"
+                  data-action="toggle-local-form"
+                  aria-expanded="${state.localFormOpen ? 'true' : 'false'}"
+                >
+                  <span>管理员本地账号登录</span>
+                  ${ICONS.chevronDown}
+                </button>
+                ${state.localFormOpen ? `
+                  <p class="field__help" style="margin-top:6px;">仅限部署配置明确授权的本地账号使用。</p>
+                  ${state.loginError ? `<div class="alert alert--error" role="alert" style="margin-top:10px">${ICONS.alert}<span>${escapeHtml(state.loginError)}</span></div>` : ''}
+                  ${renderLocalFormFields()}
+                ` : ''}
+              </div>
+            ` : `
+              <p class="login-footer-note">当前环境已关闭本地密码登录，如需开通访问权限请联系应用管理员。</p>
+            `}
+          </section>
+
+          ${localAllowed && state.localFormOpen ? `
+            <aside class="quick-fill-strip" aria-label="受限本地入口演示填充">
+              <div class="quick-fill-strip__head">
+                <span>原型演示 · 测试受限本地白名单</span>
+              </div>
+              <div class="quick-fill-chips">
+                <button type="button" class="demo-chip" data-action="fill-local" data-username="admin">@admin（白名单允许）</button>
+                <button type="button" class="demo-chip" data-action="fill-local" data-username="chen.xu">@chen.xu（非白名单拒绝）</button>
+              </div>
+            </aside>
+          ` : ''}
+        </main>
+      `;
+    }
+
+    function renderLandingResultView() {
+      const res = state.landingResult;
+      if (!res) return renderLoginView();
+      const isPending = res.kind === 'pending';
+
+      return `
+        <main class="centered-shell">
+          <section class="auth-card" aria-labelledby="landing-result-title">
+            <div class="landing-result">
+              <div class="landing-icon ${isPending ? 'landing-icon--warn' : 'landing-icon--danger'}">
+                ${isPending ? ICONS.clock : ICONS.lock}
+              </div>
+              <h2 id="landing-result-title">${escapeHtml(res.title)}</h2>
+              <p>${escapeHtml(res.desc)}</p>
+              ${res.sub ? `
+                <div class="subject-chip mono">
+                  <span>识别码：${escapeHtml(res.sub)}</span>
+                </div>
+              ` : ''}
+              ${isPending ? `
+                <div class="alert alert--info" style="width:100%;margin-top:4px;">
+                  ${ICONS.info}
+                  <span>${res.idempotentHit ? '已保留此前登记的待授权记录，未重复提交。' : '本次未建立登录会话，也不会展示其他成员数据。'}</span>
+                </div>
+              ` : ''}
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;width:100%;">
+                <button type="button" class="btn btn--secondary" data-action="go-login">返回应用入口页</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      `;
+    }
+
+    /* ==========================================================================
+       渲染 3：正式已登录顶栏、台账页、成员管理页、角色与权限页
+       ========================================================================== */
+    function renderTopbar(member) {
+      const inAdmin = state.route.startsWith('/admin');
+      const canMemberList = hasPermission('system:user:list', member);
+      const canRoleList = hasPermission('system:role:list', member);
+      const hasAnyAdmin = canMemberList || canRoleList;
+
+      return `
+        <header class="topbar">
+          <div class="topbar__inner">
+            <div class="topbar__left">
+              <button type="button" class="topbar__brand" data-action="nav-route" data-route="/app">
+                <span class="brand-mark brand-mark--sm">${ICONS.brand}</span>
+                <span class="topbar__brand-name">${APP_TITLE}</span>
+              </button>
+              ${inAdmin ? `
+                <span class="topbar__divider" aria-hidden="true"></span>
+                <button type="button" class="btn btn--secondary btn--sm" data-action="nav-route" data-route="/app">
+                  ${ICONS.arrowLeft}
+                  <span>返回业务</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="topbar__right">
+              <button
+                type="button"
+                id="user-menu-trigger"
+                class="user-trigger"
+                data-action="toggle-user-menu"
+                aria-haspopup="menu"
+                aria-expanded="${state.userMenuOpen ? 'true' : 'false'}"
+              >
+                <span class="user-avatar" aria-hidden="true">${escapeHtml(member.display_name.charAt(0))}</span>
+                <span class="user-trigger__name">${escapeHtml(member.display_name)}</span>
+                ${ICONS.chevronDown}
+              </button>
+
+              <div id="user-menu-dropdown" class="user-dropdown" role="menu" ${state.userMenuOpen ? '' : 'hidden'}>
+                <div class="user-dropdown__profile">
+                  <div class="user-dropdown__name">${escapeHtml(member.display_name)}</div>
+                  <div class="user-dropdown__sub mono">
+                    ${member.username ? `@${escapeHtml(member.username)}` : escapeHtml(member.xinjingSub || '芯境成员')}
+                  </div>
+                  <div style="margin-top:6px;">
+                    <span class="tag ${state.session.via === 'xinjing' ? 'tag--brand' : 'tag--neutral'} tag--compact">
+                      ${state.session.via === 'xinjing' ? '芯境会话' : '本地会话'}
+                    </span>
+                  </div>
+                </div>
+                ${hasAnyAdmin ? `
+                  <div class="user-dropdown__sep"></div>
+                  ${canMemberList ? `
+                    <button type="button" class="user-dropdown__item ${state.route === '/admin/members' ? 'user-dropdown__item--active' : ''}" role="menuitem" data-action="nav-route" data-route="/admin/members">
+                      ${ICONS.users}<span>成员管理</span>
+                    </button>
+                  ` : ''}
+                  ${canRoleList ? `
+                    <button type="button" class="user-dropdown__item ${state.route === '/admin/roles' ? 'user-dropdown__item--active' : ''}" role="menuitem" data-action="nav-route" data-route="/admin/roles">
+                      ${ICONS.shield}<span>角色与权限</span>
+                    </button>
+                  ` : ''}
+                ` : ''}
+                <div class="user-dropdown__sep"></div>
+                <button type="button" class="user-dropdown__item user-dropdown__item--danger" role="menuitem" data-action="logout">
+                  ${ICONS.logout}<span>退出登录</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderBusinessView(member) {
+      if (!hasPermission('business:example:query', member)) {
+        const canMemberList = hasPermission('system:user:list', member);
+        return `
+          <section class="state-card" aria-labelledby="denied-business-title">
+            <div class="landing-icon landing-icon--danger">${ICONS.lock}</div>
+            <h1 id="denied-business-title">暂无业务访问权限</h1>
+            <p>当前账号缺少「查看示例业务（business:example:query）」权限，无法查看产线工装台账。请联系应用管理员分配角色。</p>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;">
+              <button type="button" class="btn btn--secondary" data-action="recheck-me">${ICONS.refresh}<span>重新核验权限</span></button>
+              ${canMemberList ? `<button type="button" class="btn btn--soft-brand" data-action="nav-route" data-route="/admin/members">${ICONS.users}<span>前往成员管理</span></button>` : ''}
+            </div>
+          </section>
+        `;
+      }
+
+      return `
+        <section aria-labelledby="business-page-title">
+          <div class="page-header">
+            <div>
+              <h1 id="business-page-title" class="page-header__title">${APP_TITLE}</h1>
+              <p class="page-header__desc">查看现场工装编号、名称及使用状态说明。</p>
+            </div>
+            <div class="page-header__actions">
+              <button type="button" class="btn btn--secondary" data-action="recheck-me">${ICONS.refresh}<span>刷新</span></button>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="table-scroll">
+              <table class="data-table" aria-label="产线工装台账">
+                <thead>
+                  <tr>
+                    <th style="width: 82px;">编号</th>
+                    <th style="width: 230px;">工装名称</th>
+                    <th>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.db.exampleItems.map((item) => `
+                    <tr>
+                      <td class="cell-id mono">${item.id}</td>
+                      <td class="cell-title">${escapeHtml(item.title)}</td>
+                      <td>${escapeHtml(item.description)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span class="tabular">共 ${state.db.exampleItems.length} 条记录</span>
+              <span>只读台账视图</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderAdminSwitcher(member) {
+      const canMembers = hasPermission('system:user:list', member);
+      const canRoles = hasPermission('system:role:list', member);
+      if (!canMembers || !canRoles) return '';
+      const pendingCount = state.xinjingEnabled ? state.db.pendingVisits.length : 0;
+
+      return `
+        <nav class="admin-nav-bar" aria-label="应用管理页面切换">
+          <div class="segmented" role="tablist">
+            <button type="button" class="segmented__tab" role="tab" aria-selected="${state.route === '/admin/members' ? 'true' : 'false'}" data-action="nav-route" data-route="/admin/members">
+              <span>成员管理</span>
+              <span class="segmented__count tabular">${state.db.members.length}</span>
+              ${pendingCount > 0 ? `<span class="segmented__count segmented__count--alert tabular">待审 ${pendingCount}</span>` : ''}
+            </button>
+            <button type="button" class="segmented__tab" role="tab" aria-selected="${state.route === '/admin/roles' ? 'true' : 'false'}" data-action="nav-route" data-route="/admin/roles">
+              <span>角色与权限</span>
+              <span class="segmented__count tabular">${state.db.roles.length}</span>
+            </button>
+          </div>
+        </nav>
+      `;
+    }
+
+    function renderLoginSourceTag(row) {
+      const hasLocal = Boolean(row.username && row.password);
+      const hasXj = Boolean(row.xinjingSub);
+      if (hasLocal && hasXj) {
+        return `<span class="tag tag--brand" title="${escapeHtml(row.xinjingSub)}">本地 + 芯境</span>`;
+      }
+      if (hasXj) {
+        return `<span class="tag tag--brand" title="${escapeHtml(row.xinjingSub)}">仅芯境</span>`;
+      }
+      return `<span class="tag tag--neutral">本地账号</span>`;
+    }
+
+    function renderMembersView(member) {
+      if (!hasPermission('system:user:list', member)) {
+        return `
+          <section class="state-card">
+            <div class="landing-icon landing-icon--danger">${ICONS.lock}</div>
+            <h1>无权访问「成员管理」</h1>
+            <p>当前账号缺少 system:user:list 权限。</p>
+            <button type="button" class="btn btn--secondary" data-action="nav-route" data-route="/app">返回业务</button>
+          </section>
+        `;
+      }
+
+      const canAdd = hasPermission('system:user:add', member);
+      const canEdit = hasPermission('system:user:edit', member);
+      const canStatus = hasPermission('system:user:status', member);
+      const showXinjingAdmin = state.xinjingEnabled;
+      const activeTab = showXinjingAdmin ? state.membersTab : 'active';
+      const pendingList = state.db.pendingVisits;
+
+      const tableHtml = activeTab === 'pending'
+        ? (pendingList.length === 0
+            ? `
+              <div class="state-card state-card--inline">
+                <h2>暂无待授权首访记录</h2>
+                <p>员工首次从芯境点击进入且采用「待授权」策略时，申请会在此展示，供管理员开通新成员或确认关联已有成员。</p>
+              </div>
+            `
+            : `
+              <div class="table-scroll">
+                <table class="data-table data-table--pending">
+                  <thead>
+                    <tr>
+                      <th>芯境参考显示名（不作核验依据）</th>
+                      <th>受信主体摘要</th>
+                      <th>首次访问时间</th>
+                      <th style="text-align:right;">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${pendingList.map((p) => {
+                      const sameName = findSameNameLocalCandidates(p.refName);
+                      return `
+                        <tr>
+                          <td>
+                            <div class="member-name-cell">
+                              <span class="cell-title">${escapeHtml(p.refName)}</span>
+                              ${sameName.length > 0 ? '<span class="tag tag--warning tag--compact">存在同名本地成员</span>' : ''}
+                            </div>
+                          </td>
+                          <td class="mono">${escapeHtml(p.sub)}</td>
+                          <td class="tabular" style="color:var(--app-color-text-secondary);">${escapeHtml(p.firstVisitAt)}</td>
+                          <td>
+                            <div class="cell-actions">
+                              ${canAdd ? `<button type="button" class="btn btn--link" data-action="open-approve-pending" data-sub="${escapeHtml(p.sub)}">开通为新成员</button>` : ''}
+                              ${canEdit ? `<button type="button" class="btn btn--link" data-action="open-link-pending" data-sub="${escapeHtml(p.sub)}">关联已有成员</button>` : ''}
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span class="tabular">共 ${pendingList.length} 条待授权申请（按 iss + sub 去重）</span>
+                <span>系统不会按姓名自动合并</span>
+              </div>
+            `)
+        : `
+          <div class="table-scroll">
+            <table class="data-table data-table--wide">
+              <thead>
+                <tr>
+                  <th style="width: 64px;">编号</th>
+                  <th>显示名</th>
+                  <th>登录账号</th>
+                  ${showXinjingAdmin ? '<th>登录来源</th>' : ''}
+                  <th>已分配角色</th>
+                  <th style="width: 96px;">状态</th>
+                  <th style="text-align:right;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.db.members.map((row) => {
+                  const rowRoles = getMemberRoles(row);
+                  const protection = getMemberProtectionReason(row, member);
+                  const isSelf = row.id === member.id;
+                  return `
+                    <tr>
+                      <td class="cell-id mono">${row.id}</td>
+                      <td>
+                        <div class="member-name-cell">
+                          <span class="cell-title">${escapeHtml(row.display_name)}</span>
+                          ${row.id === 1 ? '<span class="tag tag--neutral tag--compact">内置</span>' : ''}
+                          ${isSelf ? '<span class="tag tag--brand tag--compact">本人</span>' : ''}
+                        </div>
+                      </td>
+                      <td class="mono" style="color:${row.username ? 'inherit' : 'var(--app-color-text-secondary)'};">
+                        ${row.username ? escapeHtml(row.username) : '—（仅芯境登录）'}
+                      </td>
+                      ${showXinjingAdmin ? `
+                        <td>
+                          <div style="display:grid;gap:3px;">
+                            <div>${renderLoginSourceTag(row)}</div>
+                            ${row.xinjingSub ? `<span class="mono" style="font-size:11px;color:var(--app-color-text-secondary);">${escapeHtml(row.xinjingSub)}</span>` : ''}
+                          </div>
+                        </td>
+                      ` : ''}
+                      <td>
+                        <div class="cell-tags">
+                          ${rowRoles.length === 0
+                            ? '<span class="tag tag--warning">未分配角色</span>'
+                            : rowRoles.map((r) => `<span class="tag ${BUILTIN_ADMIN_ROLE_KEYS.has(r.key) ? 'tag--brand' : 'tag--neutral'}">${escapeHtml(r.name)}</span>`).join('')}
+                        </div>
+                      </td>
+                      <td>
+                        ${row.enabled
+                          ? '<span class="tag tag--success"><span class="tag__dot"></span>正常</span>'
+                          : '<span class="tag tag--neutral"><span class="tag__dot"></span>已停用</span>'}
+                      </td>
+                      <td>
+                        <div class="cell-actions">
+                          ${protection ? `
+                            <span class="protected-label">${ICONS.lock}<span>${escapeHtml(protection)}</span></span>
+                          ` : `
+                            ${canEdit ? `<button type="button" class="btn btn--link" data-action="open-edit-roles" data-member-id="${row.id}">分配角色</button>` : ''}
+                            ${canStatus ? `
+                              <button type="button" class="btn btn--link ${row.enabled ? 'btn--link-danger' : 'btn--link-success'}" data-action="toggle-status" data-member-id="${row.id}">
+                                ${row.enabled ? '停用' : '启用'}
+                              </button>
+                            ` : ''}
+                          `}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="tabular">共 ${state.db.members.length} 名成员</span>
+            <span>停用成员将立即撤销全部会话</span>
+          </div>
+        `;
+
+      return `
+        ${renderAdminSwitcher(member)}
+        <section aria-labelledby="members-page-title">
+          <div class="page-header">
+            <div>
+              <h1 id="members-page-title" class="page-header__title">成员管理</h1>
+              <p class="page-header__desc">
+                ${showXinjingAdmin ? '管理应用成员、处理芯境首次待授权申请、确认身份关联或停用账号。' : '开通本地登录账号、分配角色或停用成员以即时撤销会话。'}
+              </p>
+            </div>
+            <div class="page-header__actions">
+              ${showXinjingAdmin && canAdd ? `
+                <button type="button" class="btn btn--secondary btn--sm" data-action="open-prelink-modal">
+                  ${ICONS.link}<span>预先关联芯境身份</span>
+                </button>
+              ` : ''}
+              ${canAdd ? `
+                <button type="button" class="btn btn--primary btn--sm" data-action="open-create-member">
+                  ${ICONS.plus}<span>新建本地成员</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="surface-card">
+            ${showXinjingAdmin ? `
+              <div class="card-toolbar">
+                <div class="sub-tabs" role="tablist" aria-label="成员列表分类">
+                  <button type="button" class="sub-tab" role="tab" aria-selected="${activeTab === 'active' ? 'true' : 'false'}" data-action="set-members-tab" data-tab="active">
+                    <span>正式成员</span>
+                    <span class="tabular">(${state.db.members.length})</span>
+                  </button>
+                  <button type="button" class="sub-tab" role="tab" aria-selected="${activeTab === 'pending' ? 'true' : 'false'}" data-action="set-members-tab" data-tab="pending">
+                    <span>待授权首访</span>
+                    <span class="tag ${pendingList.length > 0 ? 'tag--warning' : 'tag--neutral'} tag--compact tabular">${pendingList.length}</span>
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+            ${tableHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderRolesView(member) {
+      if (!hasPermission('system:role:list', member)) {
+        return `
+          <section class="state-card">
+            <div class="landing-icon landing-icon--danger">${ICONS.lock}</div>
+            <h1>无权访问「角色与权限」</h1>
+            <p>当前账号缺少 system:role:list 权限。</p>
+            <button type="button" class="btn btn--secondary" data-action="nav-route" data-route="/app">返回业务</button>
+          </section>
+        `;
+      }
+
+      const selectedRole = getRoleById(state.selectedRoleId) || state.db.roles[0];
+      const activePerms = state.roleDraftPerms !== null && !selectedRole.read_only ? state.roleDraftPerms : selectedRole.permissions;
+      const isDirty = state.roleDraftPerms !== null && JSON.stringify([...state.roleDraftPerms].sort()) !== JSON.stringify([...selectedRole.permissions].sort());
+      const canEdit = hasPermission('system:role:edit', member);
+
+      return `
+        ${renderAdminSwitcher(member)}
+        <section aria-labelledby="roles-page-title">
+          <div class="page-header">
+            <div>
+              <h1 id="roles-page-title" class="page-header__title">角色与权限</h1>
+              <p class="page-header__desc">查看内置角色范围，配置普通业务角色权限（仅开放查看示例业务）。</p>
+            </div>
+          </div>
+
+          <div class="roles-grid">
+            <div class="surface-card">
+              <div class="card-head">
+                <h2 class="card-head__title tabular">角色列表（${state.db.roles.length}）</h2>
+              </div>
+              <div class="role-list">
+                ${state.db.roles.map((r) => `
+                  <button type="button" class="role-item" aria-current="${r.id === selectedRole.id ? 'true' : 'false'}" data-action="select-role" data-role-id="${r.id}">
+                    <span>
+                      <span class="role-item__name">${escapeHtml(r.name)}</span>
+                      <span class="role-item__key mono">${escapeHtml(r.key)}</span>
+                    </span>
+                    <span class="tag ${r.read_only ? 'tag--neutral' : r.permissions.length ? 'tag--success' : 'tag--warning'} tag--compact">
+                      ${r.read_only ? '内置' : r.permissions.length ? `${r.permissions.length} 项` : '未授权'}
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-head__title">${escapeHtml(selectedRole.name)}</h2>
+                  <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
+                    <code class="mono" style="font-size:12px;color:var(--app-color-text-secondary);">${escapeHtml(selectedRole.key)}</code>
+                    <span class="tag ${selectedRole.read_only ? 'tag--neutral' : 'tag--brand'} tag--compact">${selectedRole.read_only ? '内置只读' : '普通角色'}</span>
+                  </div>
+                </div>
+                ${!selectedRole.read_only && canEdit ? `
+                  <button type="button" class="btn btn--primary btn--sm" data-action="save-role-perms" ${isDirty ? '' : 'disabled'}>保存权限</button>
+                ` : ''}
+              </div>
+              <div class="role-detail-body">
+                ${selectedRole.read_only ? `
+                  <div class="alert alert--info">${ICONS.lock}<span>内置角色为只读定义，不可修改权限。持有权限：<code class="mono">${escapeHtml(selectedRole.permissions.join(', '))}</code></span></div>
+                ` : `
+                  <label class="perm-card ${activePerms.includes('business:example:query') ? 'perm-card--checked' : ''}">
+                    <input type="checkbox" data-action="toggle-role-perm" value="business:example:query" ${activePerms.includes('business:example:query') ? 'checked' : ''} ${canEdit ? '' : 'disabled'} />
+                    <span>
+                      <strong style="display:block;">查看示例业务 <code class="mono" style="font-weight:500;font-size:12px;color:#475569;">business:example:query</code></strong>
+                      <span style="font-size:13px;color:var(--app-color-text-secondary);">允许访问只读「产线工装台账」首页列表</span>
+                    </span>
+                  </label>
+                `}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       渲染 4：成员管理业务弹窗（开通新成员 / 关联已有成员 / 预先关联 / 新建本地 / 分配角色）
+       ========================================================================== */
+    function renderModal() {
+      const root = document.getElementById('modal-root');
+      const m = state.activeModal;
+      if (!m) {
+        root.innerHTML = '';
+        return;
+      }
+
+      const assignable = getAssignableRoleOptions();
+
+      if (m.type === 'approve-pending') {
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="m-approve-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="m-approve-title" class="modal-panel__title">开通为新成员</h2>
+                  <p class="modal-panel__subtitle">创建纯芯境登录的正式应用成员，无需设置本地密码。</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭">${ICONS.close}</button>
+              </div>
+              <form id="approve-pending-form" novalidate>
+                <div class="modal-panel__body">
+                  <div class="identity-summary-box">
+                    <span><strong>待开通芯境主体</strong>（已核验识别码）</span>
+                    <span class="mono">${escapeHtml(m.sub)}</span>
+                    <span style="color:var(--app-color-text-secondary);">参考姓名：${escapeHtml(m.refName)}（仅供参考，不作核验依据）</span>
+                  </div>
+                  ${m.errors.form ? `<div class="alert alert--error">${ICONS.alert}<span>${escapeHtml(m.errors.form)}</span></div>` : ''}
+                  <div class="field">
+                    <label class="field__label" for="approve-display-name">应用内显示名 <span class="field__required">*</span></label>
+                    <input id="approve-display-name" name="display_name" type="text" class="input" maxlength="30" value="${escapeHtml(m.form.display_name)}" />
+                    ${m.errors.display_name ? `<p class="field__error">${escapeHtml(m.errors.display_name)}</p>` : ''}
+                  </div>
+                  <div class="field">
+                    <span class="field__label">分配初始角色 <span class="field__required">*</span></span>
+                    <div class="option-list">
+                      ${assignable.map((r) => `
+                        <label class="option-row ${m.form.role_ids.includes(r.id) ? 'option-row--checked' : ''}">
+                          <span class="option-row__left">
+                            <input type="checkbox" name="role_ids" value="${r.id}" ${m.form.role_ids.includes(r.id) ? 'checked' : ''} />
+                            <span><strong>${escapeHtml(r.name)}</strong> <span class="mono" style="font-size:12px;color:var(--app-color-text-secondary);">${escapeHtml(r.key)}</span></span>
+                          </span>
+                          <span class="tag ${r.read_only ? 'tag--brand' : 'tag--neutral'} tag--compact">${r.read_only ? '管理角色' : '普通角色'}</span>
+                        </label>
+                      `).join('')}
+                    </div>
+                    ${m.errors.role_ids ? `<p class="field__error">${escapeHtml(m.errors.role_ids)}</p>` : '<p class="field__help">芯境管理员标记不会自动映射为应用管理权限。</p>'}
+                  </div>
+                </div>
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">确认开通</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (m.type === 'link-pending') {
+        const unboundMembers = state.db.members.filter((item) => !item.xinjingSub && item.id !== 1);
+        const selectedTarget = getMemberById(Number(m.form.member_id));
+        const sameNameHits = findSameNameLocalCandidates(m.refName);
+
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="m-link-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="m-link-title" class="modal-panel__title">关联已有成员</h2>
+                  <p class="modal-panel__subtitle">人工核实后将芯境主体绑定至已有成员，绝不按同名自动合并。</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭">${ICONS.close}</button>
+              </div>
+              <form id="link-pending-form" novalidate>
+                <div class="modal-panel__body">
+                  <div class="identity-summary-box">
+                    <span><strong>待关联芯境身份</strong>：${escapeHtml(m.refName)}</span>
+                    <span class="mono">唯一主体摘要：${escapeHtml(m.sub)}</span>
+                  </div>
+
+                  ${sameNameHits.length > 0 ? `
+                    <div class="alert alert--warning" role="status">
+                      ${ICONS.alert}
+                      <span>检测到同名本地成员 ${sameNameHits.map((x) => `@${x.username}`).join('、')}，系统不会自动合并，请线下核实确系同一员工后再确认关联。关联后沿用原成员角色与历史记录，不会额外开放本地密码登录。</span>
+                    </div>
+                  ` : ''}
+
+                  ${m.formError ? `<div class="alert alert--error">${ICONS.alert}<span>${escapeHtml(m.formError)}</span></div>` : ''}
+
+                  <div class="field">
+                    <span class="field__label">选择未绑定芯境的已有成员 <span class="field__required">*</span></span>
+                    <div class="option-list">
+                      ${unboundMembers.length === 0
+                        ? '<div style="padding:12px;color:var(--app-color-text-secondary);font-size:13px;">当前没有可供关联的未绑定本地成员。</div>'
+                        : unboundMembers.map((u) => {
+                          const checked = Number(m.form.member_id) === u.id;
+                          const roleText = getMemberRoles(u).map((r) => r.name).join('、') || '未分配角色';
+                          return `
+                            <label class="option-row ${checked ? 'option-row--checked' : ''}">
+                              <span class="option-row__left">
+                                <input type="radio" name="member_id" value="${u.id}" ${checked ? 'checked' : ''} />
+                                <span>
+                                  <strong>${escapeHtml(u.display_name)}</strong>
+                                  <span class="mono" style="font-size:12px;color:var(--app-color-text-secondary);"> @${escapeHtml(u.username)}</span>
+                                  <span style="display:block;font-size:12px;color:var(--app-color-text-secondary);">当前角色：${escapeHtml(roleText)}</span>
+                                </span>
+                              </span>
+                              <span class="tag ${u.enabled ? 'tag--success' : 'tag--neutral'} tag--compact">${u.enabled ? '正常' : '已停用'}</span>
+                            </label>
+                          `;
+                        }).join('')}
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary" ${selectedTarget ? '' : 'disabled'}>确认关联</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (m.type === 'prelink') {
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="m-prelink-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="m-prelink-title" class="modal-panel__title">预先关联芯境身份</h2>
+                  <p class="modal-panel__subtitle">事先登记芯境主体与角色后，员工首次从芯境点击即可直达业务。</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭">${ICONS.close}</button>
+              </div>
+              <form id="prelink-form" novalidate>
+                <div class="modal-panel__body">
+                  <div class="field">
+                    <label class="field__label" for="prelink-sub">芯境主体识别码 <span class="field__required">*</span></label>
+                    <input id="prelink-sub" name="sub" type="text" class="input mono" placeholder="例如：xj:sub_3a82…c901" value="${escapeHtml(m.form.sub)}" />
+                    ${m.errors.sub ? `<p class="field__error">${escapeHtml(m.errors.sub)}</p>` : '<p class="field__help">可填入未关联示例员工「林涛」的识别码 xj:sub_3a82…c901 进行验证。</p>'}
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="prelink-name">应用内显示名 <span class="field__required">*</span></label>
+                    <input id="prelink-name" name="display_name" type="text" class="input" placeholder="例如：林涛" value="${escapeHtml(m.form.display_name)}" />
+                    ${m.errors.display_name ? `<p class="field__error">${escapeHtml(m.errors.display_name)}</p>` : ''}
+                  </div>
+                  <div class="field">
+                    <span class="field__label">初始角色 <span class="field__required">*</span></span>
+                    <div class="option-list">
+                      ${assignable.map((r) => `
+                        <label class="option-row ${m.form.role_ids.includes(r.id) ? 'option-row--checked' : ''}">
+                          <span class="option-row__left">
+                            <input type="checkbox" name="role_ids" value="${r.id}" ${m.form.role_ids.includes(r.id) ? 'checked' : ''} />
+                            <span><strong>${escapeHtml(r.name)}</strong> <span class="mono" style="font-size:12px;color:var(--app-color-text-secondary);">${escapeHtml(r.key)}</span></span>
+                          </span>
+                        </label>
+                      `).join('')}
+                    </div>
+                    ${m.errors.role_ids ? `<p class="field__error">${escapeHtml(m.errors.role_ids)}</p>` : ''}
+                  </div>
+                </div>
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">确认预先关联</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (m.type === 'create-member') {
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="m-create-member-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="m-create-member-title" class="modal-panel__title">新建本地成员</h2>
+                  <p class="modal-panel__subtitle">开通本地登录账号并分配初始角色（至少选择一个角色）。</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭">${ICONS.close}</button>
+              </div>
+              <form id="create-member-form" novalidate>
+                <div class="modal-panel__body">
+                  <div class="field">
+                    <label class="field__label" for="cm-username">登录账号 <span class="field__required">*</span></label>
+                    <input id="cm-username" name="username" type="text" class="input mono" placeholder="例如：san.zhang" value="${escapeHtml(m.form.username)}" />
+                    ${m.errors.username ? `<p class="field__error">${escapeHtml(m.errors.username)}</p>` : ''}
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="cm-name">显示名 <span class="field__required">*</span></label>
+                    <input id="cm-name" name="display_name" type="text" class="input" placeholder="例如：张三" value="${escapeHtml(m.form.display_name)}" />
+                    ${m.errors.display_name ? `<p class="field__error">${escapeHtml(m.errors.display_name)}</p>` : ''}
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="cm-pass">初始密码 <span class="field__required">*</span></label>
+                    <input id="cm-pass" name="password" type="password" class="input" placeholder="8 位及以上初始密码" value="${escapeHtml(m.form.password)}" />
+                    ${m.errors.password ? `<p class="field__error">${escapeHtml(m.errors.password)}</p>` : ''}
+                  </div>
+                  <div class="field">
+                    <span class="field__label">分配角色 <span class="field__required">*</span></span>
+                    <div class="option-list">
+                      ${assignable.map((r) => `
+                        <label class="option-row ${m.form.role_ids.includes(r.id) ? 'option-row--checked' : ''}">
+                          <span class="option-row__left">
+                            <input type="checkbox" name="role_ids" value="${r.id}" ${m.form.role_ids.includes(r.id) ? 'checked' : ''} />
+                            <span><strong>${escapeHtml(r.name)}</strong> <span class="mono" style="font-size:12px;color:var(--app-color-text-secondary);">${escapeHtml(r.key)}</span></span>
+                          </span>
+                        </label>
+                      `).join('')}
+                    </div>
+                    ${m.errors.role_ids ? `<p class="field__error">${escapeHtml(m.errors.role_ids)}</p>` : ''}
+                  </div>
+                </div>
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">创建成员</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (m.type === 'edit-roles') {
+        const target = getMemberById(m.memberId);
+        if (!target) { root.innerHTML = ''; return; }
+        root.innerHTML = `
+          <div class="modal-backdrop" role="presentation">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="m-edit-roles-title">
+              <div class="modal-panel__head">
+                <div>
+                  <h2 id="m-edit-roles-title" class="modal-panel__title">分配角色</h2>
+                  <p class="modal-panel__subtitle">成员：${escapeHtml(target.display_name)}</p>
+                </div>
+                <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭">${ICONS.close}</button>
+              </div>
+              <form id="edit-roles-form" novalidate>
+                <div class="modal-panel__body">
+                  <div class="option-list">
+                    ${assignable.map((r) => `
+                      <label class="option-row ${m.form.role_ids.includes(r.id) ? 'option-row--checked' : ''}">
+                        <span class="option-row__left">
+                          <input type="checkbox" name="role_ids" value="${r.id}" ${m.form.role_ids.includes(r.id) ? 'checked' : ''} />
+                          <span><strong>${escapeHtml(r.name)}</strong> <span class="mono" style="font-size:12px;color:var(--app-color-text-secondary);">${escapeHtml(r.key)}</span></span>
+                        </span>
+                      </label>
+                    `).join('')}
+                  </div>
+                  ${m.form.role_ids.length === 0 ? `<div class="alert alert--warning">${ICONS.alert}<span>清空全部角色后，该成员再次进入时将看到「暂无业务访问权限」提示（不会重新触发自动基础角色赋权）。</span></div>` : ''}
+                </div>
+                <div class="modal-panel__footer">
+                  <button type="button" class="btn btn--secondary" data-action="close-modal">取消</button>
+                  <button type="submit" class="btn btn--primary">保存角色</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderConfirm() {
+      const root = document.getElementById('confirm-root');
+      const dlg = state.confirmDialog;
+      if (!dlg) { root.innerHTML = ''; return; }
+      root.innerHTML = `
+        <div class="modal-backdrop modal-backdrop--confirm" role="presentation">
+          <div class="modal-panel modal-panel--sm" role="alertdialog" aria-modal="true">
+            <div class="modal-panel__head">
+              <h2 class="modal-panel__title">${escapeHtml(dlg.title)}</h2>
+              <button type="button" class="modal-close" data-action="confirm-cancel" aria-label="关闭">${ICONS.close}</button>
+            </div>
+            <div class="modal-panel__body">
+              <p style="margin:0;color:var(--app-color-text-secondary);line-height:1.6;">${escapeHtml(dlg.body)}</p>
+            </div>
+            <div class="modal-panel__footer">
+              <button type="button" class="btn btn--secondary" data-action="confirm-cancel">取消</button>
+              <button type="button" class="btn ${dlg.danger ? 'btn--danger' : 'btn--primary'}" data-action="confirm-accept">${escapeHtml(dlg.confirmLabel)}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderToasts() {
+      const root = document.getElementById('toast-root');
+      root.innerHTML = state.toasts.map((t) => {
+        const ic = t.type === 'success' ? ICONS.check : t.type === 'error' || t.type === 'warning' ? ICONS.alert : ICONS.info;
+        return `<div class="toast toast--${t.type}" role="status">${ic}<span>${escapeHtml(t.message)}</span></div>`;
+      }).join('');
+    }
+
+    function renderApp() {
+      const appEl = document.getElementById('app');
+      if (state.route === '/landing') {
+        appEl.innerHTML = renderLandingResultView();
+        return;
+      }
+      const member = getCurrentMember();
+      if (!member || state.route === '/login') {
+        appEl.innerHTML = renderLoginView();
+        return;
+      }
+      const mainHtml = state.route === '/admin/members'
+        ? renderMembersView(member)
+        : state.route === '/admin/roles'
+          ? renderRolesView(member)
+          : renderBusinessView(member);
+
+      appEl.innerHTML = `
+        <div class="app-shell">
+          ${renderTopbar(member)}
+          <main class="main-viewport">${mainHtml}</main>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderProtoConsole();
+      syncProtoBarHeight();
+      renderApp();
+      renderModal();
+      renderConfirm();
+    }
+
+    /* ==========================================================================
+       事件处理
+       ========================================================================== */
+    document.addEventListener('click', (event) => {
+      if (state.userMenuOpen && !event.target.closest('.topbar__right')) {
+        state.userMenuOpen = false;
+        renderApp();
+      }
+      const el = event.target.closest('[data-action]');
+      if (!el) return;
+      const action = el.dataset.action;
+
+      switch (action) {
+        case 'toggle-proto-panel': {
+          state.protoExpanded = !state.protoExpanded;
+          renderProtoConsole();
+          syncProtoBarHeight();
+          break;
+        }
+        case 'set-xinjing-enabled': {
+          state.xinjingEnabled = el.dataset.val === 'true';
+          state.loginError = '';
+          state.loginNotice = '';
+          state.localFormOpen = false;
+          if (!state.xinjingEnabled && state.route === '/landing') {
+            state.route = '/login';
+            state.landingResult = null;
+          }
+          renderAll();
+          showToast(state.xinjingEnabled ? '已切换为「接入芯境」模式' : '已切换为「未接芯境（独立本地）」模式', 'info');
+          break;
+        }
+        case 'sim-xinjing-entry': {
+          simulateXinjingNewTabEntry(el.dataset.actor);
+          break;
+        }
+        case 'reset-proto': {
+          const keepExpanded = state.protoExpanded;
+          state = createInitialState();
+          state.protoExpanded = keepExpanded;
+          renderAll();
+          showToast('内存演示数据已重置', 'info');
+          break;
+        }
+        case 'go-login': {
+          state.landingResult = null;
+          state.route = '/login';
+          state.loginError = '';
+          renderAll();
+          break;
+        }
+        case 'toggle-local-form': {
+          state.localFormOpen = !state.localFormOpen;
+          state.loginError = '';
+          renderApp();
+          break;
+        }
+        case 'fill-local': {
+          state.loginForm.username = el.dataset.username;
+          state.loginForm.password = DEMO_PASS;
+          state.loginError = '';
+          renderApp();
+          break;
+        }
+        case 'toggle-login-password': {
+          state.loginForm.showPassword = !state.loginForm.showPassword;
+          renderApp();
+          break;
+        }
+        case 'toggle-user-menu': {
+          state.userMenuOpen = !state.userMenuOpen;
+          renderApp();
+          break;
+        }
+        case 'nav-route': {
+          state.userMenuOpen = false;
+          state.route = el.dataset.route;
+          state.roleDraftPerms = null;
+          renderApp();
+          break;
+        }
+        case 'logout': {
+          performLogout();
+          break;
+        }
+        case 'recheck-me': {
+          renderApp();
+          showToast('已完成当前会话与权限复核', 'info');
+          break;
+        }
+        case 'set-members-tab': {
+          state.membersTab = el.dataset.tab;
+          renderApp();
+          break;
+        }
+        case 'select-role': {
+          state.selectedRoleId = Number(el.dataset.roleId);
+          state.roleDraftPerms = null;
+          renderApp();
+          break;
+        }
+        case 'save-role-perms': {
+          const r = getRoleById(state.selectedRoleId);
+          if (r && !r.read_only && state.roleDraftPerms !== null) {
+            r.permissions = [...state.roleDraftPerms];
+            state.roleDraftPerms = null;
+            renderApp();
+            showToast(`已保存角色「${r.name}」的权限配置`, 'success');
+          }
+          break;
+        }
+        case 'open-approve-pending': {
+          const p = state.db.pendingVisits.find((x) => x.sub === el.dataset.sub);
+          if (!p) return;
+          state.activeModal = {
+            type: 'approve-pending',
+            sub: p.sub,
+            refName: p.refName,
+            form: { display_name: p.refName, role_ids: [4] },
+            errors: {}
+          };
+          renderModal();
+          break;
+        }
+        case 'open-link-pending': {
+          const p = state.db.pendingVisits.find((x) => x.sub === el.dataset.sub);
+          if (!p) return;
+          state.activeModal = {
+            type: 'link-pending',
+            sub: p.sub,
+            refName: p.refName,
+            form: { member_id: '' },
+            formError: ''
+          };
+          renderModal();
+          break;
+        }
+        case 'open-prelink-modal': {
+          state.activeModal = {
+            type: 'prelink',
+            form: { sub: 'xj:sub_3a82…c901', display_name: '林涛', role_ids: [4] },
+            errors: {}
+          };
+          renderModal();
+          break;
+        }
+        case 'open-create-member': {
+          state.activeModal = {
+            type: 'create-member',
+            form: { username: '', display_name: '', password: '', role_ids: [4] },
+            errors: {}
+          };
+          renderModal();
+          break;
+        }
+        case 'open-edit-roles': {
+          const t = getMemberById(Number(el.dataset.memberId));
+          if (!t) return;
+          state.activeModal = {
+            type: 'edit-roles',
+            memberId: t.id,
+            form: { role_ids: [...t.role_ids] }
+          };
+          renderModal();
+          break;
+        }
+        case 'toggle-status': {
+          const t = getMemberById(Number(el.dataset.memberId));
+          if (!t) return;
+          const disabling = t.enabled;
+          state.confirmDialog = {
+            title: disabling ? `停用成员「${t.display_name}」？` : `重新启用成员「${t.display_name}」？`,
+            body: disabling
+              ? '停用后将立即撤销该成员在本应用的全部会话；再次从芯境或本地进入均会被拒绝，且不会重建成员。'
+              : '启用后该成员可重新进入本应用，此前已撤销的历史会话不会自动恢复。',
+            confirmLabel: disabling ? '确认停用' : '确认启用',
+            danger: disabling,
+            onConfirm: () => {
+              t.enabled = !disabling;
+              if (disabling) t.session_version += 1;
+              renderAll();
+              showToast(disabling ? `已停用成员「${t.display_name}」` : `已重新启用成员「${t.display_name}」`, 'success');
+            }
+          };
+          renderConfirm();
+          break;
+        }
+        case 'close-modal': {
+          state.activeModal = null;
+          renderModal();
+          break;
+        }
+        case 'confirm-cancel': {
+          state.confirmDialog = null;
+          renderConfirm();
+          break;
+        }
+        case 'confirm-accept': {
+          const fn = state.confirmDialog && state.confirmDialog.onConfirm;
+          state.confirmDialog = null;
+          renderConfirm();
+          if (typeof fn === 'function') fn();
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('change', (event) => {
+      const target = event.target;
+      if (target.dataset && target.dataset.action === 'change-policy') {
+        state.firstVisitPolicy = target.value;
+        renderProtoConsole();
+        syncProtoBarHeight();
+        showToast('已切换首次访问策略', 'info');
+        return;
+      }
+      if (target.dataset && target.dataset.action === 'change-local-entry') {
+        state.localEntryPolicy = target.value;
+        state.localFormOpen = false;
+        renderAll();
+        showToast(target.value === 'closed' ? '已关闭受限本地密码入口' : '已开放受限本地入口（仅 @admin）', 'info');
+        return;
+      }
+      if (target.dataset && target.dataset.action === 'toggle-role-perm') {
+        const r = getRoleById(state.selectedRoleId);
+        if (!r || r.read_only) return;
+        const next = target.checked ? ['business:example:query'] : [];
+        state.roleDraftPerms = next;
+        renderApp();
+        return;
+      }
+      if (state.activeModal && target.name === 'role_ids') {
+        const id = Number(target.value);
+        const list = state.activeModal.form.role_ids;
+        if (target.checked && !list.includes(id)) list.push(id);
+        if (!target.checked) {
+          const i = list.indexOf(id);
+          if (i >= 0) list.splice(i, 1);
+        }
+        renderModal();
+        return;
+      }
+      if (state.activeModal && state.activeModal.type === 'link-pending' && target.name === 'member_id') {
+        state.activeModal.form.member_id = target.value;
+        state.activeModal.formError = '';
+        renderModal();
+      }
+    });
+
+    document.addEventListener('input', (event) => {
+      const target = event.target;
+      if (target.closest('#login-form')) {
+        if (target.name === 'username') state.loginForm.username = target.value;
+        if (target.name === 'password') state.loginForm.password = target.value;
+        return;
+      }
+      if (state.activeModal && state.activeModal.form && target.name in state.activeModal.form) {
+        state.activeModal.form[target.name] = target.value;
+        if (state.activeModal.errors) delete state.activeModal.errors[target.name];
+      }
+    });
+
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (form.id === 'login-form') {
+        handleLocalLoginSubmit(event);
+        return;
+      }
+      if (form.id === 'approve-pending-form' && state.activeModal) {
+        event.preventDefault();
+        const res = approvePendingAsNewMember(state.activeModal.sub, state.activeModal.form.display_name, state.activeModal.form.role_ids);
+        if (!res.ok) {
+          state.activeModal.errors = res.errors;
+          renderModal();
+          return;
+        }
+        state.activeModal = null;
+        state.membersTab = 'active';
+        renderAll();
+        showToast(`已开通纯芯境成员「${res.member.display_name}」，可从顶部模拟再次进入台账`, 'success');
+        return;
+      }
+      if (form.id === 'link-pending-form' && state.activeModal) {
+        event.preventDefault();
+        const res = linkPendingToExistingMember(state.activeModal.sub, state.activeModal.form.member_id);
+        if (!res.ok) {
+          state.activeModal.formError = res.formError;
+          renderModal();
+          return;
+        }
+        state.activeModal = null;
+        state.membersTab = 'active';
+        renderAll();
+        showToast(`已将芯境主体关联至已有成员「${res.member.display_name}」`, 'success');
+        return;
+      }
+      if (form.id === 'prelink-form' && state.activeModal) {
+        event.preventDefault();
+        const res = createPrelinkedMember(state.activeModal.form.sub, state.activeModal.form.display_name, state.activeModal.form.role_ids);
+        if (!res.ok) {
+          state.activeModal.errors = res.errors;
+          renderModal();
+          return;
+        }
+        state.activeModal = null;
+        state.membersTab = 'active';
+        renderAll();
+        showToast(`已预先关联成员「${res.member.display_name}」`, 'success');
+        return;
+      }
+      if (form.id === 'create-member-form' && state.activeModal) {
+        event.preventDefault();
+        const f = state.activeModal.form;
+        const errs = {};
+        const u = f.username.trim();
+        const n = f.display_name.trim();
+        if (!u || u.length > 30 || /\s/.test(u)) errs.username = '请输入 1–30 位无空白账号。';
+        else if (state.db.members.some((x) => x.username === u)) errs.username = '账号已存在（409）。';
+        if (!n || n.length > 30) errs.display_name = '请输入 1–30 字显示名。';
+        if (!f.password || f.password.length < 8) errs.password = '密码须至少 8 位。';
+        if (f.role_ids.length === 0) errs.role_ids = '至少选择一个角色。';
+        if (Object.keys(errs).length > 0) {
+          state.activeModal.errors = errs;
+          renderModal();
+          return;
+        }
+        state.db.members.push({
+          id: state.db.nextMemberId++,
+          username: u,
+          display_name: n,
+          password: f.password,
+          localAllowedInXinjing: false,
+          xinjingSub: null,
+          enabled: true,
+          role_ids: [...f.role_ids],
+          session_version: 1
+        });
+        state.activeModal = null;
+        renderAll();
+        showToast(`已新建本地成员「${n}」`, 'success');
+        return;
+      }
+      if (form.id === 'edit-roles-form' && state.activeModal) {
+        event.preventDefault();
+        const t = getMemberById(state.activeModal.memberId);
+        if (t) {
+          t.role_ids = [...state.activeModal.form.role_ids];
+          state.activeModal = null;
+          renderAll();
+          showToast(`已更新成员「${t.display_name}」角色`, 'success');
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (state.confirmDialog) {
+        state.confirmDialog = null;
+        renderConfirm();
+        return;
+      }
+      if (state.activeModal) {
+        state.activeModal = null;
+        renderModal();
+        return;
+      }
+      if (state.userMenuOpen) {
+        state.userMenuOpen = false;
+        renderApp();
+      }
+    });
+
+    window.addEventListener('resize', syncProtoBarHeight);
+    renderAll();
+  </script>
+</body>
+</html>

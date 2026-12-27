@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>产线工装台账 · 验收实拍</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--background,#fff);color:var(--foreground,#191d26);font:14px/1.6 var(--font-sans,"Microsoft YaHei UI",system-ui,sans-serif)}
+header,footer{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}header{margin:0 0 10px}header strong{font-size:17px;letter-spacing:.02em}header span,footer{font-size:12px;color:var(--muted-foreground,#5b6370)}header span{margin-left:auto}
+main{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+input{position:absolute;clip-path:inset(50%);height:1px;width:1px;margin:0}
+main>label{border:1px solid var(--border,#dadfe7);background:var(--background,#fff);padding:5px 11px;border-radius:var(--radius,8px);font-weight:500;cursor:pointer}
+main>input:checked+label{background:var(--primary,#184ea8);color:var(--primary-foreground,#fff);border-color:transparent}
+main>input:not(:checked)+label:hover{background:var(--accent,#ecf0f6);color:var(--accent-foreground,#152030)}
+input:focus-visible+*{outline:2px solid var(--ring,#116aea);outline-offset:1px}
+figure{display:none;margin:0;flex:0 0 100%;min-width:0}figcaption{padding:7px 0 9px}
+figure>div{border:1px solid var(--border,#ccd5e4);overflow:auto;border-radius:var(--radius,8px)}
+figure label{display:block;cursor:zoom-in}img{display:block;width:100%;height:auto}.zoom:checked+div{max-height:640px}.zoom:checked+div label{width:1440px;cursor:zoom-out}
+footer{padding-top:7px}
+#p0:checked~#f0,#p1:checked~#f1,#p2:checked~#f2,#p3:checked~#f3,#p4:checked~#f4,#p5:checked~#f5,#p6:checked~#f6{display:block}
+@media(max-width:480px){main>label{padding:4px 8px;font-size:13px}header{margin-bottom:8px}figcaption{font-size:13px}}
+</style>
+<header><strong>产线工装台账</strong><span>点击标签切换 · 点击截图放大</span></header>
+<main><input type="radio" id="p0" name="page" checked /><label for="p0">台账问答</label>
+<input type="radio" id="p1" name="page" /><label for="p1">撤回台账权</label>
+<input type="radio" id="p2" name="page" /><label for="p2">本地登录</label>
+<input type="radio" id="p3" name="page" /><label for="p3">角色授权</label>
+<input type="radio" id="p4" name="page" /><label for="p4">芯境首访</label>
+<input type="radio" id="p5" name="page" /><label for="p5">管理员开通</label>
+<input type="radio" id="p6" name="page" /><label for="p6">员工进入</label>
+<figure id="f0"><figcaption>陈宇询问哪些工装正在使用。助手查到一项，和左侧台账的在用记录一致。</figcaption><input class="zoom" id="z0" type="checkbox" aria-label="放大台账问答截图"><div><label for="z0"><img src="in-use.png" alt="台账问答实际页面"></label></div><footer>Java · React · Agent · PostgreSQL 17 · 本机模拟模型，截图为流式返回过程</footer></figure>
+<figure id="f1"><figcaption>管理员收回台账查询权。陈宇仍能回看上一次回答，再问同一问题时，助手拒绝查询。</figcaption><input class="zoom" id="z1" type="checkbox" aria-label="放大撤回台账权截图"><div><label for="z1"><img src="denied.png" alt="撤回台账权实际页面"></label></div><footer>同一登录 · 历史可回看 · 第二次没有成功取数</footer></figure>
+<figure id="f2"><figcaption>独立部署可以使用本地账号。管理员创建成员，登录页只填写账号和密码。</figcaption><input class="zoom" id="z2" type="checkbox" aria-label="放大本地登录截图"><div><label for="z2"><img src="../../foundation-local/react-preview/login-desktop.png" alt="本地登录实际页面"></label></div><footer>首批 React 桌面页面预览 · 测试数据</footer></figure>
+<figure id="f3"><figcaption>管理员给角色分配台账查阅权，再通过成员页将角色授予需要的人。</figcaption><input class="zoom" id="z3" type="checkbox" aria-label="放大角色授权截图"><div><label for="z3"><img src="../../foundation-local/react-preview/roles-desktop.png" alt="角色授权实际页面"></label></div><footer>首批 React 桌面页面预览 · 测试数据</footer></figure>
+<figure id="f4"><figcaption>韩梅在新标签页首次访问，页面提示等待授权。刷新也不会进入先前管理员的账号。</figcaption><input class="zoom" id="z4" type="checkbox" aria-label="放大芯境首访截图"><div><label for="z4"><img src="../../foundation-xinjing/platform-preview/pending.png" alt="芯境首访实际页面"></label></div><footer>Python · React · PostgreSQL 17 · 本机模拟芯境签发</footer></figure>
+<figure id="f5"><figcaption>管理员核实身份后为韩梅开通工装查阅权限。待授权列表和成员列表自动刷新。</figcaption><input class="zoom" id="z5" type="checkbox" aria-label="放大管理员开通截图"><div><label for="z5"><img src="../../foundation-xinjing/platform-preview/members.png" alt="管理员开通实际页面"></label></div><footer>Python · React · PostgreSQL 17 · 测试成员与角色</footer></figure>
+<figure id="f6"><figcaption>韩梅再次从芯境进入，直接看到三条工装记录。旧管理标签也随身份切换撤下了原列表。</figcaption><input class="zoom" id="z6" type="checkbox" aria-label="放大员工进入截图"><div><label for="z6"><img src="../../foundation-xinjing/platform-preview/ledger.png" alt="员工进入实际页面"></label></div><footer>Python · React · PostgreSQL 17 · 本机模拟芯境签发</footer></figure></main>
+</html>

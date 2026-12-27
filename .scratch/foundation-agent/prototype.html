@@ -1,0 +1,3096 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>产线工装台账 · 台账助手交互原型</title>
+  <style>
+    /* ==========================================================================
+       1. 宿主设计 Token（对齐 react-frontend-template/src/styles/tokens.css 与芯境 V3.2）
+       ========================================================================== */
+    :root {
+      color-scheme: light;
+
+      --app-font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      --app-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --app-color-brand: #2563eb;
+      --app-color-brand-active: #1769ff;
+      --app-color-brand-gradient: linear-gradient(135deg, #2174ff, #0757e7);
+      --app-color-brand-gradient-hover: linear-gradient(135deg, #1769ff, #0b4fd3);
+      --app-color-brand-soft-bg: rgba(37, 99, 235, 0.08);
+      --app-color-brand-soft-border: rgba(37, 99, 235, 0.24);
+
+      --app-color-success: #039855;
+      --app-color-success-bg: #ecfdf3;
+      --app-color-success-border: rgba(3, 152, 85, 0.22);
+      --app-color-warning: #d97706;
+      --app-color-warning-bg: #fff7ed;
+      --app-color-warning-border: rgba(217, 119, 6, 0.26);
+      --app-color-danger: #dc2626;
+      --app-color-danger-text: #b42318;
+      --app-color-danger-bg: #fef2f2;
+      --app-color-danger-border: rgba(220, 38, 38, 0.26);
+
+      --app-color-text-heading: #0f172a;
+      --app-color-text: #111827;
+      --app-color-text-secondary: #59616d;
+      --app-color-text-tertiary: #7b8494;
+      --app-color-text-menu: #25314c;
+
+      --app-color-bg-page-layer:
+        radial-gradient(circle at 86% 12%, rgba(55, 135, 255, 0.09), transparent 36%),
+        linear-gradient(132deg, #f8fbff 0%, #f5f8ff 43%, #ffffff 100%);
+      --app-color-bg-container: rgba(255, 255, 255, 0.94);
+      --app-color-bg-muted: #f8fafc;
+      --app-color-border: rgba(203, 216, 235, 0.9);
+      --app-color-border-subtle: #e7eef8;
+      --app-color-border-hover: rgba(173, 196, 227, 0.96);
+
+      --app-radius-sm: 8px;
+      --app-radius-md: 10px;
+      --app-radius-container: 10px;
+      --app-radius-control: 12px;
+      --app-radius-full: 999px;
+
+      --app-shadow-container: 0 18px 40px rgba(30, 64, 175, 0.045);
+      --app-shadow-control: 0 6px 18px rgba(56, 98, 160, 0.06);
+      --app-shadow-primary: 0 10px 22px rgba(23, 105, 255, 0.2);
+      --app-shadow-dropdown: 0 16px 36px rgba(15, 23, 42, 0.13);
+      --app-shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.16);
+
+      --proto-bar-h: 46px;
+      --topbar-h: 56px;
+      --drawer-w: 448px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ==========================================================================
+       2. 对话模块作用域变量（复用 agent-service-template/docs/prototype/chat-entries.html）
+       ========================================================================== */
+    .agent-chat-root,
+    .ag-launcher-fab {
+      --ag-font-sans: var(--app-font-family-sans);
+      --ag-font-mono: var(--app-font-family-mono);
+      --ag-brand: var(--app-color-brand);
+      --ag-brand-2: #1769ff;
+      --ag-brand-soft: rgba(37, 99, 235, 0.085);
+      --ag-brand-border: rgba(37, 99, 235, 0.28);
+      --ag-brand-hover: #1d4ed8;
+
+      --ag-bg-base: #ffffff;
+      --ag-bg-elevated: #ffffff;
+      --ag-bg-subtle: #f5f7fa;
+      --ag-bg-hover: rgba(38, 49, 72, 0.055);
+      --ag-bg-bubble-user: #eef4ff;
+      --ag-bg-code: #f6f8fa;
+
+      --ag-text-primary: var(--app-color-text-heading);
+      --ag-text-secondary: #525d6d;
+      --ag-text-tertiary: #7d8797;
+      --ag-text-caption: #94a0b2;
+
+      --ag-border-subtle: rgba(15, 23, 42, 0.07);
+      --ag-border: rgba(15, 23, 42, 0.12);
+      --ag-border-strong: rgba(15, 23, 42, 0.19);
+      --ag-frame-border: rgba(203, 216, 235, 0.96);
+
+      --ag-success: var(--app-color-success);
+      --ag-success-bg: var(--app-color-success-bg);
+      --ag-warn: var(--app-color-warning);
+      --ag-warn-bg: var(--app-color-warning-bg);
+      --ag-danger: var(--app-color-danger);
+      --ag-danger-bg: var(--app-color-danger-bg);
+
+      --ag-shadow-frame:
+        0 0 0 1px var(--ag-frame-border),
+        0 20px 50px -10px rgba(15, 23, 42, 0.18),
+        0 6px 18px -4px rgba(15, 23, 42, 0.07);
+      --ag-shadow-panel:
+        0 0 0 1px var(--ag-frame-border),
+        0 14px 36px -8px rgba(30, 64, 175, 0.08);
+      --ag-shadow-input:
+        0 4px 16px rgba(15, 23, 42, 0.05),
+        0 1px 3px rgba(15, 23, 42, 0.04);
+
+      color: var(--ag-text-primary);
+      font-family: var(--ag-font-sans);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: var(--app-color-bg-page-layer);
+      background-attachment: fixed;
+      color: var(--app-color-text);
+      font-family: var(--app-font-family-sans);
+      font-size: 14px;
+      line-height: 1.57;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      padding: 0;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--app-color-brand);
+      outline-offset: 2px;
+      box-shadow: var(--app-shadow-focus);
+    }
+
+    .mono {
+      font-family: var(--app-font-family-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    svg.ic {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    svg.ic-fill {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      stroke: none;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       3. 原型模拟控制条（深色隔离区，明确区分于下方浅色正式应用界面）
+       ========================================================================== */
+    .proto-console {
+      position: sticky;
+      top: 0;
+      z-index: 300;
+      min-height: var(--proto-bar-h);
+      padding: 7px 20px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-bottom: 2px dashed rgba(96, 165, 250, 0.42);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 12px;
+    }
+
+    .proto-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #bfdbfe;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .proto-badge__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #60a5fa;
+    }
+
+    .proto-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .proto-label {
+      color: #94a3b8;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .proto-seg {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .proto-seg button {
+      min-height: 26px;
+      padding: 2px 9px;
+      border-radius: 6px;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .proto-seg button:hover {
+      color: #ffffff;
+    }
+
+    .proto-seg button[aria-pressed="true"] {
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .proto-select {
+      height: 30px;
+      padding: 0 26px 0 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #1e293b;
+      color: #f1f5f9;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .proto-reset {
+      margin-left: auto;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .proto-reset:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       4. 正式应用壳层（完全延续第一批 React 预览界面：浅色单顶栏 + 主内容区）
+       ========================================================================== */
+    .product-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - var(--proto-bar-h));
+    }
+
+    .topbar {
+      position: sticky;
+      top: var(--proto-bar-h);
+      z-index: 100;
+      height: var(--topbar-h);
+      border-bottom: 1px solid var(--app-color-border);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 1320px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 32px;
+      transition: padding-right 0.22s var(--ease);
+    }
+
+    .topbar__left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .topbar__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--app-color-text-heading);
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      background: var(--app-color-brand-gradient);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(23, 105, 255, 0.2);
+      flex: 0 0 32px;
+    }
+
+    .brand-mark svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .topbar__divider {
+      width: 1px;
+      height: 18px;
+      background: var(--app-color-border);
+    }
+
+    .topbar__right {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .user-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 36px;
+      padding: 4px 10px 4px 5px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      color: var(--app-color-text-heading);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.14s, border-color 0.14s;
+    }
+
+    .user-trigger:hover,
+    .user-trigger[aria-expanded="true"] {
+      border-color: var(--app-color-border);
+      background: #ffffff;
+    }
+
+    .user-avatar {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #dbeafe, #eff6ff);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      color: var(--app-color-brand-active);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .user-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 220;
+      width: 236px;
+      padding: 6px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: var(--app-shadow-dropdown);
+    }
+
+    .user-dropdown__profile {
+      padding: 10px 10px 10px;
+    }
+
+    .user-dropdown__name {
+      color: var(--app-color-text-heading);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .user-dropdown__sub {
+      margin-top: 2px;
+      color: var(--app-color-text-secondary);
+      font-size: 12px;
+    }
+
+    .user-dropdown__perms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .user-dropdown__sep {
+      height: 1px;
+      margin: 4px 6px;
+      background: var(--app-color-border-subtle);
+    }
+
+    .user-dropdown__item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--app-color-text-menu);
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    .user-dropdown__item:hover {
+      background: #eef6ff;
+      color: var(--app-color-brand-active);
+    }
+
+    /* 按钮与标签 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.14s;
+    }
+
+    .btn--sm {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .btn--primary {
+      border-color: #1f63f3;
+      background: var(--app-color-brand-gradient);
+      color: #ffffff;
+      box-shadow: var(--app-shadow-primary);
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: var(--app-color-brand-gradient-hover);
+      box-shadow: 0 13px 26px rgba(23, 105, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .btn--primary-open {
+      border-color: var(--app-color-brand-soft-border);
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn--primary-open:hover:not(:disabled) {
+      background: #e2eeff;
+    }
+
+    .btn--secondary {
+      border-color: var(--app-color-border);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--app-color-text-menu);
+      box-shadow: var(--app-shadow-control);
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      border-color: var(--app-color-border-hover);
+      background: #ffffff;
+      color: var(--app-color-brand-active);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .tag--ok {
+      background: var(--app-color-success-bg);
+      color: var(--app-color-success);
+    }
+
+    .tag--brand {
+      background: #eff6ff;
+      color: var(--app-color-brand-active);
+    }
+
+    .tag--warn {
+      background: var(--app-color-warning-bg);
+      color: var(--app-color-warning);
+    }
+
+    .tag--err {
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger);
+    }
+
+    .tag--neutral {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    /* ==========================================================================
+       5. 业务主内容区（台账表 + 侧栏/内嵌布局联动）
+       ========================================================================== */
+    .workspace-wrap {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 32px 64px;
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      transition: padding-right 0.24s var(--ease), max-width 0.24s var(--ease);
+    }
+
+    /* 桌面宽屏打开右侧栏时，业务主内容平滑让出右侧空间，方便边看台账边问助手 */
+    body[data-entry-mode="drawer"][data-assistant-open="true"] .workspace-wrap {
+      max-width: 100%;
+      padding-right: calc(var(--drawer-w) + 34px);
+    }
+
+    .business-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .page-header__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .page-header__desc {
+      margin: 6px 0 0;
+      color: var(--app-color-text-secondary);
+      font-size: 14px;
+    }
+
+    .page-header__actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    .surface-card {
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-container);
+      background: var(--app-color-bg-container);
+      box-shadow: var(--app-shadow-container);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .data-table thead th {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--app-color-border-subtle);
+      background: var(--app-color-bg-muted);
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .data-table tbody td {
+      padding: 15px 18px;
+      border-bottom: 1px solid #eef2f7;
+      color: var(--app-color-text);
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .data-table tbody tr:hover td {
+      background: #f8fbff;
+    }
+
+    .data-table tbody tr.is-highlighted td {
+      background: #eff6ff;
+    }
+
+    .cell-id {
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+    }
+
+    .cell-title {
+      color: var(--app-color-text-heading);
+      font-weight: 600;
+    }
+
+    .cell-desc {
+      color: #334155;
+    }
+
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--app-color-border-subtle);
+      background: rgba(248, 250, 252, 0.78);
+      color: var(--app-color-text-secondary);
+      font-size: 13px;
+    }
+
+    .state-card {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      max-width: 540px;
+      margin: 36px auto;
+      padding: 40px 28px;
+      border: 1px solid var(--app-color-border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--app-shadow-container);
+      text-align: center;
+    }
+
+    .state-card__icon {
+      display: grid;
+      place-items: center;
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 1px solid var(--app-color-danger-border);
+      background: var(--app-color-danger-bg);
+      color: var(--app-color-danger);
+    }
+
+    .state-card__icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .state-card__title {
+      margin: 0;
+      color: var(--app-color-text-heading);
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .state-card__desc {
+      margin: 0;
+      max-width: 420px;
+      color: var(--app-color-text-secondary);
+      line-height: 1.6;
+    }
+
+    .state-card__code {
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 12px;
+    }
+
+    .state-card__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* ==========================================================================
+       6. 四种助手承载容器（侧栏默认交付重点 + 悬浮窗 + 页面内嵌 + 独立完整页）
+       ========================================================================== */
+    /* 6.1 右侧滑出侧栏 ChatDrawer（交付重点，带左边缘拖拽调宽） */
+    .drawer-backdrop {
+      position: fixed;
+      inset: calc(var(--proto-bar-h) + var(--topbar-h)) 0 0 0;
+      z-index: 140;
+      background: rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(2px);
+      display: none;
+    }
+
+    .mount-drawer {
+      position: fixed;
+      top: calc(var(--proto-bar-h) + var(--topbar-h) + 12px);
+      right: 14px;
+      bottom: 14px;
+      width: min(var(--drawer-w), calc(100vw - 24px));
+      z-index: 160;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--ag-shadow-frame);
+      animation: slideIn 0.2s var(--ease);
+    }
+
+    .drawer-resizer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      cursor: ew-resize;
+      z-index: 30;
+    }
+
+    .drawer-resizer:hover {
+      background: rgba(37, 99, 235, 0.22);
+    }
+
+    /* 6.2 右下角悬浮窗 ChatWidget + 圆形悬浮触发球 */
+    .mount-floating {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: min(444px, calc(100vw - 24px));
+      height: min(620px, calc(100dvh - var(--proto-bar-h) - var(--topbar-h) - 32px));
+      z-index: 165;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--ag-shadow-frame);
+      animation: popIn 0.2s var(--ease);
+      transform-origin: bottom right;
+    }
+
+    .ag-launcher-fab {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 170;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--ag-brand), var(--ag-brand-2));
+      color: #ffffff;
+      box-shadow: 0 12px 28px -4px rgba(37, 99, 235, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+
+    .ag-launcher-fab:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 16px 32px -4px rgba(37, 99, 235, 0.52);
+    }
+
+    .ag-launcher-fab svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .fab-pulse {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 2px solid #ffffff;
+    }
+
+    /* 6.3 页面内嵌面板 ChatPanel */
+    .mount-panel {
+      width: clamp(390px, 36%, 470px);
+      height: calc(100dvh - var(--proto-bar-h) - var(--topbar-h) - 56px);
+      min-height: 520px;
+      max-height: 760px;
+      position: sticky;
+      top: calc(var(--proto-bar-h) + var(--topbar-h) + 24px);
+      flex: 0 0 auto;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--ag-shadow-panel);
+    }
+
+    /* 6.4 独立完整页 ChatPage 预览容器 */
+    .standalone-shell {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 264px minmax(0, 1fr);
+      height: calc(100dvh - var(--proto-bar-h) - var(--topbar-h));
+      min-height: 520px;
+      background: #ffffff;
+    }
+
+    .standalone-sidebar {
+      border-right: 1px solid var(--app-color-border-subtle);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 12px;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .standalone-main {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ==========================================================================
+       7. 复用 Agent 对话组件内部样式（.agent-chat-root）
+       ========================================================================== */
+    .agent-chat-root {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background: var(--ag-bg-base);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .emb-header {
+      height: 54px;
+      padding: 0 12px 0 16px;
+      border-bottom: 1px solid var(--ag-border-subtle);
+      background: var(--ag-bg-base);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .agent-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .agent-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--ag-brand), var(--ag-brand-2));
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .agent-titles {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .agent-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .agent-name {
+      font-size: 14.5px;
+      font-weight: 650;
+      color: var(--ag-text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ai-tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--ag-brand-soft);
+      color: var(--ag-brand);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .agent-subtitle {
+      font-size: 11.5px;
+      color: var(--ag-text-tertiary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .hdr-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ag-text-secondary);
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .hdr-icon-btn:hover:not(:disabled) {
+      background: var(--ag-bg-hover);
+      color: var(--ag-text-primary);
+    }
+
+    .hdr-icon-btn[aria-pressed="true"] {
+      background: var(--ag-brand-soft);
+      color: var(--ag-brand);
+    }
+
+    /* 历史记录滑出浮层 */
+    .history-panel {
+      position: absolute;
+      top: 54px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: var(--ag-bg-base);
+      display: flex;
+      flex-direction: column;
+      animation: fadeSlide 0.16s var(--ease);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .history-top {
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--ag-border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .history-search {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--ag-border);
+      background: var(--ag-bg-subtle);
+      font-size: 13px;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hist-group-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ag-text-tertiary);
+      padding: 4px 8px 2px;
+    }
+
+    .hist-row {
+      display: flex;
+      align-items: center;
+      border-radius: 10px;
+      transition: background 0.14s;
+    }
+
+    .hist-row:hover {
+      background: var(--ag-bg-hover);
+    }
+
+    .hist-row.active {
+      background: var(--ag-brand-soft);
+      color: var(--ag-brand);
+    }
+
+    .hist-pick {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hist-pick strong {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-pick small {
+      font-size: 11.5px;
+      color: var(--ag-text-tertiary);
+    }
+
+    /* 消息区 */
+    .emb-feed {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 18px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ag-border-strong) transparent;
+    }
+
+    .standalone-main .emb-feed,
+    .standalone-main .emb-composer-dock {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .emb-welcome {
+      margin: auto 0;
+      padding: 18px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .welcome-logo-lg {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--ag-brand), var(--ag-brand-2));
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
+    }
+
+    .welcome-logo-lg svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .emb-welcome h2 {
+      margin: 2px 0 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ag-text-primary);
+    }
+
+    .emb-welcome p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ag-text-secondary);
+      max-width: 320px;
+    }
+
+    .emb-suggestions {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 360px;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .emb-sug {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--ag-border);
+      background: var(--ag-bg-elevated);
+      font-size: 13.5px;
+      color: var(--ag-text-primary);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+
+    .emb-sug:hover:not(:disabled) {
+      border-color: var(--ag-brand-border);
+      background: var(--ag-brand-soft);
+      color: var(--ag-brand);
+    }
+
+    /* 对话轮次 */
+    .turn {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .user-bubble {
+      margin-left: auto;
+      max-width: 86%;
+      padding: 9px 15px;
+      border-radius: 18px 18px 6px 18px;
+      background: var(--ag-bg-bubble-user);
+      color: var(--ag-text-primary);
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .assistant-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-trace {
+      border-radius: 12px;
+      background: var(--ag-bg-subtle);
+      border: 1px solid var(--ag-border-subtle);
+      overflow: hidden;
+    }
+
+    .step-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: var(--ag-text-secondary);
+      text-align: left;
+    }
+
+    .step-trigger:hover {
+      background: rgba(15, 23, 42, 0.025);
+    }
+
+    .step-chevron {
+      margin-left: auto;
+      transition: transform 0.16s;
+    }
+
+    .step-trace.open .step-chevron {
+      transform: rotate(90deg);
+    }
+
+    .step-list {
+      border-top: 1px solid var(--ag-border-subtle);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tool-row {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #ffffff;
+      border: 1px solid var(--ag-border-subtle);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tool-row__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-pre {
+      margin: 0;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--ag-bg-code);
+      color: #334155;
+      font: 11.5px/1.5 var(--ag-font-mono);
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(37, 99, 235, 0.22);
+      border-top-color: var(--ag-brand);
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .prose {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ag-text-primary);
+    }
+
+    .prose p {
+      margin: 0 0 8px;
+    }
+
+    .prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    .prose ul {
+      margin: 6px 0 8px;
+      padding-left: 20px;
+    }
+
+    .prose li {
+      margin: 3px 0;
+    }
+
+    .stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      margin-left: 3px;
+      vertical-align: -2px;
+      border-radius: 2px;
+      background: var(--ag-brand);
+      animation: blink 0.8s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      to { opacity: 0.15; }
+    }
+
+    .notice-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .notice-box--warn {
+      background: var(--ag-warn-bg);
+      border: 1px solid var(--app-color-warning-border);
+      color: #9a3412;
+    }
+
+    .notice-box--err {
+      background: var(--ag-danger-bg);
+      border: 1px solid var(--app-color-danger-border);
+      color: var(--app-color-danger-text);
+    }
+
+    .turn-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ag-text-tertiary);
+    }
+
+    .branch-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: var(--ag-bg-subtle);
+      color: var(--ag-text-secondary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .branch-box button {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .branch-box button:hover:not(:disabled) {
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .mini-act {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      color: var(--ag-text-tertiary);
+      font-size: 12px;
+    }
+
+    .mini-act:hover:not(:disabled) {
+      background: var(--ag-bg-hover);
+      color: var(--ag-text-primary);
+    }
+
+    /* 胶囊输入舱 */
+    .emb-composer-dock {
+      position: relative;
+      padding: 6px 16px 14px;
+      background: var(--ag-bg-base);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .emb-composer-dock::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 8px;
+      top: -16px;
+      height: 16px;
+      background: linear-gradient(to bottom, transparent, var(--ag-bg-base));
+      pointer-events: none;
+    }
+
+    .emb-composer {
+      border-radius: 20px;
+      border: 1px solid var(--ag-border);
+      background: var(--ag-bg-elevated);
+      box-shadow: var(--ag-shadow-input);
+      padding: 10px 12px 8px 14px;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+
+    .emb-composer:focus-within {
+      border-color: var(--ag-brand-border);
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.1);
+    }
+
+    .emb-composer textarea {
+      width: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 40px;
+      max-height: 112px;
+      padding: 0;
+    }
+
+    .emb-composer textarea::placeholder {
+      color: var(--ag-text-caption);
+    }
+
+    .emb-composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .scope-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--ag-bg-subtle);
+      border: 1px solid var(--ag-border-subtle);
+      color: var(--ag-text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .scope-pill--warn {
+      background: var(--ag-warn-bg);
+      border-color: var(--app-color-warning-border);
+      color: #9a3412;
+    }
+
+    .send-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--ag-brand);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.14s, transform 0.14s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--ag-brand-hover);
+    }
+
+    .send-btn--stop {
+      background: #0f172a;
+    }
+
+    .send-btn--stop:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    /* 顶部居中轻提示（不遮挡按钮与顶栏菜单） */
+    .toast-stack {
+      position: fixed;
+      top: calc(var(--proto-bar-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 400;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(460px, calc(100vw - 28px));
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--app-color-border);
+      background: rgba(255, 255, 255, 0.98);
+      color: var(--app-color-text-heading);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--app-shadow-dropdown);
+    }
+
+    .toast--ok { border-color: var(--app-color-success-border); }
+    .toast--ok svg { color: var(--app-color-success); }
+    .toast--warn { border-color: var(--app-color-warning-border); }
+    .toast--warn svg { color: var(--app-color-warning); }
+    .toast--err { border-color: var(--app-color-danger-border); }
+    .toast--err svg { color: var(--app-color-danger); }
+
+    /* ==========================================================================
+       8. 响应式适配（1440 / 1366 / 960 / 740 / 390 无整页横向滚动）
+       ========================================================================== */
+    @media (max-width: 1159px) {
+      body[data-entry-mode="drawer"][data-assistant-open="true"] .workspace-wrap {
+        padding-right: 24px;
+      }
+
+      body[data-entry-mode="drawer"][data-assistant-open="true"] .drawer-backdrop {
+        display: block;
+      }
+    }
+
+    @media (max-width: 959px) {
+      .topbar__inner,
+      .workspace-wrap {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      .workspace-wrap {
+        flex-direction: column;
+      }
+
+      .mount-panel {
+        width: 100%;
+        position: static;
+        height: 540px;
+        min-height: 460px;
+      }
+
+      .standalone-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: calc(100dvh - var(--proto-bar-h) - var(--topbar-h));
+      }
+
+      .standalone-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--app-color-border-subtle);
+      }
+    }
+
+    @media (max-width: 740px) {
+      .proto-console {
+        padding: 8px 12px;
+        gap: 6px 10px;
+      }
+
+      .topbar__inner {
+        padding: 0 16px;
+      }
+
+      .workspace-wrap {
+        padding: 18px 16px 64px;
+      }
+
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .page-header__title {
+        font-size: 22px;
+      }
+
+      .mount-drawer {
+        top: calc(var(--proto-bar-h) + var(--topbar-h));
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        border-radius: 0;
+      }
+
+      .mount-floating {
+        right: 12px;
+        left: 12px;
+        bottom: 12px;
+        width: auto;
+        height: min(560px, calc(100dvh - var(--proto-bar-h) - var(--topbar-h) - 24px));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-entry-mode="drawer" data-assistant-open="false">
+  <!-- 原型模拟控制条（非正式页面元素，与下方正式应用视觉隔离） -->
+  <aside id="proto-console" class="proto-console" aria-label="原型状态控制（非正式页面元素）"></aside>
+
+  <!-- 正式应用页面壳层 -->
+  <div id="product-root" class="product-shell"></div>
+
+  <!-- 窄屏侧栏遮罩 -->
+  <div id="drawer-backdrop" class="drawer-backdrop" data-action="close-assistant"></div>
+
+  <!-- 侧栏 / 悬浮窗 / 悬浮球挂载层 -->
+  <aside id="drawer-mount" class="mount-drawer" aria-label="台账助手右侧栏" hidden>
+    <div id="drawer-resizer" class="drawer-resizer" title="拖拽调整侧栏宽度"></div>
+    <div id="drawer-slot" style="width:100%;height:100%;"></div>
+  </aside>
+
+  <aside id="floating-mount" class="mount-floating" aria-label="台账助手悬浮窗" hidden>
+    <div id="floating-slot" style="width:100%;height:100%;"></div>
+  </aside>
+
+  <button id="launcher-fab" type="button" class="ag-launcher-fab" data-action="open-assistant" aria-label="打开台账助手" hidden></button>
+
+  <!-- 顶部居中轻提示 -->
+  <div id="toast-root" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    'use strict';
+
+    /* ==========================================================================
+       内联 SVG 图标（零外网资源）
+       ========================================================================== */
+    const ICONS = {
+      brand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="4.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="14.5" width="7" height="5" rx="1.5"/><path d="M13.5 17h7"/><path d="M17 13.5v7"/></svg>`,
+      spark: `<svg class="ic-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.6 9.4 21.5 12l-6.9 2.6L12 21.5l-2.6-6.9L2.5 12l6.9-2.6L12 2.5zm6.5 13.2 1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1 1-2.3z"/></svg>`,
+      refresh: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2.3 5.7"/><path d="M20 4v7h-7"/></svg>`,
+      chevronDown: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
+      chevronRight: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
+      chevronLeft: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,
+      arrowLeft: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg>`,
+      plus: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+      history: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>`,
+      dockRight: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg>`,
+      floatWin: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="11" y="10" width="7" height="7" rx="1.5"/></svg>`,
+      close: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>`,
+      send: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>`,
+      stop: `<svg class="ic-fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>`,
+      lock: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+      check: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></svg>`,
+      alert: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/></svg>`,
+      copy: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+      retry: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.4-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.4 6.3L21 16"/><path d="M16 16h5v5"/></svg>`,
+      tool: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.8 1.8 0 0 0 2.5 2.5l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.5-2.5 2.1-2.1z"/></svg>`
+    };
+
+    /* ==========================================================================
+       模拟数据（与 Java ExampleService.java 和 .scratch/foundation-agent/design.md 严格一致）
+       ========================================================================== */
+    const APP_TITLE = '产线工装台账';
+    const DEFAULT_QUESTION = '目前有哪些工装正在使用';
+
+    const FIXTURE_PRESETS = {
+      default: {
+        label: '默认 3 条（1 条在用）',
+        items: [
+          { id: 1, name: '晶圆载具定位治具', area: '一号洁净间 A 区', status: '在用', custodian: '周琳' },
+          { id: 2, name: '封装引线框架压块', area: '封装车间 B 区', status: '备用', custodian: '陈宇' },
+          { id: 3, name: '测试插座校准治具', area: '测试中心 C 区', status: '校准中', custodian: '李珊' }
+        ]
+      },
+      two_in_use: {
+        label: '2 条在用',
+        items: [
+          { id: 1, name: '晶圆载具定位治具', area: '一号洁净间 A 区', status: '在用', custodian: '周琳' },
+          { id: 2, name: '封装引线框架压块', area: '封装车间 B 区', status: '在用', custodian: '陈宇' },
+          { id: 3, name: '测试插座校准治具', area: '测试中心 C 区', status: '校准中', custodian: '李珊' }
+        ]
+      },
+      none_in_use: {
+        label: '0 条在用（空集）',
+        items: [
+          { id: 1, name: '晶圆载具定位治具', area: '一号洁净间 A 区', status: '备用', custodian: '周琳' },
+          { id: 2, name: '封装引线框架压块', area: '封装车间 B 区', status: '备用', custodian: '陈宇' },
+          { id: 3, name: '测试插座校准治具', area: '测试中心 C 区', status: '校准中', custodian: '李珊' }
+        ]
+      }
+    };
+
+    const MEMBERS = {
+      zhoulin: {
+        id: '2',
+        username: 'lin.zhou',
+        display_name: '周琳',
+        roleLabel: '产线台账员'
+      },
+      chenyu: {
+        id: '3',
+        username: 'yu.chen',
+        display_name: '陈宇',
+        roleLabel: '封装线工艺员'
+      }
+    };
+
+    function createInitialState() {
+      return {
+        entryMode: 'drawer', // 'drawer' | 'floating' | 'panel' | 'standalone'
+        assistantOpen: false, // 启动时停留在台账页，由业务操作「台账助手」打开右侧栏
+        fixtureKey: 'default',
+        activeMemberKey: 'zhoulin',
+        // 成员各自独立权限（用于演示撤台账权 / 撤助手权 / 切人隔离）
+        memberPerms: {
+          zhoulin: { ledger: true, agent: true },
+          chenyu: { ledger: true, agent: true }
+        },
+        // 成员完全隔离的会话存储（切换成员绝不继承对话、草稿或历史）
+        chatByMember: {
+          zhoulin: {
+            sessions: [],
+            activeSessionId: null,
+            draft: '',
+            historyOpen: false,
+            historySearch: ''
+          },
+          chenyu: {
+            sessions: [],
+            activeSessionId: null,
+            draft: '',
+            historyOpen: false,
+            historySearch: ''
+          }
+        },
+        userMenuOpen: false,
+        highlightedIds: [],
+        toasts: [],
+        nextSeq: 1,
+        activeTimers: [],
+        activeRunToken: null
+      };
+    }
+
+    let state = createInitialState();
+
+    /* ==========================================================================
+       工具函数
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function currentMember() {
+      return MEMBERS[state.activeMemberKey];
+    }
+
+    function currentPerms() {
+      return state.memberPerms[state.activeMemberKey];
+    }
+
+    function currentChat() {
+      return state.chatByMember[state.activeMemberKey];
+    }
+
+    function currentFixtures() {
+      return FIXTURE_PRESETS[state.fixtureKey].items;
+    }
+
+    function getInUseTooling() {
+      return currentFixtures()
+        .filter((row) => row.status === '在用')
+        .map((row) => ({ id: row.id, name: row.name }));
+    }
+
+    function getActiveSession() {
+      const chat = currentChat();
+      if (!chat.activeSessionId) return null;
+      return chat.sessions.find((s) => s.id === chat.activeSessionId) || null;
+    }
+
+    function isAnyRunActive(chat = currentChat()) {
+      return chat.sessions.some((s) =>
+        s.turns.some((t) => t.attempts.some((a) => a.status === 'streaming' || a.status === 'running_tool'))
+      );
+    }
+
+    function clearRunTimers() {
+      state.activeTimers.forEach((id) => window.clearTimeout(id));
+      state.activeTimers = [];
+      state.activeRunToken = null;
+    }
+
+    function schedule(fn, delay) {
+      const id = window.setTimeout(fn, delay);
+      state.activeTimers.push(id);
+      return id;
+    }
+
+    function showToast(message, type = 'info') {
+      const id = Date.now() + Math.random();
+      state.toasts = [...state.toasts.slice(-1), { id, message, type }];
+      renderToasts();
+      window.setTimeout(() => {
+        state.toasts = state.toasts.filter((t) => t.id !== id);
+        renderToasts();
+      }, 2800);
+    }
+
+    function getScenarioValue() {
+      if (state.activeMemberKey === 'chenyu') return 'switch_chenyu';
+      const p = state.memberPerms.zhoulin;
+      if (p.ledger && p.agent) return 'full';
+      if (!p.ledger && p.agent) return 'revoke_ledger';
+      if (p.ledger && !p.agent) return 'revoke_agent';
+      return 'revoke_both';
+    }
+
+    function formatNowTime() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    /* ==========================================================================
+       权限变化与换人清理（严格按 spec.md A1–A4 与 design.md 执行）
+       ========================================================================== */
+    function abortRunningForMember(memberKey, reasonText) {
+      clearRunTimers();
+      const chat = state.chatByMember[memberKey];
+      chat.sessions.forEach((s) => {
+        s.turns.forEach((t) => {
+          t.attempts.forEach((a) => {
+            if (a.status === 'streaming' || a.status === 'running_tool') {
+              a.status = 'revoked';
+              a.answer = '';
+              a.error = reasonText;
+              if (a.tool) {
+                a.tool.status = 'denied';
+                a.tool.summary = '复核失败 · 已停止交付';
+              }
+            }
+          });
+        });
+      });
+    }
+
+    function applyScenario(scenario) {
+      const prevMember = state.activeMemberKey;
+
+      if (scenario === 'switch_chenyu') {
+        if (prevMember !== 'chenyu') {
+          abortRunningForMember(prevMember, '已切换账号，原登录运行已停止。');
+          state.chatByMember[prevMember].historyOpen = false;
+        }
+        state.activeMemberKey = 'chenyu';
+        state.memberPerms.chenyu = { ledger: true, agent: true };
+        state.highlightedIds = [];
+        state.userMenuOpen = false;
+        // 切换成员不继承周琳的对话与草稿（陈宇使用自己空白上下文）
+        state.chatByMember.chenyu.historyOpen = false;
+        renderAll();
+        showToast('已切换为成员「陈宇」，对话上下文与草稿已完全隔离', 'ok');
+        return;
+      }
+
+      if (prevMember !== 'zhoulin') {
+        abortRunningForMember(prevMember, '已切换账号，原登录运行已停止。');
+        state.activeMemberKey = 'zhoulin';
+        state.highlightedIds = [];
+      }
+
+      if (scenario === 'full') {
+        state.memberPerms.zhoulin = { ledger: true, agent: true };
+        renderAll();
+        showToast('已恢复「周琳」台账查看与助手使用两项权限', 'ok');
+        return;
+      }
+
+      if (scenario === 'revoke_ledger') {
+        state.memberPerms.zhoulin = { ledger: false, agent: true };
+        state.highlightedIds = [];
+        // 撤台账权：停止未交付的在途查询，但保留已交付历史供回看
+        abortRunningForMember('zhoulin', 'access.closed · 台账权限已撤销，未交付内容已停止。');
+        renderAll();
+        showToast('已撤销「查看示例业务」权限：可回看已交付回答，禁止重查与重试', 'warn');
+        return;
+      }
+
+      if (scenario === 'revoke_agent') {
+        state.memberPerms.zhoulin = { ledger: true, agent: false };
+        state.highlightedIds = [];
+        // 撤助手权：立即终止运行、收起助手并清理本地记录（台账仍可正常访问）
+        clearRunTimers();
+        state.assistantOpen = false;
+        state.chatByMember.zhoulin = {
+          sessions: [],
+          activeSessionId: null,
+          draft: '',
+          historyOpen: false,
+          historySearch: ''
+        };
+        renderAll();
+        showToast('已撤销「使用助手」权限：助手已收起并清理本地记录，台账不受影响', 'err');
+      }
+    }
+
+    function setEntryMode(mode) {
+      state.entryMode = mode;
+      if (mode === 'panel' || mode === 'standalone') {
+        if (currentPerms().agent) {
+          state.assistantOpen = true;
+        }
+      }
+      renderAll();
+    }
+
+    /* ==========================================================================
+       对话运行引擎（流式等待 -> 只读工具查询 -> 流式作答，严格同源）
+       ========================================================================== */
+    function buildAnswerMarkdown(items) {
+      if (items.length === 0) {
+        return '根据本次授权查询结果，当前产线工装台账中**没有**处于「在用」状态的工装。';
+      }
+      const lines = items.map((item) => `- 编号 **${item.id}**：**${item.name}**（状态：在用）`);
+      return `根据本次对产线工装台账的只读查询，目前共有 **${items.length}** 项工装正在使用：\n\n${lines.join('\n')}`;
+    }
+
+    function renderMarkdownLite(md) {
+      const lines = md.split('\n');
+      let html = '';
+      let inList = false;
+      lines.forEach((raw) => {
+        const line = raw.trim();
+        if (!line) {
+          if (inList) {
+            html += '</ul>';
+            inList = false;
+          }
+          return;
+        }
+        const formatted = escapeHtml(line).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        if (formatted.startsWith('- ')) {
+          if (!inList) {
+            html += '<ul>';
+            inList = true;
+          }
+          html += `<li>${formatted.slice(2)}</li>`;
+        } else {
+          if (inList) {
+            html += '</ul>';
+            inList = false;
+          }
+          html += `<p>${formatted}</p>`;
+        }
+      });
+      if (inList) html += '</ul>';
+      return html;
+    }
+
+    function ensureActiveSession(firstQuestion) {
+      const chat = currentChat();
+      let session = getActiveSession();
+      if (!session) {
+        session = {
+          id: `s_${state.nextSeq++}`,
+          title: firstQuestion.slice(0, 22),
+          timeLabel: formatNowTime(),
+          turns: []
+        };
+        chat.sessions.unshift(session);
+        chat.activeSessionId = session.id;
+      }
+      return session;
+    }
+
+    function startAssistantRun(questionText, retryTurnId = null) {
+      const memberKey = state.activeMemberKey;
+      const perms = state.memberPerms[memberKey];
+      const chat = state.chatByMember[memberKey];
+
+      if (!perms.agent) {
+        showToast('当前账号缺少「使用助手」权限（403）', 'err');
+        return;
+      }
+      if (isAnyRunActive(chat)) {
+        showToast('当前会话正在运行中，请等待完成或先点击停止', 'warn');
+        return;
+      }
+
+      const text = (questionText || '').trim();
+      if (!text) return;
+
+      let session;
+      let turn;
+      if (retryTurnId) {
+        session = getActiveSession();
+        if (!session) return;
+        turn = session.turns.find((t) => t.id === retryTurnId);
+        if (!turn) return;
+      } else {
+        session = ensureActiveSession(text);
+        turn = {
+          id: `t_${state.nextSeq++}`,
+          question: text,
+          activeAttemptIndex: 0,
+          attempts: []
+        };
+        session.turns.push(turn);
+        session.timeLabel = formatNowTime();
+        chat.draft = '';
+      }
+
+      const attempt = {
+        id: `r_${state.nextSeq++}`,
+        status: 'running_tool', // 'running_tool' | 'streaming' | 'completed' | 'denied' | 'stopped' | 'revoked'
+        stepExpanded: true,
+        tool: {
+          name: 'list_in_use_tooling',
+          label: '查询在用工装（只读）',
+          status: 'running', // 'running' | 'available' | 'denied'
+          summary: '正在核验登录会话与「查看示例业务」权限…',
+          payload: null
+        },
+        answer: '',
+        rawMarkdown: '',
+        error: ''
+      };
+
+      turn.attempts.push(attempt);
+      turn.activeAttemptIndex = turn.attempts.length - 1;
+
+      const runToken = Symbol('run');
+      clearRunTimers();
+      state.activeRunToken = runToken;
+      renderAll();
+      scrollChatToBottom();
+
+      // 阶段 1：模拟 decide + 只读工具查询（520ms）
+      schedule(() => {
+        if (state.activeRunToken !== runToken || state.activeMemberKey !== memberKey) return;
+        const livePerms = state.memberPerms[memberKey];
+        if (!livePerms.agent) return;
+
+        // 撤台账权时：禁止重新查、重试或复用受限结果
+        if (!livePerms.ledger) {
+          attempt.status = 'denied';
+          attempt.stepExpanded = true;
+          attempt.tool.status = 'denied';
+          attempt.tool.summary = '403 access_denied · 缺少 business:example:query';
+          attempt.tool.payload = JSON.stringify({ error: { code: 'access_denied' } }, null, 2);
+          attempt.error = retryTurnId
+            ? '当前账号已失去「查看示例业务」权限，无法重试或复用受限台账结果；您仍可回看上方已交付的历史回答。'
+            : '当前账号缺少「查看示例业务」权限，助手不能代查产线工装台账，也不会根据猜测作答。';
+          state.activeRunToken = null;
+          renderAll();
+          scrollChatToBottom();
+          return;
+        }
+
+        const inUseItems = getInUseTooling();
+        attempt.status = 'streaming';
+        attempt.stepExpanded = false; // 正文开始输出后自动收起为单行摘要
+        attempt.tool.status = 'available';
+        attempt.tool.summary = `已调用 1 个只读工具 · 返回 ${inUseItems.length} 条在用工装`;
+        attempt.tool.payload = JSON.stringify({ items: inUseItems }, null, 2);
+
+        const fullMarkdown = buildAnswerMarkdown(inUseItems);
+        attempt.rawMarkdown = fullMarkdown;
+
+        // 高亮台账表中命中的在用行，便于对照核验
+        state.highlightedIds = inUseItems.map((i) => i.id);
+
+        // 阶段 2：逐段流式输出正文
+        const chunks = [];
+        for (let i = 0; i < fullMarkdown.length; i += 6) {
+          chunks.push(fullMarkdown.slice(i, i + 6));
+        }
+
+        let idx = 0;
+        const pump = () => {
+          if (state.activeRunToken !== runToken || state.activeMemberKey !== memberKey) return;
+          if (!state.memberPerms[memberKey].agent || !state.memberPerms[memberKey].ledger) return;
+
+          if (idx < chunks.length) {
+            attempt.answer += chunks[idx++];
+            renderChatContainersOnly();
+            scrollChatToBottom();
+            schedule(pump, 42);
+          } else {
+            attempt.status = 'completed';
+            state.activeRunToken = null;
+            renderAll();
+            scrollChatToBottom();
+          }
+        };
+
+        renderAll();
+        scrollChatToBottom();
+        schedule(pump, 80);
+      }, 520);
+    }
+
+    function stopCurrentRun() {
+      if (!state.activeRunToken) return;
+      clearRunTimers();
+      const session = getActiveSession();
+      if (session) {
+        session.turns.forEach((t) => {
+          const att = t.attempts[t.activeAttemptIndex];
+          if (att && (att.status === 'streaming' || att.status === 'running_tool')) {
+            att.status = 'stopped';
+            if (att.tool && att.tool.status === 'running') {
+              att.tool.status = 'denied';
+              att.tool.summary = '用户已停止本次查询';
+            }
+          }
+        });
+      }
+      renderAll();
+      showToast('已停止本轮回答', 'info');
+    }
+
+    function scrollChatToBottom() {
+      window.requestAnimationFrame(() => {
+        document.querySelectorAll('.emb-feed').forEach((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
+      });
+    }
+
+    /* ==========================================================================
+       渲染 1：顶部原型模拟控制条（深色隔离）
+       ========================================================================== */
+    function renderProtoConsole() {
+      const root = document.getElementById('proto-console');
+      const modes = [
+        { key: 'drawer', label: '右侧栏（交付重点）' },
+        { key: 'floating', label: '悬浮窗' },
+        { key: 'panel', label: '页面内嵌' },
+        { key: 'standalone', label: '独立完整页' }
+      ];
+      const scenario = getScenarioValue();
+
+      root.innerHTML = `
+        <span class="proto-badge" title="以下控件仅用于原型体验，不包含在正式产品中">
+          <span class="proto-badge__dot"></span>
+          <span>原型模拟控制（非正式界面）</span>
+        </span>
+
+        <div class="proto-group">
+          <span class="proto-label">入口形态</span>
+          <div class="proto-seg" role="group" aria-label="切换助手入口形态">
+            ${modes.map((m) => `
+              <button
+                type="button"
+                data-action="set-entry-mode"
+                data-mode="${m.key}"
+                aria-pressed="${state.entryMode === m.key ? 'true' : 'false'}"
+              >${m.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="proto-group">
+          <label class="proto-label" for="proto-scenario">身份与权限模拟</label>
+          <select id="proto-scenario" class="proto-select" data-action="change-scenario">
+            <option value="full" ${scenario === 'full' ? 'selected' : ''}>周琳（台账 + 助手两权齐全）</option>
+            <option value="revoke_ledger" ${scenario === 'revoke_ledger' ? 'selected' : ''}>周琳 · 撤台账权（仅可回看历史）</option>
+            <option value="revoke_agent" ${scenario === 'revoke_agent' ? 'selected' : ''}>周琳 · 撤助手权（收起并清理）</option>
+            <option value="switch_chenyu" ${scenario === 'switch_chenyu' ? 'selected' : ''}>切换成员 · 陈宇（不继承对话）</option>
+          </select>
+        </div>
+
+        <div class="proto-group">
+          <label class="proto-label" for="proto-fixture">台账夹具</label>
+          <select id="proto-fixture" class="proto-select" data-action="change-fixture">
+            ${Object.entries(FIXTURE_PRESETS).map(([k, v]) => `
+              <option value="${k}" ${state.fixtureKey === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>
+            `).join('')}
+          </select>
+        </div>
+
+        <button type="button" class="proto-reset" data-action="reset-proto">重置演示</button>
+      `;
+    }
+
+    /* ==========================================================================
+       渲染 2：正式应用壳层与台账页
+       ========================================================================== */
+    function renderTopbar() {
+      const member = currentMember();
+      const perms = currentPerms();
+      const inStandalone = state.entryMode === 'standalone';
+
+      return `
+        <header class="topbar">
+          <div class="topbar__inner">
+            <div class="topbar__left">
+              <div class="topbar__brand">
+                <span class="brand-mark">${ICONS.brand}</span>
+                <span>${APP_TITLE}</span>
+              </div>
+              ${inStandalone ? `
+                <span class="topbar__divider" aria-hidden="true"></span>
+                <button type="button" class="btn btn--secondary btn--sm" data-action="set-entry-mode" data-mode="drawer">
+                  ${ICONS.arrowLeft}
+                  <span>返回台账</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="topbar__right">
+              <button
+                type="button"
+                id="user-menu-trigger"
+                class="user-trigger"
+                data-action="toggle-user-menu"
+                aria-haspopup="menu"
+                aria-expanded="${state.userMenuOpen ? 'true' : 'false'}"
+              >
+                <span class="user-avatar" aria-hidden="true">${escapeHtml(member.display_name.charAt(0))}</span>
+                <span>${escapeHtml(member.display_name)}</span>
+                ${ICONS.chevronDown}
+              </button>
+
+              <div
+                id="user-menu-dropdown"
+                class="user-dropdown"
+                role="menu"
+                aria-labelledby="user-menu-trigger"
+                ${state.userMenuOpen ? '' : 'hidden'}
+              >
+                <div class="user-dropdown__profile">
+                  <div class="user-dropdown__name">${escapeHtml(member.display_name)}</div>
+                  <div class="user-dropdown__sub mono">@${escapeHtml(member.username)} · ${escapeHtml(member.roleLabel)}</div>
+                  <div class="user-dropdown__perms">
+                    <span class="tag ${perms.ledger ? 'tag--ok' : 'tag--err'}">台账：${perms.ledger ? '允许' : '无权'}</span>
+                    <span class="tag ${perms.agent ? 'tag--brand' : 'tag--err'}">助手：${perms.agent ? '允许' : '无权'}</span>
+                  </div>
+                </div>
+                <div class="user-dropdown__sep" role="separator"></div>
+                <button type="button" class="user-dropdown__item" role="menuitem" data-action="recheck-session">
+                  ${ICONS.refresh}
+                  <span>复核当前会话与权限</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderLedgerContent() {
+      const perms = currentPerms();
+      const rows = currentFixtures();
+      const showBusinessAssistantTrigger = perms.agent && (state.entryMode === 'drawer' || state.entryMode === 'floating');
+      const isDrawerOpen = state.assistantOpen && (state.entryMode === 'drawer' || state.entryMode === 'floating');
+
+      // 无台账权限：严格展示拒绝状态卡（若仍有助手权，允许打开助手回看已交付回答）
+      if (!perms.ledger) {
+        return `
+          <section class="state-card" aria-labelledby="denied-ledger-title">
+            <div class="state-card__icon">${ICONS.lock}</div>
+            <h1 id="denied-ledger-title" class="state-card__title">暂无业务访问权限</h1>
+            <p class="state-card__desc">
+              当前账号没有查看产线工装台账的权限，请联系应用管理员。${perms.agent ? '您仍可打开台账助手回看此前已交付的回答，但无法重新查询台账。' : ''}
+            </p>
+            <span class="state-card__code mono">403 · 缺少权限 business:example:query</span>
+            <div class="state-card__actions">
+              <button type="button" class="btn btn--secondary" data-action="recheck-session">
+                ${ICONS.refresh}
+                <span>重新核验权限</span>
+              </button>
+              ${showBusinessAssistantTrigger ? `
+                <button
+                  type="button"
+                  id="business-assistant-trigger"
+                  class="btn ${isDrawerOpen ? 'btn--primary-open' : 'btn--primary'}"
+                  data-action="toggle-assistant"
+                  aria-expanded="${isDrawerOpen ? 'true' : 'false'}"
+                >
+                  ${ICONS.spark}
+                  <span>${isDrawerOpen ? '收起台账助手' : '回看助手历史'}</span>
+                </button>
+              ` : ''}
+            </div>
+          </section>
+        `;
+      }
+
+      return `
+        <section aria-labelledby="ledger-page-title">
+          <div class="page-header">
+            <div>
+              <h1 id="ledger-page-title" class="page-header__title">${APP_TITLE}</h1>
+              <p class="page-header__desc">查看现场工装编号、名称及使用状态说明。</p>
+            </div>
+            <div class="page-header__actions">
+              <button type="button" class="btn btn--secondary" data-action="refresh-ledger">
+                ${ICONS.refresh}
+                <span>刷新</span>
+              </button>
+              ${showBusinessAssistantTrigger ? `
+                <button
+                  type="button"
+                  id="business-assistant-trigger"
+                  class="btn ${isDrawerOpen ? 'btn--primary-open' : 'btn--primary'}"
+                  data-action="toggle-assistant"
+                  aria-expanded="${isDrawerOpen ? 'true' : 'false'}"
+                >
+                  ${ICONS.spark}
+                  <span>${isDrawerOpen ? '收起台账助手' : '台账助手'}</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="table-scroll">
+              <table class="data-table" aria-label="产线工装台账">
+                <thead>
+                  <tr>
+                    <th style="width: 84px;">编号</th>
+                    <th style="width: 240px;">工装名称</th>
+                    <th>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map((row) => {
+                    const desc = `${row.area} · ${row.status} · ${row.custodian}`;
+                    const hi = state.highlightedIds.includes(row.id) ? ' class="is-highlighted"' : '';
+                    return `
+                      <tr${hi}>
+                        <td class="cell-id mono">${row.id}</td>
+                        <td class="cell-title">${escapeHtml(row.name)}</td>
+                        <td class="cell-desc">${escapeHtml(desc)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span class="tabular">共 ${rows.length} 条记录</span>
+              <span>${state.highlightedIds.length > 0 ? `已高亮助手本次查询的 ${state.highlightedIds.length} 条在用工装` : '只读台账视图'}</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderProductShell() {
+      const root = document.getElementById('product-root');
+      const perms = currentPerms();
+
+      if (state.entryMode === 'standalone') {
+        const chat = currentChat();
+        const bodyHtml = !perms.agent
+          ? `
+            <main class="workspace-wrap">
+              <div class="business-main">
+                <section class="state-card" aria-labelledby="denied-agent-standalone">
+                  <div class="state-card__icon">${ICONS.lock}</div>
+                  <h1 id="denied-agent-standalone" class="state-card__title">无权访问台账助手</h1>
+                  <p class="state-card__desc">当前账号缺少助手使用权限，已阻止读取历史会话或发起新对话。</p>
+                  <span class="state-card__code mono">403 · 缺少权限 business:agent:use</span>
+                  <div class="state-card__actions">
+                    <button type="button" class="btn btn--secondary" data-action="set-entry-mode" data-mode="drawer">
+                      ${ICONS.arrowLeft}
+                      <span>返回台账</span>
+                    </button>
+                  </div>
+                </section>
+              </div>
+            </main>
+          `
+          : `
+            <div class="standalone-shell">
+              <aside class="standalone-sidebar" aria-label="本人历史对话">
+                <button type="button" class="btn btn--primary btn--sm" data-action="new-chat" style="width:100%;">
+                  ${ICONS.plus}
+                  <span>新建对话</span>
+                </button>
+                <div class="history-list" style="padding:4px 0;">
+                  <div class="hist-group-title">今天</div>
+                  ${chat.sessions.length === 0
+                    ? '<div style="padding:10px 8px;color:var(--ag-text-tertiary);font-size:12.5px;">暂无历史对话</div>'
+                    : chat.sessions.map((s) => `
+                      <div class="hist-row ${s.id === chat.activeSessionId ? 'active' : ''}">
+                        <button type="button" class="hist-pick" data-action="select-session" data-session-id="${s.id}">
+                          <strong>${escapeHtml(s.title)}</strong>
+                          <small>${escapeHtml(s.timeLabel)} · ${s.turns.length} 轮</small>
+                        </button>
+                      </div>
+                    `).join('')}
+                </div>
+              </aside>
+              <main class="standalone-main">
+                <div id="standalone-slot" style="width:100%;height:100%;"></div>
+              </main>
+            </div>
+          `;
+
+        root.innerHTML = `${renderTopbar()}${bodyHtml}`;
+        return;
+      }
+
+      const showInlinePanel = state.entryMode === 'panel' && perms.agent;
+      root.innerHTML = `
+        ${renderTopbar()}
+        <main class="workspace-wrap">
+          <div class="business-main">
+            ${renderLedgerContent()}
+          </div>
+          ${showInlinePanel ? `<aside class="mount-panel" aria-label="台账助手内嵌面板"><div id="panel-slot" style="width:100%;height:100%;"></div></aside>` : ''}
+        </main>
+      `;
+    }
+
+    /* ==========================================================================
+       渲染 3：复用的 Agent 对话面板（侧栏 / 悬浮窗 / 内嵌 / 独立页共用同一状态）
+       ========================================================================== */
+    function renderChatMarkup() {
+      const perms = currentPerms();
+      const chat = currentChat();
+      const session = getActiveSession();
+      const running = isAnyRunActive(chat);
+      const isDrawer = state.entryMode === 'drawer';
+      const isFloating = state.entryMode === 'floating';
+      const isStandalone = state.entryMode === 'standalone';
+
+      const historyFiltered = chat.sessions.filter((s) =>
+        !chat.historySearch.trim() || s.title.toLowerCase().includes(chat.historySearch.trim().toLowerCase())
+      );
+
+      const headerHtml = `
+        <div class="emb-header">
+          <div class="agent-identity">
+            <span class="agent-logo">${ICONS.spark}</span>
+            <div class="agent-titles">
+              <div class="agent-name-row">
+                <span class="agent-name">台账助手</span>
+                <span class="ai-tag">AI</span>
+              </div>
+              <span class="agent-subtitle">只读查询当前账号获准的工装台账</span>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            ${!isStandalone ? `
+              <button
+                type="button"
+                class="hdr-icon-btn"
+                data-action="new-chat"
+                title="新建对话"
+                aria-label="新建对话"
+                ${running ? 'disabled' : ''}
+              >${ICONS.plus}</button>
+              <button
+                type="button"
+                class="hdr-icon-btn"
+                data-action="toggle-history"
+                title="历史记录"
+                aria-label="历史记录"
+                aria-pressed="${chat.historyOpen ? 'true' : 'false'}"
+              >${ICONS.history}</button>
+            ` : ''}
+            ${isFloating ? `
+              <button
+                type="button"
+                class="hdr-icon-btn"
+                data-action="set-entry-mode"
+                data-mode="drawer"
+                title="停靠为右侧栏"
+                aria-label="停靠为右侧栏"
+              >${ICONS.dockRight}</button>
+            ` : ''}
+            ${isDrawer ? `
+              <button
+                type="button"
+                class="hdr-icon-btn"
+                data-action="set-entry-mode"
+                data-mode="floating"
+                title="切换为悬浮窗"
+                aria-label="切换为悬浮窗"
+              >${ICONS.floatWin}</button>
+            ` : ''}
+            ${isDrawer || isFloating ? `
+              <button
+                type="button"
+                class="hdr-icon-btn"
+                data-action="close-assistant"
+                title="收起助手（保留本人上下文）"
+                aria-label="收起助手"
+              >${ICONS.close}</button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      const historyOverlayHtml = !isStandalone && chat.historyOpen ? `
+        <div class="history-panel" role="region" aria-label="本人历史对话列表">
+          <div class="history-top">
+            <div class="history-bar">
+              <span>本人历史记录（${chat.sessions.length}）</span>
+              <button type="button" class="hdr-icon-btn" data-action="toggle-history" aria-label="关闭历史记录">${ICONS.close}</button>
+            </div>
+            <input
+              type="search"
+              class="history-search"
+              data-role="history-search"
+              placeholder="搜索本人对话标题"
+              value="${escapeHtml(chat.historySearch)}"
+            />
+          </div>
+          <div class="history-list">
+            ${historyFiltered.length === 0
+              ? '<div style="padding:24px 10px;text-align:center;color:var(--ag-text-tertiary);font-size:13px;">暂无本人对话记录</div>'
+              : `
+                <div class="hist-group-title">今天</div>
+                ${historyFiltered.map((s) => `
+                  <div class="hist-row ${s.id === chat.activeSessionId ? 'active' : ''}">
+                    <button type="button" class="hist-pick" data-action="select-session" data-session-id="${s.id}">
+                      <strong>${escapeHtml(s.title)}</strong>
+                      <small>${escapeHtml(s.timeLabel)} · ${s.turns.length} 轮</small>
+                    </button>
+                  </div>
+                `).join('')}
+              `}
+          </div>
+        </div>
+      ` : '';
+
+      const feedContentHtml = !session || session.turns.length === 0
+        ? `
+          <div class="emb-welcome">
+            <span class="welcome-logo-lg">${ICONS.spark}</span>
+            <h2>台账助手</h2>
+            <p>按当前账号实时权限只读查询产线工装台账，不执行新增、修改或管理操作。</p>
+            <div class="emb-suggestions">
+              <button
+                type="button"
+                class="emb-sug"
+                data-action="ask-suggestion"
+                data-question="${DEFAULT_QUESTION}"
+                ${running ? 'disabled' : ''}
+              >
+                <span>${DEFAULT_QUESTION}</span>
+                ${ICONS.chevronRight}
+              </button>
+              <button
+                type="button"
+                class="emb-sug"
+                data-action="ask-suggestion"
+                data-question="请列出当前正在使用的工装编号和名称"
+                ${running ? 'disabled' : ''}
+              >
+                <span>请列出当前正在使用的工装编号和名称</span>
+                ${ICONS.chevronRight}
+              </button>
+            </div>
+          </div>
+        `
+        : session.turns.map((turn) => {
+            const att = turn.attempts[turn.activeAttemptIndex];
+            const totalAttempts = turn.attempts.length;
+            const isStreaming = att.status === 'streaming';
+            const isToolRunning = att.status === 'running_tool';
+
+            const stepBadge = att.tool.status === 'running'
+              ? '<span class="spinner" aria-hidden="true"></span>'
+              : att.tool.status === 'available'
+                ? '<span class="tag tag--ok">已查询</span>'
+                : '<span class="tag tag--err">已拒绝</span>';
+
+            return `
+              <article class="turn" data-turn-id="${turn.id}">
+                <div class="user-bubble">${escapeHtml(turn.question)}</div>
+                <div class="assistant-block">
+                  <div class="step-trace ${att.stepExpanded ? 'open' : ''}">
+                    <button
+                      type="button"
+                      class="step-trigger"
+                      data-action="toggle-step"
+                      data-turn-id="${turn.id}"
+                      aria-expanded="${att.stepExpanded ? 'true' : 'false'}"
+                    >
+                      ${stepBadge}
+                      <span>${escapeHtml(att.tool.summary)}</span>
+                      <span class="step-chevron">${ICONS.chevronRight}</span>
+                    </button>
+                    ${att.stepExpanded ? `
+                      <div class="step-list">
+                        <div class="tool-row">
+                          <div class="tool-row__top">
+                            <strong class="mono">${escapeHtml(att.tool.name)}</strong>
+                            <span class="tag ${att.tool.status === 'available' ? 'tag--ok' : att.tool.status === 'running' ? 'tag--brand' : 'tag--err'}">
+                              ${att.tool.status === 'available' ? 'available · 只读' : att.tool.status === 'running' ? '核验中' : '403 denied'}
+                            </span>
+                          </div>
+                          ${att.tool.payload ? `<pre class="mini-pre">${escapeHtml(att.tool.payload)}</pre>` : ''}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  ${isToolRunning ? `
+                    <div class="prose" style="color:var(--ag-text-secondary);font-size:13px;">正在等待只读查询返回结果…</div>
+                  ` : ''}
+
+                  ${att.answer ? `
+                    <div class="prose">
+                      ${renderMarkdownLite(att.answer)}${isStreaming ? '<span class="stream-cursor" aria-hidden="true"></span>' : ''}
+                    </div>
+                  ` : ''}
+
+                  ${att.error ? `
+                    <div class="notice-box ${att.status === 'revoked' ? 'notice-box--warn' : 'notice-box--err'}" role="alert">
+                      ${ICONS.alert}
+                      <span>${escapeHtml(att.error)}</span>
+                    </div>
+                  ` : ''}
+
+                  ${att.status === 'stopped' ? `
+                    <div class="notice-box notice-box--warn">
+                      ${ICONS.alert}
+                      <span>已停止本轮回答，已输出内容保留在上方。</span>
+                    </div>
+                  ` : ''}
+
+                  ${!isStreaming && !isToolRunning ? `
+                    <div class="turn-bar">
+                      ${totalAttempts > 1 ? `
+                        <span class="branch-box" aria-label="重试版本切换">
+                          <button type="button" data-action="switch-branch" data-turn-id="${turn.id}" data-delta="-1" ${turn.activeAttemptIndex <= 0 ? 'disabled' : ''} aria-label="上一个版本">${ICONS.chevronLeft}</button>
+                          <span>${turn.activeAttemptIndex + 1} / ${totalAttempts}</span>
+                          <button type="button" data-action="switch-branch" data-turn-id="${turn.id}" data-delta="1" ${turn.activeAttemptIndex >= totalAttempts - 1 ? 'disabled' : ''} aria-label="下一个版本">${ICONS.chevronRight}</button>
+                        </span>
+                      ` : ''}
+                      ${att.rawMarkdown && att.status === 'completed' ? `
+                        <button type="button" class="mini-act" data-action="copy-answer" data-turn-id="${turn.id}">
+                          ${ICONS.copy}
+                          <span>复制</span>
+                        </button>
+                      ` : ''}
+                      <button
+                        type="button"
+                        class="mini-act"
+                        data-action="retry-turn"
+                        data-turn-id="${turn.id}"
+                        ${running ? 'disabled' : ''}
+                      >
+                        ${ICONS.retry}
+                        <span>重新查询</span>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </article>
+            `;
+          }).join('');
+
+      const ledgerRevokedBanner = !perms.ledger ? `
+        <div class="notice-box notice-box--warn" role="status">
+          ${ICONS.lock}
+          <span>当前已撤销「查看示例业务」权限：可继续回看上方已交付历史回答，新的台账查询与重试将被拒绝。</span>
+        </div>
+      ` : '';
+
+      const composerHtml = `
+        <div class="emb-composer-dock">
+          ${ledgerRevokedBanner}
+          <div class="emb-composer">
+            <textarea
+              id="chat-input"
+              rows="2"
+              placeholder="${perms.ledger ? '输入问题，例如：目前有哪些工装正在使用（Enter 发送，Shift+Enter 换行）' : '已失去台账权限，仅支持回看历史；发送将触发权限复核拒绝'}"
+              ${running ? 'disabled' : ''}
+            >${escapeHtml(chat.draft)}</textarea>
+            <div class="emb-composer-foot">
+              <span class="scope-pill ${perms.ledger ? '' : 'scope-pill--warn'}">
+                ${perms.ledger ? ICONS.tool : ICONS.lock}
+                <span>${perms.ledger ? '只读工具 · 在用工装' : '台账查询权限已撤销'}</span>
+              </span>
+              ${running ? `
+                <button type="button" class="send-btn send-btn--stop" data-action="stop-run" title="停止本轮回答" aria-label="停止本轮回答">
+                  ${ICONS.stop}
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  id="chat-send-btn"
+                  class="send-btn"
+                  data-action="send-chat"
+                  title="发送问题"
+                  aria-label="发送问题"
+                  ${!chat.draft.trim() ? 'disabled' : ''}
+                >
+                  ${ICONS.send}
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="agent-chat-root">
+          ${headerHtml}
+          ${historyOverlayHtml}
+          <div class="emb-feed" id="chat-feed">${feedContentHtml}</div>
+          ${composerHtml}
+        </div>
+      `;
+    }
+
+    function renderChatContainersOnly() {
+      const perms = currentPerms();
+      const drawerMount = document.getElementById('drawer-mount');
+      const floatingMount = document.getElementById('floating-mount');
+      const launcherFab = document.getElementById('launcher-fab');
+      const drawerSlot = document.getElementById('drawer-slot');
+      const floatingSlot = document.getElementById('floating-slot');
+      const panelSlot = document.getElementById('panel-slot');
+      const standaloneSlot = document.getElementById('standalone-slot');
+
+      drawerSlot.innerHTML = '';
+      floatingSlot.innerHTML = '';
+      if (panelSlot) panelSlot.innerHTML = '';
+      if (standaloneSlot) standaloneSlot.innerHTML = '';
+
+      drawerMount.hidden = true;
+      floatingMount.hidden = true;
+      launcherFab.hidden = true;
+
+      const isOpen = perms.agent && state.assistantOpen;
+      document.body.dataset.entryMode = state.entryMode;
+      document.body.dataset.assistantOpen = isOpen ? 'true' : 'false';
+
+      if (!perms.agent) return;
+
+      const markup = renderChatMarkup();
+      if (state.entryMode === 'drawer') {
+        if (state.assistantOpen) {
+          drawerSlot.innerHTML = markup;
+          drawerMount.hidden = false;
+        }
+      } else if (state.entryMode === 'floating') {
+        if (state.assistantOpen) {
+          floatingSlot.innerHTML = markup;
+          floatingMount.hidden = false;
+        } else {
+          const running = isAnyRunActive();
+          launcherFab.innerHTML = `${ICONS.spark}${running ? '<span class="fab-pulse" aria-label="运行中"></span>' : ''}`;
+          launcherFab.hidden = false;
+        }
+      } else if (state.entryMode === 'panel' && panelSlot) {
+        panelSlot.innerHTML = markup;
+      } else if (state.entryMode === 'standalone' && standaloneSlot) {
+        standaloneSlot.innerHTML = markup;
+      }
+    }
+
+    function renderToasts() {
+      const root = document.getElementById('toast-root');
+      root.innerHTML = state.toasts.map((t) => {
+        const icon = t.type === 'ok' ? ICONS.check : t.type === 'err' || t.type === 'warn' ? ICONS.alert : ICONS.spark;
+        return `<div class="toast toast--${t.type}" role="status">${icon}<span>${escapeHtml(t.message)}</span></div>`;
+      }).join('');
+    }
+
+    function syncProtoBarHeight() {
+      const bar = document.getElementById('proto-console');
+      if (bar) {
+        document.documentElement.style.setProperty('--proto-bar-h', `${bar.offsetHeight}px`);
+      }
+    }
+
+    function renderAll() {
+      renderProtoConsole();
+      syncProtoBarHeight();
+      renderProductShell();
+      renderChatContainersOnly();
+    }
+
+    window.addEventListener('resize', syncProtoBarHeight);
+
+    /* ==========================================================================
+       事件绑定与键盘交互
+       ========================================================================== */
+    document.addEventListener('click', (event) => {
+      if (state.userMenuOpen && !event.target.closest('.topbar__right')) {
+        state.userMenuOpen = false;
+        renderProductShell();
+        renderChatContainersOnly();
+      }
+
+      const el = event.target.closest('[data-action]');
+      if (!el) return;
+      const action = el.dataset.action;
+
+      switch (action) {
+        case 'set-entry-mode': {
+          setEntryMode(el.dataset.mode);
+          break;
+        }
+        case 'reset-proto': {
+          clearRunTimers();
+          state = createInitialState();
+          renderAll();
+          showToast('原型状态已重置为默认初始态', 'info');
+          break;
+        }
+        case 'toggle-user-menu': {
+          state.userMenuOpen = !state.userMenuOpen;
+          renderProductShell();
+          renderChatContainersOnly();
+          break;
+        }
+        case 'recheck-session': {
+          state.userMenuOpen = false;
+          renderAll();
+          const p = currentPerms();
+          showToast(`已复核「${currentMember().display_name}」：台账${p.ledger ? '允许' : '拒绝'}，助手${p.agent ? '允许' : '拒绝'}`, 'info');
+          break;
+        }
+        case 'refresh-ledger': {
+          renderAll();
+          showToast('已刷新产线工装台账', 'info');
+          break;
+        }
+        case 'toggle-assistant': {
+          if (!currentPerms().agent) return;
+          state.assistantOpen = !state.assistantOpen;
+          renderAll();
+          if (state.assistantOpen) {
+            window.requestAnimationFrame(() => document.getElementById('chat-input')?.focus());
+          } else {
+            window.requestAnimationFrame(() => document.getElementById('business-assistant-trigger')?.focus());
+          }
+          break;
+        }
+        case 'open-assistant': {
+          if (!currentPerms().agent) return;
+          state.assistantOpen = true;
+          renderAll();
+          window.requestAnimationFrame(() => document.getElementById('chat-input')?.focus());
+          break;
+        }
+        case 'close-assistant': {
+          state.assistantOpen = false;
+          currentChat().historyOpen = false;
+          renderAll();
+          window.requestAnimationFrame(() => {
+            (document.getElementById('business-assistant-trigger') || document.getElementById('launcher-fab'))?.focus();
+          });
+          break;
+        }
+        case 'new-chat': {
+          if (isAnyRunActive()) return;
+          const chat = currentChat();
+          chat.activeSessionId = null;
+          chat.historyOpen = false;
+          state.highlightedIds = [];
+          renderAll();
+          window.requestAnimationFrame(() => document.getElementById('chat-input')?.focus());
+          break;
+        }
+        case 'toggle-history': {
+          const chat = currentChat();
+          chat.historyOpen = !chat.historyOpen;
+          renderChatContainersOnly();
+          break;
+        }
+        case 'select-session': {
+          const chat = currentChat();
+          chat.activeSessionId = el.dataset.sessionId;
+          chat.historyOpen = false;
+          renderAll();
+          scrollChatToBottom();
+          break;
+        }
+        case 'ask-suggestion': {
+          startAssistantRun(el.dataset.question);
+          break;
+        }
+        case 'send-chat': {
+          startAssistantRun(currentChat().draft);
+          break;
+        }
+        case 'stop-run': {
+          stopCurrentRun();
+          break;
+        }
+        case 'toggle-step': {
+          const session = getActiveSession();
+          const turn = session && session.turns.find((t) => t.id === el.dataset.turnId);
+          if (turn) {
+            const att = turn.attempts[turn.activeAttemptIndex];
+            att.stepExpanded = !att.stepExpanded;
+            renderChatContainersOnly();
+          }
+          break;
+        }
+        case 'retry-turn': {
+          const session = getActiveSession();
+          const turn = session && session.turns.find((t) => t.id === el.dataset.turnId);
+          if (turn) startAssistantRun(turn.question, turn.id);
+          break;
+        }
+        case 'switch-branch': {
+          const session = getActiveSession();
+          const turn = session && session.turns.find((t) => t.id === el.dataset.turnId);
+          if (turn) {
+            const next = turn.activeAttemptIndex + Number(el.dataset.delta);
+            if (next >= 0 && next < turn.attempts.length) {
+              turn.activeAttemptIndex = next;
+              renderChatContainersOnly();
+            }
+          }
+          break;
+        }
+        case 'copy-answer': {
+          const session = getActiveSession();
+          const turn = session && session.turns.find((t) => t.id === el.dataset.turnId);
+          const att = turn && turn.attempts[turn.activeAttemptIndex];
+          if (att && att.rawMarkdown) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(att.rawMarkdown).catch(() => {});
+            }
+            showToast('已复制原始回答文本', 'ok');
+          }
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('change', (event) => {
+      const target = event.target;
+      if (target.dataset && target.dataset.action === 'change-scenario') {
+        applyScenario(target.value);
+      } else if (target.dataset && target.dataset.action === 'change-fixture') {
+        state.fixtureKey = target.value;
+        state.highlightedIds = [];
+        renderAll();
+        showToast(`台账数据已切换为「${FIXTURE_PRESETS[target.value].label}」`, 'info');
+      }
+    });
+
+    document.addEventListener('input', (event) => {
+      const target = event.target;
+      if (target.id === 'chat-input') {
+        currentChat().draft = target.value;
+        const sendBtn = document.getElementById('chat-send-btn');
+        if (sendBtn) sendBtn.disabled = !target.value.trim();
+      } else if (target.dataset && target.dataset.role === 'history-search') {
+        currentChat().historySearch = target.value;
+        renderChatContainersOnly();
+        const searchEl = document.querySelector('[data-role="history-search"]');
+        if (searchEl) {
+          searchEl.focus();
+          searchEl.setSelectionRange(searchEl.value.length, searchEl.value.length);
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target && event.target.id === 'chat-input' && event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (currentChat().draft.trim() && !isAnyRunActive()) {
+          startAssistantRun(currentChat().draft);
+        }
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        if (state.userMenuOpen) {
+          state.userMenuOpen = false;
+          renderProductShell();
+          renderChatContainersOnly();
+          document.getElementById('user-menu-trigger')?.focus();
+          return;
+        }
+        if (currentChat().historyOpen) {
+          currentChat().historyOpen = false;
+          renderChatContainersOnly();
+          return;
+        }
+        if (state.assistantOpen && (state.entryMode === 'drawer' || state.entryMode === 'floating')) {
+          state.assistantOpen = false;
+          renderAll();
+          (document.getElementById('business-assistant-trigger') || document.getElementById('launcher-fab'))?.focus();
+        }
+      }
+    });
+
+    // 右侧栏左边缘拖拽调宽（复用 chat-entries.html 交互）
+    (function initDrawerResizer() {
+      const resizer = document.getElementById('drawer-resizer');
+      let dragging = false;
+      resizer.addEventListener('mousedown', (e) => {
+        if (window.innerWidth <= 740) return;
+        dragging = true;
+        document.body.style.userSelect = 'none';
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const nextW = Math.min(600, Math.max(360, window.innerWidth - e.clientX - 14));
+        document.documentElement.style.setProperty('--drawer-w', `${nextW}px`);
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.style.userSelect = '';
+      });
+    })();
+
+    // 初始渲染
+    renderAll();
+  </script>
+</body>
+</html>
