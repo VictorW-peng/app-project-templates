@@ -6,6 +6,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <resultMap type="SysUser" id="SysUserResult">
         <id     property="userId"        column="user_id"         />
+        <result property="sessionVersion" column="session_version" />
         <result property="deptId"        column="dept_id"         />
         <result property="userName"      column="user_name"       />
         <result property="nickName"      column="nick_name"       />
@@ -37,7 +38,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 	
 	<sql id="selectUserVo">
-        select u.user_id, u.dept_id, u.user_name, u.nick_name, u.email, u.avatar, u.phonenumber, u.password, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.pwd_update_date, u.create_by, u.create_time, u.remark, 
+        select u.user_id, u.session_version, u.dept_id, u.user_name, u.nick_name, u.email, u.avatar, u.phonenumber, u.password, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.pwd_update_date, u.create_by, u.create_time, u.remark,
         r.role_id, r.role_name, r.role_key, r.role_sort, r.data_scope, r.status as role_status
         from sys_user u
 		    left join sys_user_role ur on u.user_id = ur.user_id
@@ -133,7 +134,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select user_id, email from sys_user where email = #{email} and del_flag = '0' limit 1
 	</select>
 	
-	<insert id="insertUser" parameterType="SysUser" useGeneratedKeys="true" keyProperty="userId">
+	<insert id="insertUser" parameterType="SysUser" useGeneratedKeys="true" keyProperty="userId" keyColumn="user_id">
  		insert into sys_user(
  			<if test="userId != null and userId != 0">user_id,</if>
  			<if test="deptId != null and deptId != 0">dept_id,</if>
@@ -214,4 +215,48 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach> 
  	</delete>
 	
-</mapper> 
+    <select id="current" resultType="com.app.system.mapper.SysUserMapper$Grant">
+        select u.user_id, u.user_name, u.nick_name, u.dept_id, r.role_id, r.role_key, m.perms
+        from sys_user u
+        left join sys_user_role ur on ur.user_id = u.user_id
+        left join sys_role r on r.role_id = ur.role_id and r.status = '0' and r.del_flag = '0'
+            and (r.role_id != 1 or u.user_id = 1)
+        left join sys_role_menu rm on rm.role_id = r.role_id
+        left join sys_menu m on m.menu_id = rm.menu_id and m.status = '0' and m.perms != ''
+            and m.perms != '*:*:*'
+        where u.user_id = #{id} and u.del_flag = '0' and u.status = '0' and u.session_version = #{version}
+        order by r.role_id, m.menu_id
+    </select>
+
+    <resultMap id="Member" type="SysUser">
+        <id property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <select id="entryMember" resultMap="SysUserResult">
+        select user_id, session_version, status, del_flag from sys_user where user_id = #{id}
+    </select>
+    <select id="members" resultMap="Member">
+        select user_id, user_name, nick_name, status from sys_user where del_flag = '0' order by user_id
+    </select>
+    <select id="lockMember" resultMap="Member">
+        select user_id, user_name, nick_name, status from sys_user
+        where user_id = #{id} and del_flag = '0' for update
+    </select>
+    <update id="changePassword">
+        update sys_user set password = #{password}, pwd_update_date = CURRENT_TIMESTAMP, update_time = CURRENT_TIMESTAMP
+        where user_id = #{id} and session_version = #{version} and password = #{expectedHash}
+          and status = '0' and del_flag = '0'
+    </update>
+    <update id="changeStatus">
+        update sys_user set status = #{status}, update_time = CURRENT_TIMESTAMP,
+            session_version = session_version + case when #{status} = '1' then 1 else 0 end
+        where user_id = #{id} and status != #{status} and del_flag = '0'
+    </update>
+    <update id="confirmLogin">
+        update sys_user set login_ip = #{ip}, login_date = CURRENT_TIMESTAMP
+        where user_id = #{id} and session_version = #{version} and status = '0' and del_flag = '0'
+    </update>
+</mapper>

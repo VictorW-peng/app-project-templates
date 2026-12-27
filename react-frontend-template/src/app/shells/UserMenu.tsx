@@ -1,47 +1,67 @@
-import { Avatar, Dropdown, Typography } from 'antd';
+import { DownOutlined, LogoutOutlined, TeamOutlined, SafetyOutlined } from '@ant-design/icons';
+import { Dropdown } from 'antd';
 import { useNavigate } from 'react-router';
-
-import { createAuthApi } from '../../base/auth/auth-api';
 import { useAppRuntime } from '../providers/app-runtime-provider';
+import { useSession } from '../../shared/hooks/use-session';
 
-import { Space } from 'antd';
+interface MenuDestination {
+  path: string;
+  title?: string;
+  managementPermission?: string;
+}
 
-/** 用户菜单：显示当前用户并提供退出登录；登出统一走认证契约端点。 */
-export function UserMenu() {
-  const runtime = useAppRuntime();
+export function UserMenu({ routes, from }: { routes: MenuDestination[]; from: string }) {
+  const { auth } = useAppRuntime();
+  const current = useSession();
   const navigate = useNavigate();
-  const context = runtime.platform.context;
-  const userName =
-    (typeof context.userName === 'string' && context.userName.trim()) ||
-    (typeof context.username === 'string' && context.username.trim()) ||
-    '当前用户';
-
-  const handleLogout = async () => {
-    try {
-      await createAuthApi(runtime.apiClient).logout();
-    } catch {
-      // 会话缺失视为已登出。
-    } finally {
-      runtime.auth.clearToken();
-      runtime.platform.setContext({});
-      navigate(runtime.config.auth.loginPath, { replace: true });
-    }
-  };
-
+  const user = current?.status === 'authenticated' ? current.user : undefined;
   return (
-    <Space className="shell-layout__account" size="middle">
-      <Dropdown
-        menu={{
-          items: [{ key: 'logout', label: '退出登录' }],
-          onClick: handleLogout,
-        }}
-        placement="bottomRight"
-      >
-        <button type="button" className="shell-layout__account-button" aria-label="用户菜单">
-          <Avatar size={24}>{userName.slice(0, 1).toUpperCase()}</Avatar>
-          <Typography.Text className="shell-layout__account-name">{userName}</Typography.Text>
-        </button>
-      </Dropdown>
-    </Space>
+    <Dropdown
+      trigger={['click']}
+      placement="bottomRight"
+      autoFocus
+      menu={{
+        items: [
+          {
+            key: 'profile',
+            disabled: true,
+            label: (
+              <div className="user-profile">
+                <strong>{user?.display_name}</strong>
+                <small>@{user?.username}</small>
+              </div>
+            ),
+          },
+          { type: 'divider' },
+          ...routes.map((route) => ({
+            key: route.path,
+            label: route.title,
+            icon:
+              route.managementPermission === 'system:user:list' ? (
+                <TeamOutlined />
+              ) : (
+                <SafetyOutlined />
+              ),
+          })),
+          ...(routes.length ? [{ type: 'divider' as const }] : []),
+          { key: 'logout', danger: true, label: '退出登录', icon: <LogoutOutlined /> },
+        ],
+        onClick: ({ key }) => {
+          if (key === 'logout') {
+            if (current) void auth.session?.logout(current).catch(() => undefined);
+            return;
+          }
+          if (routes.some((route) => route.path === key)) void navigate(key, { state: { from } });
+        },
+      }}
+    >
+      <button type="button" className="user-trigger" aria-label="用户菜单" aria-haspopup="menu">
+        <span className="user-avatar" aria-hidden="true">
+          {user?.display_name.slice(0, 1)}
+        </span>
+        <span className="user-name">{user?.display_name}</span>
+        <DownOutlined />
+      </button>
+    </Dropdown>
   );
 }

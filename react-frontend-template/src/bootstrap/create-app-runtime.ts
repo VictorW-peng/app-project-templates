@@ -1,16 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { IntegrationRegistry } from '../integrations/registry/integration-registry';
-import { createAuthRuntime, type AuthRuntime } from '../base/auth/auth-context';
-import { createAuthApi } from '../base/auth/auth-api';
+import { createBrowserSession } from '../base/auth/browser-session';
 import {
-  createErrorCoordinator,
-  type ErrorCoordinator,
-} from '../base/errors/error-coordinator';
-import {
-  createPlatformRuntime,
-  type PlatformRuntime,
-} from '../base/messaging/platform-runtime';
+  createAuthRuntime,
+  createBrowserAuthRuntime,
+  type AuthRuntime,
+} from '../base/auth/auth-context';
+import { authUserSchema, createAuthApi } from '../base/auth/auth-api';
+import { createErrorCoordinator, type ErrorCoordinator } from '../base/errors/error-coordinator';
+import { createPlatformRuntime, type PlatformRuntime } from '../base/messaging/platform-runtime';
 import {
   createPermissionRuntime,
   type PermissionRuntime,
@@ -21,6 +20,7 @@ import {
   createFrontendObservability,
   type FrontendObservability,
 } from '../shared/observability/frontend-observability';
+import { deploymentPaths } from '../shared/config/deployment-paths';
 import { createQueryClient } from './create-query-client';
 import { loadRuntimeConfig } from './load-runtime-config';
 import { createRouter, type AppRouter } from './create-router';
@@ -45,16 +45,59 @@ export async function createAppRuntime(
   } = {},
 ): Promise<AppRuntime> {
   const config = await (options.loadConfig ?? loadRuntimeConfig)();
-  const auth = createAuthRuntime(config.app.id, config.app.env, config.auth.tokenStorage);
+  const embedded = config.platform.embedMode === 'iframe';
+  const apiClient = createHttpClient({
+    baseUrl: config.api.baseUrl,
+    timeoutMs: config.api.timeoutMs,
+    getToken: embedded ? () => auth.getToken() : undefined,
+    getSessionSignal: (protectedRequest) => session?.getSignal(protectedRequest),
+    onAccessError: (error, sourcePath) => {
+      if (!session) return;
+      session.handleAccessError(error, sourcePath);
+      if (error.status === 403 && sourcePath !== window.location.pathname) return;
+      errors.handle(error, 'http');
+    },
+  });
+  const session = embedded
+    ? undefined
+    : createBrowserSession({
+        appId: config.app.id,
+        xinjing:
+          config.auth.loginMode === 'xinjing'
+            ? {
+                base: deploymentPaths(import.meta.env.BASE_URL).base,
+                allowLocal: config.auth.localLoginEnabled === true,
+              }
+            : undefined,
+        environment: config.app.env,
+        api: createAuthApi(apiClient),
+        reset: () => {
+          queryClient.clear();
+          errors.clear();
+        },
+      });
+  const auth = session
+    ? createBrowserAuthRuntime(session)
+    : createAuthRuntime(config.app.id, config.app.env, config.auth.tokenStorage);
   const platform = createPlatformRuntime({
+    enabled: embedded,
     allowedOrigins: config.platform.postMessageOriginAllowlist,
     auth,
     initialTheme: config.ui.theme,
   });
-  const permissions = createPermissionRuntime({
-    getPlatformContext: () => platform.context,
-    localDefaults: config.permissions.localDefaults,
-  });
+  const permissions = createPermissionRuntime(
+    session
+      ? {
+          getSessionPermissions: () => {
+            const current = session.getSnapshot();
+            return current.status === 'authenticated' ? current.user.permissions : [];
+          },
+        }
+      : {
+          getPlatformContext: () => platform.context,
+          localDefaults: config.permissions.localDefaults,
+        },
+  );
   const observability = createFrontendObservability({
     consoleLog: config.observability.consoleLog,
     platform,
@@ -64,14 +107,38 @@ export async function createAppRuntime(
     onQueryError: (error) => errors.handle(error, 'query'),
     onMutationError: (error) => errors.handle(error, 'mutation'),
   });
-  const apiClient = createHttpClient({
-    baseUrl: config.api.baseUrl,
-    timeoutMs: config.api.timeoutMs,
-    getToken: auth.getToken,
-  });
-  await restoreAuthenticatedContext({ auth, apiClient, platform });
+  if (session) await session.start();
+  else if (auth.getToken()) {
+    try {
+      const body = await apiClient.get<{ user: unknown }>('/auth/me');
+      const user = authUserSchema.parse(body.user);
+      platform.setContext({
+        userName: user.display_name,
+        username: user.username,
+        roles: user.roles,
+        permissions: user.permissions,
+      });
+    } catch {
+      auth.clearToken();
+      if ('emitRestoreFailed' in auth) auth.emitRestoreFailed();
+      platform.setContext({});
+    }
+  }
   const { registry: integrationRegistry } = registerIntegrations(config.integration);
-  const router = createRouter({ embedMode: config.platform.embedMode, loginPath: config.auth.loginPath });
+  const router = createRouter({
+    embedMode: config.platform.embedMode,
+    loginPath: config.auth.loginPath,
+  });
+
+  if (session) {
+    let previous = router.state.matches.at(-1)?.route.handle?.area;
+    router.subscribe(({ matches }) => {
+      const area = matches.at(-1)?.route.handle?.area;
+      const returning = previous === 'management' && area === 'business';
+      previous = area;
+      if (returning && session.getSnapshot().status === 'authenticated') void session.recheck();
+    });
+  }
 
   return {
     config,
@@ -85,26 +152,4 @@ export async function createAppRuntime(
     apiClient,
     router,
   };
-}
-
-async function restoreAuthenticatedContext({
-  auth,
-  apiClient,
-  platform,
-}: Pick<AppRuntime, 'auth' | 'apiClient' | 'platform'>): Promise<void> {
-  if (!auth.getToken()) return;
-
-  try {
-    const user = await createAuthApi(apiClient).me();
-    platform.setContext({
-      userName: user.display_name,
-      username: user.username,
-      roles: user.roles,
-      permissions: user.permissions,
-    });
-  } catch {
-    auth.clearToken();
-    auth.emitRestoreFailed();
-    platform.setContext({});
-  }
 }

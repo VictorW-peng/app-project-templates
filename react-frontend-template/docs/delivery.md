@@ -16,6 +16,10 @@ docker compose down
 
 前端端口 15010。源码及原生包构建需要项目支持的 Node.js 和 npm，原生运行需要 Nginx、jq、envsubst。PUBLIC_PATH 构建时确定。生产镜像部署时将公开的 runtime-config.json 放到 Compose 目录的父目录，或通过 FRONTEND_RUNTIME_CONFIG 指向绝对路径。通过生产环境文件指定容器可达的 API_PROXY_TARGET，按需配置 AGENT_PROXY_TARGET。
 
+镜像构建上下文默认排除所有文件。修改构建脚本的本地依赖时，同步检查 `.dockerignore` 和 Dockerfile 的 `COPY`。构建阶段用 `scripts/check-bundle-budget.mjs` 和 `scripts/bundle-budget.mjs` 核验 Vite 清单与脚本大小，通过后才移除 `dist/.vite`。可运行 `node --test tests/project-shape.test.mjs` 离线核对镜像输入。
+
+开发组合复用生产网页镜像时，将公开配置文件只读挂载到 `/app/dist/runtime-config.json`，保持 `APP_ENV=production`、`app.env=production`、`permissions.localDefaults=[]`。容器健康检查按构建时的站点前缀读取该配置，例如 `/tools/runtime-config.json`。此检查不验证上游服务是否就绪。
+
 ## Linux 运行
 
 需要 Bash、flock、setsid、ps、curl、awk 及 GNU 核心工具。执行 `bash service.sh` 查看命令。安装、构建、验证、清理时先停服，构建不隐式执行测试。
@@ -32,6 +36,8 @@ bash service.sh run local
 标准配置为 .env.local、.env.test 和 .env.production。原生启动按进程变量、同环境 .local 覆盖、.env.private、标准配置的顺序取值。仅写字面量，配置文件不执行 Shell 代码。真实凭据由目标环境注入，不写入标准文件、发布包或日志。
 
 ## 业务项目身份
+
+派生 React + Java 独立应用时，先完成 Java 标题、应用标识和 Cookie 路径配置，再按[接口同步说明](guide.md#派生后同步接口)用该项目的 Java 导出更新前端快照。发布前一并核对网页来源、服务端 Cookie 名和浏览器可见的 API 路径。
 
 本模板带有 template.json。派生业务项目时保留它，再在本程序根目录创建 application.json 并随业务源码提交。示例中的 template、template_dir 和基线版本必须与采用时的 template.json 对应。commit 填采用的模板版本的完整 Git 提交标识，不能保留占位符。独立仓库 project_dir 为点，多程序仓填写相对仓库根的实际 POSIX 路径，例如 services/orders。
 

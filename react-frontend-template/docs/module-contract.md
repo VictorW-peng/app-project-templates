@@ -17,19 +17,16 @@
 每个模块目录提供 `manifest.ts`：
 
 ```ts
-import { lazy } from 'react';
 import { defineModule } from '../../app/modules/module-contract';
 
 export default defineModule({
-  id: 'agent',                                   // 必须与目录名一致（契约测试校验）
-  routes: [
-    { path: '/chat/*', component: () => import('./AgentRoute') },   // 完整浏览器路径
-  ],
-  nav: [{ label: '助手', path: '/chat', permission: 'agent:chat' }], // 可省：无导航的模块
-  onIdentityChange: (event) => reset(),          // 可省：login/logout/switch/restore-failed
-  devProxy: { prefix: '/api/agent', env: 'AGENT_PROXY_TARGET' }, // 可省：声明式代理
-  devOnly: false,                                // true 时仅开发构建注册
-  shell: true,                                   // 默认 true；false 时整页交给模块
+  id: 'agent',
+  routes: [],
+  businessSlot: {
+    component: () => import('./AgentRoute'),
+    permission: 'business:agent:use',
+  },
+  devProxy: { prefix: '/api/agent', env: 'AGENT_PROXY_TARGET' },
 });
 ```
 
@@ -38,10 +35,12 @@ export default defineModule({
 
 ## 注册
 
-`src/app/modules/registry.ts` 一行一个模块：
+只在 `src/app/modules/registry.ts` 导入清单，同时加入开发和生产数组。普通项目及仅 API 项目不注册助手，也不复制聊天依赖。带界面的项目由初始化器装入 `src/modules/agent/`。
 
 ```ts
-export const appModules: AppModule[] = [home, integrationDemo, referenceExamples, errorDemo];
+export const appModules: AppModule[] = import.meta.env.DEV
+  ? [home, members, roles, integrationDemo, referenceExamples, errorDemo]
+  : [home, members, roles];
 ```
 
 ## 路由与守卫
@@ -53,22 +52,32 @@ export const appModules: AppModule[] = [home, integrationDemo, referenceExamples
 - `embedMode=iframe` 时注册 `/embed` 基座嵌入路由；
 - 未知路径回退 `/app`。
 
+## 业务页操作区
+
+`businessSlot?: { component: ModuleComponentLoader; permission: PermissionName }` 只在有壳的业务页、用户菜单左侧挂载。按槽自身权限判断，台账无权时仍可使用获准的助手。管理区和未注册时不留占位。槽仅加载触发按钮，首次打开再加载会话和渲染器。
+
+独立页改用 `routes` 注册 `/chat`、`/chat/*`，两条都声明 `shell: false` 及 `permission: 'business:agent:use'`，再给 `nav` 增加同权的 `/chat` 链接。守卫在调用页面加载器之前检查权限。台账与助手授权独立，角色表单仅接受服务端目录中的确切业务码。目录缺项时保留既有授权并暂停编辑。
+
 ## 身份事件
 
 基座在登录、退出、切换账号、会话恢复失败时发布事件；模块在挂载时订阅：
 
 ```ts
 const dispose = runtime.auth.subscribe((event) => {
-  if (event.type === 'logout' || event.type === 'switch') resetModuleState();
+  if (event.type !== 'login') resetModuleState();
 });
 ```
 
-基座层不感知任何具体模块（`ModuleIdentityBridge` 在 app 装配层接线）。
+独立业务默认从 `/app` 打开，示例 `home` 负责展示服务器台账。管理模块在路由中声明 `managementPermission` 作为入口及直达页面所需的查看权限。应用壳从注册表按当前授权生成用户菜单和管理页切换项。页面内仍按动作权限与服务端 `read_only` 控制具体操作。业务返回地址只取已注册的站内业务路由。开发示例不进入生产导航。
+
+Java 独立网页通过 `useCan` 获取当前权限。复核期间没有可用授权，模块应在 `restore-failed` 时一并丢弃本地敏感状态。跨标签只传递复核通知，当前身份始终取自服务端 me。
+
+退出开始、跨标签通知、主动复核或权限变化先触发 `invalidated`，退出确认才发 `logout`。另有 `switch`、`restore-failed` 和 `login`。注册表的 `onIdentityChange` 由 `ModuleIdentityBridge` 分发，只清理已加载的绑定，重复通知必须幂等。不得为清理而首次导入聊天包。窗口聚焦时暂停显示，核验成功且成员、角色和权限一致才保留页面编辑。
 
 ## 开发代理
 
 模块声明 `devProxy: { prefix, env }` 只是**声明**：`vite.config.ts` 仍只认对应环境变量
-（如 `AGENT_PROXY_TARGET`），为空时代理不存在。`tests/contract/proxy-declarations.test.mjs`
+（如 `AGENT_PROXY_TARGET`），为空时对应路径返回 404。`tests/contract/proxy-declarations.test.mjs`
 校验声明与 vite 规则一致，且 agent 规则必须排在通用 `/api` 规则之前。
 
 ## 契约测试

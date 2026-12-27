@@ -6,20 +6,22 @@ import { HomePage } from '../../src/modules/home/HomePage';
 import { IntegrationDemoPage } from '../../src/modules/integration-demo/IntegrationDemoPage';
 import { createRuntimeFixture } from '../helpers/runtime-fixture';
 
-const runtime = {
-  config: {
-    app: { name: 'React Frontend Template' },
-    platform: { embedMode: 'standalone' },
-    integration: { defaultAdapter: 'native' },
-  },
-};
+import { QueryClientProvider } from '@tanstack/react-query';
+import { AppRuntimeProvider } from '../../src/app/providers/app-runtime-provider';
 
 describe('starter modules', () => {
-  it('HomePage shows app identity and runtime mode', () => {
-    render(<HomePage runtime={runtime as never} />);
-
-    expect(screen.getByText('React Frontend Template')).toBeTruthy();
-    expect(screen.getByText(/standalone/i)).toBeTruthy();
+  it('HomePage with no grant hides data and skips the request', () => {
+    const runtime = createRuntimeFixture();
+    render(
+      <AppRuntimeProvider runtime={runtime}>
+        <QueryClientProvider client={runtime.queryClient}>
+          <HomePage />
+        </QueryClientProvider>
+      </AppRuntimeProvider>,
+    );
+    expect(screen.getByText('暂无业务访问权限')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(runtime.queryClient.isFetching()).toBe(0);
   });
 
   it('IntegrationDemoPage renders all built-in adapters through the registry', () => {

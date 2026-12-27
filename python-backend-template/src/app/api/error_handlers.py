@@ -46,26 +46,12 @@ async def _application_error_handler(
     )
 
 
-def _auth_path_prefix(request: Request) -> str:
-    state = getattr(request.app.state, "app_state", None)
-    settings = getattr(state, "settings", None)
-    api_prefix = getattr(getattr(settings, "app", None), "api_prefix", "/api")
-    return f"{api_prefix}/auth/"
-
-
-async def _validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+async def _validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
     details = [
         {key: value for key, value in error.items() if key in {"loc", "msg", "type"}}
         for error in exc.errors()
     ]
-    # 认证契约端点的参数校验失败返回 400 invalid_request；其余接口沿用 422 validation_error。
-    if request.url.path.startswith(_auth_path_prefix(request)):
-        return JSONResponse(
-            status_code=400,
-            content=jsonable_encoder(
-                _payload("invalid_request", "request validation failed", details)
-            ),
-        )
+    # 独立应用的 400 与两种错误体已在 ApplicationRoute 中处理。
     return JSONResponse(
         status_code=422,
         content=jsonable_encoder(

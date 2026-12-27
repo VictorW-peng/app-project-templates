@@ -17,14 +17,28 @@ export interface PermissionRuntime {
   list(): PermissionName[];
 }
 
-export function createPermissionRuntime(options: {
-  getPlatformContext: () => Record<string, unknown>;
-  localDefaults?: PermissionName[];
-}): PermissionRuntime {
+export function createPermissionRuntime(
+  options:
+    | {
+        getPlatformContext: () => Record<string, unknown>;
+        localDefaults?: PermissionName[];
+      }
+    | { getSessionPermissions: () => readonly string[] },
+): PermissionRuntime {
+  if ('getSessionPermissions' in options) {
+    return {
+      can(permission) {
+        const grants = options.getSessionPermissions();
+        return grants.includes('*:*:*') || grants.includes(permission);
+      },
+      list: () => [...options.getSessionPermissions()].sort(),
+    };
+  }
+  const { getPlatformContext } = options;
   const localDefaults = new Set(permissionNameSchema.array().parse(options.localDefaults ?? []));
 
   function activePermissions(): Set<PermissionName> {
-    const context = options.getPlatformContext();
+    const context = getPlatformContext();
     if (Object.hasOwn(context, 'permissions')) {
       const parsed = platformPermissionContextSchema.safeParse(context);
       return new Set(parsed.success ? parsed.data.permissions : []);

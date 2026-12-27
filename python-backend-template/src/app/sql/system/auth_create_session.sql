@@ -1,15 +1,8 @@
 -- name: system.auth.create_session
 INSERT INTO ${schema}.sys_login_session (
-    token_hash,
-    user_id,
-    expires_at,
-    client_ip,
-    created_at
-)
-VALUES (
-    :token_hash,
-    :user_id,
-    :expires_at,
-    :client_ip,
-    CURRENT_TIMESTAMP
+    user_id, token_hash, session_ref, application, environment, channel, session_version,
+    created_at, expires_at
+) VALUES (
+    :user_id, :token_hash, :session_ref, :application, :environment, :channel, :session_version,
+    :created_at, :expires_at
 )

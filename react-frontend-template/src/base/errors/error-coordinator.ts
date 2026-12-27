@@ -3,7 +3,7 @@ import type {
   ErrorSource,
   FrontendObservability,
 } from '../../shared/observability/frontend-observability';
-import { normalizeApiError } from '../../shared/api/api-error';
+import { isSessionExpired, normalizeApiError } from '../../shared/api/api-error';
 
 export type GlobalErrorActionKind = 'reauthenticate' | 'forbidden' | 'refresh' | 'retry' | 'notify';
 
@@ -15,7 +15,7 @@ export interface GlobalErrorAction {
 }
 
 export function createErrorCoordinator(options: {
-  auth: Pick<AuthRuntime, 'clearToken'>;
+  auth: Pick<AuthRuntime, 'clearToken' | 'session'>;
   observability: FrontendObservability;
 }) {
   let lastAction: GlobalErrorAction | undefined;
@@ -28,11 +28,13 @@ export function createErrorCoordinator(options: {
   return {
     handle(error: unknown, source: ErrorSource): GlobalErrorAction {
       const normalized = normalizeApiError(error);
-      if (normalized.status === 401) options.auth.clearToken();
+      // 浏览器会话由 HTTP 层按请求来源和所属会话处理，避免迟到的 Query 回调影响新身份。
+      const expired = isSessionExpired(normalized);
+      if (expired && !options.auth.session) options.auth.clearToken();
       options.observability.reportError(normalized, source);
 
       const action: GlobalErrorAction = {
-        kind: actionKind(normalized.status, normalized.retryable),
+        kind: expired ? 'reauthenticate' : actionKind(normalized.status, normalized.retryable),
         code: normalized.code,
         message: normalized.userMessage,
         ...(normalized.requestId ? { requestId: normalized.requestId } : {}),
@@ -54,7 +56,6 @@ export function createErrorCoordinator(options: {
 }
 
 function actionKind(status: number, retryable: boolean): GlobalErrorActionKind {
-  if (status === 401) return 'reauthenticate';
   if (status === 403) return 'forbidden';
   if (status === 404 || status === 409) return 'refresh';
   if (retryable) return 'retry';

@@ -40,7 +40,8 @@ spring:
         stat:
           enabled: true
           db-type: postgresql
-          log-slow-sql: true
+          # Druid 慢 SQL 原文含绑定参数，禁止将认证数据写入日志。
+          log-slow-sql: false
           slow-sql-millis: ${DB_SLOW_SQL_MILLIS:1000}
           merge-sql: false
         wall:

@@ -8,6 +8,18 @@ const apiErrorEnvelopeSchema = z.object({
   }),
 });
 
+const businessErrorSchema = z.object({
+  code: z.number().int(),
+  msg: z.string(),
+  errorCode: z.string().regex(/^[A-Z]+\.[A-Z_]+$/),
+});
+
+export function isSessionExpired(error: ApiError) {
+  return (
+    error.status === 401 && (error.code === 'unauthenticated' || error.code === 'AUTH.UNAUTHORIZED')
+  );
+}
+
 const codeMessages: Readonly<Record<string, string>> = {
   invalid_request: '请求内容不正确，请检查后重试。',
   validation_error: '部分输入不符合要求，请检查后重试。',
@@ -15,7 +27,6 @@ const codeMessages: Readonly<Record<string, string>> = {
   resource_already_exists: '相同的数据已经存在。',
   resource_version_conflict: '数据已被其他人修改，请刷新后重试。',
   invalid_credentials: '用户名或密码不正确。',
-  captcha_invalid: '验证码错误或已过期，请刷新后重试。',
   account_locked: '登录已被拒绝，请稍后重试或联系管理员。',
 };
 
@@ -55,7 +66,12 @@ export function apiErrorFromResponse(
   context: { requestId?: string } = {},
 ): ApiError {
   const parsed = apiErrorEnvelopeSchema.safeParse(body);
-  const code = parsed.success ? parsed.data.error.code : statusCode(status);
+  const business = businessErrorSchema.safeParse(body);
+  const code = parsed.success
+    ? parsed.data.error.code
+    : business.success && business.data.code === status
+      ? business.data.errorCode
+      : statusCode(status);
 
   return new ApiError({
     code,

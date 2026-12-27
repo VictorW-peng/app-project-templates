@@ -54,4 +54,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         truncate table sys_logininfor
     </update>
     
-</mapper> 
+    <insert id="sessionEvent">
+        insert into sys_logininfor (user_name, status, msg, login_time)
+        values (#{actor}, #{status}, #{message}, CURRENT_TIMESTAMP)
+    </insert>
+    <insert id="operationEvent">
+        insert into sys_oper_log (oper_name, title, status, method, oper_param, oper_time)
+        values (#{actor}, #{action}, #{status}, #{context}, #{grants}, CURRENT_TIMESTAMP)
+    </insert>
+</mapper>

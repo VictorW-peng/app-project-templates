@@ -1,11 +1,13 @@
 """通用应用配置。
 
-配置按 app / server / database / scheduler / observability 分组，环境变量使用双下划线
+配置按 app / auth / server / database / scheduler / observability 分组，环境变量使用双下划线
 映射到嵌套字段，例如 ``APP__API_PREFIX``、``SERVER__PORT`` 和 ``DATABASE__URL``。
 业务系统自己的配置应在对应业务模块中扩展，不放入通用框架基线。
 """
 
 import os
+import re
+from urllib.parse import urlsplit
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -27,6 +29,29 @@ class AppSettings(BaseModel):
         pattern=r"^/[A-Za-z0-9](?:[A-Za-z0-9/_-]*[A-Za-z0-9_-])?$",
     )
     static_dir: Path | None = None
+
+
+class AuthSettings(BaseModel):
+    expire_minutes: int = Field(default=4320, gt=0, le=2147483647)
+    cookie_path: str = Field(default="/api", pattern=r"^(/[A-Za-z0-9_-]+)*/api$")
+    cookie_persistent: bool = True
+    web_origins: str = "http://127.0.0.1:15010,http://localhost:15010"
+
+    @property
+    def origins(self) -> tuple[str, ...]:
+        return tuple(item.strip() for item in self.web_origins.split(","))
+
+    @field_validator("web_origins")
+    @classmethod
+    def validate_origins(cls, value: str) -> str:
+        for origin in value.split(","):
+            origin = origin.strip()
+            if not re.fullmatch(r"https?://(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]+)?", origin):
+                raise ValueError("Expected exact HTTP(S) origins")
+            parsed = urlsplit(origin)
+            if not parsed.hostname or parsed.port == 0:
+                raise ValueError("Invalid web origin")
+        return value
 
 
 class ServerSettings(BaseModel):
@@ -97,18 +122,66 @@ class Settings(BaseSettings):
     )
 
     app: AppSettings
+    auth: AuthSettings = Field(default_factory=AuthSettings)
+    auth_login_mode: Literal["local", "xinjing"] = "local"
+    xj_entry_enabled: bool = False
+    xj_public_key_file: str = ""
+    xj_kid: str = ""
+    xj_audience: str = ""
+    xj_resource_code: str = ""
+    xj_first_visit: Literal["pending", "prelinked", "base_role"] = "pending"
+    xj_base_role_key: str = ""
+    xj_local_member_ids: str = ""
+    agent_bridge_enabled: bool = False
+    agent_bridge_app_id: str = ""
+    agent_bridge_token: str = Field(default="", repr=False, exclude=True)
     server: ServerSettings = Field(default_factory=ServerSettings)
     database: DatabaseSettings
     scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
     observability: ObservabilitySettings = Field(default_factory=ObservabilitySettings)
 
+    @property
+    def local_member_ids(self) -> set[int]:
+        return {int(item) for item in self.xj_local_member_ids.split(",") if item}
+
+    @model_validator(mode="after")
+    def validate_xinjing(self) -> "Settings":
+        if self.xj_local_member_ids and (
+            not re.fullmatch(r"[1-9][0-9]{0,18}(,[1-9][0-9]{0,18})*", self.xj_local_member_ids)
+            or max(self.local_member_ids) > 9223372036854775807
+        ):
+            raise ValueError("Expected positive member IDs")
+        if self.xj_entry_enabled:
+            required = [self.xj_public_key_file, self.xj_kid, self.xj_audience, self.xj_resource_code]
+            if self.xj_first_visit == "base_role":
+                required.append(self.xj_base_role_key)
+            if self.auth_login_mode != "xinjing" or any(not v or v != v.strip() for v in required):
+                raise ValueError("Provide explicit Xinjing entry settings")
+        return self
+
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.agent_bridge_enabled:
+            binding = self.agent_bridge_app_id
+            secret = self.agent_bridge_token
+            if (
+                not binding or binding != binding.strip() or binding.startswith("REPLACE_WITH_")
+                or not re.fullmatch(r"[!-~]+", secret) or "," in secret or secret.startswith("REPLACE_WITH_")
+            ):
+                raise ValueError("Provide a fixed Agent binding and dedicated service token")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", self.app.service_name):
+            raise ValueError("Invalid service name for session isolation")
         if self.app.env == "production":
+            if not all(origin.startswith("https://") for origin in self.auth.origins):
+                raise ValueError("Provide HTTPS web origins at runtime")
             password = make_url(self.database.url).password
             if password in (None, "", "replace-me"):
                 raise ValueError("Provide the production database connection at runtime")
         return self
+
+    @property
+    def cookie_name(self) -> str:
+        return f"app_session_{self.app.service_name}_{self.app.env}"
 
 
 @lru_cache(maxsize=1)

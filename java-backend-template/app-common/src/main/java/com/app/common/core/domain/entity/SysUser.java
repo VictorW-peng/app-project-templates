@@ -52,6 +52,12 @@ public class SysUser extends BaseEntity
     /** 删除标志（0代表存在 2代表删除） */
     private String delFlag;
 
+    private long sessionVersion;
+
+    public long getSessionVersion() { return sessionVersion; }
+
+    public void setSessionVersion(long sessionVersion) { this.sessionVersion = sessionVersion; }
+
     /** 最后登录IP */
     private String loginIp;
 
@@ -291,7 +297,6 @@ public class SysUser extends BaseEntity
             .append("phonenumber", getPhonenumber())
             .append("sex", getSex())
             .append("avatar", getAvatar())
-            .append("password", getPassword())
             .append("status", getStatus())
             .append("delFlag", getDelFlag())
             .append("loginIp", getLoginIp())

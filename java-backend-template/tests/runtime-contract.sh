@@ -23,6 +23,7 @@ base=(DATABASE_URL=jdbc:postgresql://invalid.invalid:5432/test DATABASE_USERNAME
       DATABASE_PASSWORD=fixture TOKEN_SECRET=fixture CACHE_TYPE=database
       PYTHON_SERVICE_ENABLED=false APP_UPLOAD_DIR="$PWD")
 check "${base[@]}"
+check "${base[@]}" SERVER_ADDRESS=0.0.0.0
 check "${base[@]}" CACHE_TYPE=redis REDIS_HOST=invalid.invalid REDIS_PASSWORD=fixture
 reject
 reject "${base[@]}" APP_ENV=local
@@ -34,3 +35,48 @@ reject "${base[@]}" ORACLE_ENABLED=true
 reject "${base[@]}" PYTHON_SERVICE_ENABLED=true
 reject "${base[@]}" APP_UPLOAD_DIR="$PWD/pom.xml"
 echo 'Java backend production configuration checks passed.'
+
+# Use the tracked local defaults plus Compose-style overrides, never a private file.
+fixture="$(mktemp -d)"
+trap 'rm -rf -- "$fixture"' EXIT
+cp scripts/linux/runtime.sh "$fixture/"
+touch "$fixture/app.jar"
+cat > "$fixture/java" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "-jar ./app.jar --spring.profiles.active=local" && "$SERVER_ADDRESS" == 0.0.0.0 ]]
+STUB
+chmod +x "$fixture/java"
+local_check() {
+  local mode=$1
+  shift
+  env -i PATH="$fixture:$PATH" SERVER_ADDRESS=0.0.0.0 "$@" bash -euo pipefail -c '
+    ROOT=$PWD
+    ENVIRONMENT=local
+    source scripts/linux/service.sh
+    source scripts/linux/runtime.sh
+    read_config .env.local
+    if [[ $1 == native ]]; then validate_runtime; exit; fi
+    cd "$2"
+    bash "$ROOT/deploy/development/container.sh" "$1"
+  ' bash "$mode" "$fixture"
+}
+local_reject() {
+  if local_check "$@" >/dev/null 2>&1; then echo "Unexpected local configuration accepted." >&2; exit 1; fi
+}
+local_check native "${base[@]}" SERVER_ADDRESS=127.0.0.1
+local_reject native "${base[@]}"
+local_check check "${base[@]}"
+local_check run "${base[@]}" CACHE_TYPE=redis REDIS_HOST=invalid.invalid REDIS_PASSWORD=fixture
+local_reject check
+local_reject check "${base[@]}" CACHE_TYPE=redis
+local_reject check "${base[@]}" APP_ENV=production
+local_reject check "${base[@]}" SPRING_PROFILES_ACTIVE=test
+local_reject check "${base[@]}" SPRING_PROFILES_INCLUDE=production
+local_reject check "${base[@]}" SERVER_ADDRESS=127.0.0.1
+local_reject check "${base[@]}" TOKEN_SECRET=REPLACE_WITH_TOKEN_SECRET
+grep -Fxq 'FROM base AS development' Dockerfile
+[[ "$(grep '^FROM ' Dockerfile | tail -1)" == 'FROM base AS runtime' ]]
+grep -Fxq 'COPY deploy/development/container.sh ./container.sh' Dockerfile
+grep -Fxq 'COPY scripts/linux/container.sh ./' Dockerfile
+tr -d '\r' < .dockerignore | grep -Fxq '!deploy/development/container.sh'
+echo 'Java backend development configuration checks passed.'

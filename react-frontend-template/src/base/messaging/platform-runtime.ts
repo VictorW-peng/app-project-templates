@@ -11,11 +11,13 @@ export type PlatformSnapshot = {
 
 export function createPlatformRuntime({
   allowedOrigins,
+  enabled = true,
   auth,
   initialTheme,
   diagnostics,
 }: {
   allowedOrigins: string[];
+  enabled?: boolean;
   auth: Pick<AuthRuntime, 'acceptPlatformToken'>;
   initialTheme: PlatformTheme;
   diagnostics?: (event: { reason: string; origin?: string }) => void;
@@ -23,7 +25,7 @@ export function createPlatformRuntime({
   let snapshot: PlatformSnapshot = {
     theme: initialTheme,
     context: {},
-    targetOrigin: allowedOrigins[0],
+    targetOrigin: enabled ? allowedOrigins[0] : undefined,
   };
   const subscribers = new Set<() => void>();
 
@@ -39,7 +41,7 @@ export function createPlatformRuntime({
   };
 
   const bridge = createPlatformBridge({
-    enabled: true,
+    enabled,
     allowedOrigins,
     diagnostics,
     onAcceptedOrigin: (origin) => updateSnapshot({ targetOrigin: origin }),
@@ -65,7 +67,9 @@ export function createPlatformRuntime({
       return () => subscribers.delete(subscriber);
     },
     setTheme: (theme: PlatformTheme) => updateSnapshot({ theme }),
-    setContext: (context: Record<string, unknown>) => updateSnapshot({ context }),
+    setContext: (context: Record<string, unknown>) => {
+      if (enabled) updateSnapshot({ context });
+    },
   };
 }
 

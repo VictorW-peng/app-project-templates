@@ -27,11 +27,18 @@ jq -e '
   (env.AGENT_PROXY_TARGET == "" or (env.AGENT_PROXY_TARGET | origin))
 ' dist/runtime-config.json >/dev/null || fail 'Invalid production config, listener or proxy target.'
 
-AGENT_LOCATION=''
+XJ_GATE='return 404;'
+if jq -e '.auth.loginMode == "xinjing"' dist/runtime-config.json >/dev/null; then
+    XJ_GATE='error_page 400 401 403 404 405 408 413 414 429 500 501 502 503 504 = @xj_failed;'
+fi
+export XJ_GATE
+AGENT_LOCATION="location ^~ ${BASE}api/agent/ { return 404; }"
 if [ -n "$AGENT_PROXY_TARGET" ]; then
     AGENT_LOCATION="location ^~ ${BASE}api/agent/ {
             proxy_buffering off;
             proxy_cache off;
+            proxy_hide_header Cache-Control;
+            add_header Cache-Control no-store always;
             proxy_read_timeout 1h;
             proxy_pass ${AGENT_PROXY_TARGET}/api/;
         }"
@@ -54,7 +61,7 @@ dir=.runtime/nginx
 mkdir -p "$dir"
 [ -z "$(find "$dir" -type l -print -quit)" ] || fail 'Unexpected link in nginx runtime directory.'
 conf="$dir/site.conf"
-envsubst '${BASE} ${FRONTEND_HOST} ${FRONTEND_PORT} ${API_PROXY_TARGET} ${AGENT_LOCATION} ${TLS_SETTINGS}' \
+envsubst '${BASE} ${FRONTEND_HOST} ${FRONTEND_PORT} ${API_PROXY_TARGET} ${AGENT_LOCATION} ${TLS_SETTINGS} ${XJ_GATE}' \
     < deploy/nginx/site.conf.template > "$conf.next"
 mv "$conf.next" "$conf"
 nginx -t -p "$PWD/" -c "$conf" -e stderr

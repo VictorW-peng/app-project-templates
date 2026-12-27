@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --include=dev
 COPY tsconfig.json tsconfig.build.json vite.config.ts index.html .env.production ./
-COPY scripts/check-bundle-budget.mjs scripts/
+COPY scripts/check-bundle-budget.mjs scripts/bundle-budget.mjs scripts/
 COPY runtime-config/runtime-config.production.json runtime-config/
 COPY src/ src/
 COPY public/ public/

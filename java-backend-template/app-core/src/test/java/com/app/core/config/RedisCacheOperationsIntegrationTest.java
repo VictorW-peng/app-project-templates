@@ -30,9 +30,9 @@ class RedisCacheOperationsIntegrationTest
             assertThat(cache.getExpire("counter")).isBetween(1L, 60L);
             assertThat(cache.setIfAbsent("repeat", true, 1, TimeUnit.MINUTES)).isTrue();
             assertThat(cache.setIfAbsent("repeat", true, 1, TimeUnit.MINUTES)).isFalse();
-            cache.setCacheObject("captcha", "1234", 1, TimeUnit.MINUTES);
-            assertThat(cache.<String>getAndDelete("captcha")).isEqualTo("1234");
-            assertThat(cache.<String>getAndDelete("captcha")).isNull();
+            cache.setCacheObject("once", "1234", 1, TimeUnit.MINUTES);
+            assertThat(cache.<String>getAndDelete("once")).isEqualTo("1234");
+            assertThat(cache.<String>getAndDelete("once")).isNull();
         }
         finally
         {

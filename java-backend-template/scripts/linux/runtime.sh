@@ -18,8 +18,12 @@ validate_runtime() {
      -z "${SPRING_PROFILES_INCLUDE:-}" ]] || fail "Conflicting APP_ENV or Spring environment."
   export SERVER_PORT="${SERVER_PORT-15011}" SERVER_ADDRESS="${SERVER_ADDRESS-127.0.0.1}"
   [[ "$SERVER_PORT" =~ ^[1-9][0-9]{0,4}$ && "$SERVER_PORT" -le 65535 ]] || fail "Invalid SERVER_PORT."
-  [[ "$SERVER_ADDRESS" == 127.0.0.1 || ( "$ENVIRONMENT" == production && "$SERVER_ADDRESS" == 0.0.0.0 ) ]] \
-    || fail "Invalid SERVER_ADDRESS."
+  if [[ ${1-} == development ]]; then
+    [[ "$ENVIRONMENT" == local && "$SERVER_ADDRESS" == 0.0.0.0 ]] || fail "Invalid development container environment."
+  else
+    [[ "$SERVER_ADDRESS" == 127.0.0.1 || ( "$ENVIRONMENT" == production && "$SERVER_ADDRESS" == 0.0.0.0 ) ]] \
+      || fail "Invalid SERVER_ADDRESS."
+  fi
   required_value DATABASE_URL
   [[ "$DATABASE_URL" == jdbc:postgresql://* ]] || fail "A PostgreSQL JDBC URL is required."
   required_value DATABASE_USERNAME

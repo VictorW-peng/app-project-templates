@@ -17,4 +17,9 @@ public record PasswordChangeRequest(
         @Size(min = 8, max = 256, message = "新密码长度必须在8到256个字符之间")
         String newPassword)
 {
+    public PasswordChangeRequest
+    {
+        com.app.web.domain.request.PasswordInput.check(oldPassword);
+        com.app.web.domain.request.PasswordInput.check(newPassword);
+    }
 }

@@ -6,3 +6,5 @@ playwright-report/
 .codex-temp/
 openapi/openapi.json
 src/generated/api/**
+openapi/xinjing.json
+src/generated/xinjing/**

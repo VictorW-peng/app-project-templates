@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import hmac
 import secrets
 
-from app.core.errors import AuthenticationError, InvalidRequestError
+from app.core.errors import InvalidRequestError
 
 
 PASSWORD_SCHEME = "scrypt"
@@ -17,18 +16,6 @@ _PASSWORD_MAX_LENGTH = 256
 _SCRYPT_N = 2**14
 _SCRYPT_R = 8
 _SCRYPT_P = 1
-
-
-@dataclass(frozen=True, slots=True)
-class AuthenticatedUser:
-    id: int
-    username: str
-    display_name: str
-    status: int
-    dept_id: int | None
-    dept_name: str | None
-    roles: tuple[str, ...]
-    permissions: tuple[str, ...]
 
 
 def hash_password(password: str) -> str:
@@ -86,14 +73,6 @@ def _decode(value: str) -> bytes:
 
 
 def _validate_password(password: str) -> None:
-    if not isinstance(password, str) or not 8 <= len(password) <= _PASSWORD_MAX_LENGTH:
-        raise InvalidRequestError("password must be between 8 and 256 characters")
-
-
-def require_bearer_token(authorization: str | None) -> str:
-    if not authorization:
-        raise AuthenticationError("authentication is required")
-    scheme, separator, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not separator or not token.strip():
-        raise AuthenticationError("invalid bearer token")
-    return token.strip()
+    if (not isinstance(password, str) or not 8 <= len(password) <= _PASSWORD_MAX_LENGTH
+            or not password.strip() or len(password.encode("utf-8")) > 72):
+        raise InvalidRequestError("invalid password length")

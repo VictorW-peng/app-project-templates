@@ -84,7 +84,7 @@ class DatabaseCacheIntegrationTest
     }
 
     @Test
-    void concurrentCountersClaimsAndCaptchaConsumptionAreAtomic() throws Exception
+    void concurrentCountersClaimsAndConsumptionAreAtomic() throws Exception
     {
         var pool = Executors.newFixedThreadPool(8);
         try
@@ -110,10 +110,10 @@ class DatabaseCacheIntegrationTest
             }
             assertThat(claimed).isEqualTo(1);
 
-            first.setCacheObject("captcha", "1234", 1, TimeUnit.MINUTES);
+            first.setCacheObject("once", "1234", 1, TimeUnit.MINUTES);
             List<Callable<String>> consumes = IntStream.range(0, 16)
                     .mapToObj(i -> (Callable<String>) () -> (i % 2 == 0 ? first : second)
-                            .getAndDelete("captcha")).toList();
+                            .getAndDelete("once")).toList();
             int consumed = 0;
             for (var value : pool.invokeAll(consumes))
             {

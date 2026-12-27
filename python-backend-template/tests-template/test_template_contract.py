@@ -38,6 +38,27 @@ REQUIRED_PATHS = (
     "scripts/export_openapi.py",
     "src/app/bootstrap/init_app.py",
     "src/app/api/auth.py",
+    "src/app/api/agent_access.py",
+    "src/app/system/agent_access.py",
+    "src/app/system/tooling.py",
+    "src/app/sql/system/auth_find_reference.sql",
+    "src/app/sql/system/auth_find_reference.oracle.sql",
+    "tests/integration/test_agent_access.py",
+    "src/app/api/admin.py",
+    "src/app/api/xinjing.py",
+    "src/app/system/xinjing.py",
+    "src/app/system/xinjing_ticket.py",
+    "src/app/system/xinjing_schemas.py",
+    "src/app/sql/system/xinjing_sources.sql",
+    "docs/database/xinjing-postgresql.sql",
+    "docs/database/xinjing-oracle.sql",
+    "tests/integration/test_xinjing.py",
+    "src/app/api/example.py",
+    "src/app/api/openapi.py",
+    "src/app/system/management.py",
+    "src/app/sql/system/audit.sql",
+    "tests/integration/test_auth_api.py",
+    "tests/system_store.py",
     "src/app/sql/system/auth_find_user.sql",
     "docs/README.md",
     "docs/guide.md",
@@ -120,6 +141,8 @@ class TemplateContractTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("不属于最终业务项目", guide)
+        self.assertIn("--scope application", guide)
+        self.assertIn("AUTH__COOKIE_PATH", guide)
         agents = (TEMPLATE_ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("tests-template", agents)
 

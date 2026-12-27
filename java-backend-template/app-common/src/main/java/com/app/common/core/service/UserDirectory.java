@@ -2,9 +2,9 @@ package com.app.common.core.service;
 
 import java.util.Date;
 import java.util.Optional;
-import java.util.Set;
 
 import com.app.common.core.domain.entity.SysUser;
+import com.app.common.core.domain.model.LoginUser;
 import com.app.common.core.domain.model.LoginAuditRecord;
 
 /**
@@ -17,17 +17,11 @@ public interface UserDirectory
 
     Optional<SysUser> findUserById(Long userId);
 
-    /**
-     * 角色权限键集合；超级管理员包含 Constants.SUPER_ADMIN。
-     */
-    Set<String> findRoleKeys(Long userId);
+    /** 外部入口只需检查原成员状态和登录版本，不加载口令。 */
+    Optional<SysUser> findEntryMember(long userId);
 
-    /**
-     * 权限码集合；超级管理员包含 Constants.ALL_PERMISSION（*:*:*）。
-     */
-    Set<String> findPermissions(Long userId);
-
-    boolean captchaEnabled();
+    /** 同一条查询返回与登录版本匹配的有效成员和当前授权。 */
+    Optional<LoginUser> current(long userId, long version);
 
     String loginIpDenylist();
 
@@ -35,5 +29,5 @@ public interface UserDirectory
 
     void updateLoginInfo(Long userId, String loginIp, Date loginDate);
 
-    boolean updatePassword(Long userId, String encodedPassword);
+    boolean updatePassword(long userId, long version, String expectedHash, String encodedPassword);
 }

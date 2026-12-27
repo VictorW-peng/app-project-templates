@@ -26,6 +26,14 @@ describe('global error coordinator', () => {
     expect(reportError).toHaveBeenCalledOnce();
   });
 
+  it('leaves invalid credentials on the form', () => {
+    const auth = { clearToken: vi.fn() };
+    const coordinator = createErrorCoordinator({ auth, observability: { reportError: vi.fn() } });
+    const error = new ApiError({ code: 'invalid_credentials', status: 401, userMessage: 'denied' });
+    expect(coordinator.handle(error, 'mutation').kind).toBe('notify');
+    expect(auth.clearToken).not.toHaveBeenCalled();
+  });
+
   it.each([
     [403, false, 'forbidden'],
     [404, false, 'refresh'],

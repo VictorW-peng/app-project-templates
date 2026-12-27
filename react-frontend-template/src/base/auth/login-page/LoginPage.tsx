@@ -1,153 +1,144 @@
-import { LockOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Form, Input } from 'antd';
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-
-import { createAuthApi } from '../auth-api';
+import { useState, type FormEvent } from 'react';
 import { useAppRuntime } from '../../../shared/hooks/use-app-runtime';
+import { useSession } from '../../../shared/hooks/use-session';
 import { getApiErrorMessage } from '../../../shared/api/api-error';
+import { AuthGuard } from '../../../shared/components/auth-guard/AuthGuard';
+import { BrandMark } from '../../../shared/components/brand-mark/BrandMark';
+import { PasswordField } from '../../../shared/components/password-field/PasswordField';
+import { passwordIssue } from '../../../shared/auth/password';
 import './auth.css';
 
-type LoginFields = {
-  username: string;
-  password: string;
-  captcha?: string;
+import type { EntryFailure } from '../browser-session';
+
+const failures: Record<EntryFailure, [string, string]> = {
+  pending: [
+    '账号待管理员授权',
+    '已登记您的首次访问申请。请联系应用管理员开通或关联权限后，从芯境重新打开。',
+  ],
+  denied: ['暂无应用访问权限', '当前芯境身份未获得准入，请联系应用管理员。'],
+  disabled: ['账号已被停用', '当前账号在本应用的访问权限已停用，请联系应用管理员。'],
+  error: [
+    '无法完成芯境登录核验',
+    '入口凭证无效、已过期或应用配置不匹配，请关闭本页并从芯境应用中心重新打开。',
+  ],
 };
 
-/** 基座登录页：实现 standards/auth-contract.md v1 的登录流程，可被派生项目替换。 */
 export function LoginPage() {
-  const runtime = useAppRuntime();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const api = createAuthApi(runtime.apiClient);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string>();
-  const [captcha, setCaptcha] = useState<{ required: boolean; image?: string; captchaId?: string }>({ required: false });
-
-  const refreshCaptcha = async () => {
-    try {
-      const challenge = await api.captcha();
-      setCaptcha({
-        required: challenge.captcha_required,
-        image: challenge.image,
-        captchaId: challenge.captcha_id,
-      });
-    } catch {
-      // 验证码查询失败按无验证码处理，提交失败时再刷新。
-      setCaptcha({ required: false });
-    }
-  };
-
-  useEffect(() => {
-    void refreshCaptcha();
-  }, []);
-
-  const submit = async (values: LoginFields) => {
-    setSubmitting(true);
-    setError(undefined);
-
-    try {
-      const response = await api.login({
-        username: values.username,
-        password: values.password,
-        captcha: values.captcha,
-        captchaId: captcha.captchaId,
-      });
-      runtime.auth.setToken(response.access_token);
-      runtime.platform.setContext({
-        userName: response.user.display_name,
-        username: response.user.username,
-        roles: response.user.roles,
-        permissions: response.user.permissions,
-      });
-      const from = (location.state as { from?: string } | null)?.from;
-      navigate(from?.startsWith('/') ? from : '/app', { replace: true });
-    } catch (submitError) {
-      setError(getApiErrorMessage(submitError, { unauthenticated: '用户名或密码不正确。' }));
-      await refreshCaptcha();
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
+  const current = useSession();
+  if (current?.status === 'isolated')
+    return <LoginCard key={current.result} result={current.result} />;
   return (
-    <main className="auth-page">
-      <div className="auth-page__layout">
-        <section className="auth-page__form-panel" aria-label="登录表单">
-          <Card className="auth-page__card" variant="borderless">
-            <div className="auth-page__identity" aria-hidden="true">
-              <span className="auth-page__mark">A</span>
-              <span>
-                <strong>{runtime.config.app.name}</strong>
-                <small>应用工作台</small>
-              </span>
-            </div>
-            <div className="auth-page__card-heading">
-              <h1>欢迎登录</h1>
-              <p>使用你的工作账号进入应用</p>
-            </div>
-            <Form<LoginFields>
-              className="auth-page__form"
-              layout="vertical"
-              requiredMark={false}
-              onFinish={submit}
-            >
-              {error ? <Alert type="error" showIcon title={error} /> : null}
-              <Form.Item
-                label="账号"
-                name="username"
-                rules={[{ required: true, message: '请输入账号' }]}
-              >
-                <Input autoComplete="username" placeholder="请输入账号" size="large" />
-              </Form.Item>
-              <Form.Item
-                label="密码"
-                name="password"
-                rules={[{ required: true, message: '请输入密码' }]}
-              >
-                <Input.Password
-                  autoComplete="current-password"
-                  placeholder="请输入密码"
-                  prefix={<LockOutlined />}
-                  size="large"
-                />
-              </Form.Item>
-              {captcha.required ? (
-                <div className="auth-page__captcha-row">
-                  <Form.Item
-                    label="验证码"
-                    name="captcha"
-                    rules={[{ required: true, message: '请输入验证码' }]}
-                  >
-                    <Input autoComplete="off" maxLength={8} placeholder="请输入验证码" size="large" />
-                  </Form.Item>
-                  <button
-                    className="auth-page__captcha-image"
-                    type="button"
-                    aria-label="刷新验证码"
-                    onClick={() => void refreshCaptcha()}
-                  >
-                    {captcha.image ? <img alt="验证码" src={`data:image/jpeg;base64,${captcha.image}`} /> : '刷新'}
-                  </button>
-                </div>
-              ) : null}
-              <Button
-                block
-                htmlType="submit"
-                loading={submitting}
-                size="large"
-                type="primary"
-              >
-                登录
-              </Button>
-            </Form>
-            <div className="auth-page__security-note">
-              <SafetyCertificateOutlined />
-              <span>账号权限由系统管理员统一配置</span>
-            </div>
-          </Card>
-        </section>
-      </div>
+    <AuthGuard login>
+      <LoginCard signedOut={current?.status === 'anonymous' && current.signedOut} />
+    </AuthGuard>
+  );
+}
+
+function LoginCard({ result, signedOut }: { result?: EntryFailure; signedOut?: boolean }) {
+  const { config } = useAppRuntime();
+  const xinjing = config.auth.loginMode === 'xinjing';
+  return (
+    <main className="login-shell">
+      <section className="login-card" aria-labelledby="login-heading">
+        <div className="login-brand">
+          <BrandMark />
+          <div>
+            <h1 id="login-heading">{config.app.name}</h1>
+            {!xinjing && <p>使用本地工作账号登录</p>}
+          </div>
+        </div>
+        {xinjing ? (
+          <>
+            {result ? (
+              <div role="status" className="entry-result">
+                <h2>{failures[result][0]}</h2>
+                <p>{failures[result][1]}</p>
+              </div>
+            ) : (
+              <p role="status">
+                {signedOut
+                  ? '已退出本应用当前会话，不影响芯境登录状态。如需继续使用，请从芯境重新打开应用。'
+                  : '请从芯境应用中心点击「' + config.app.name + '」，在新标签页打开。'}
+              </p>
+            )}
+            {config.auth.localLoginEnabled === true && (
+              <details className="local-access">
+                <summary>管理员本地账号登录</summary>
+                <p>仅限应用明确授权的本地账号使用。</p>
+                <LoginForm />
+              </details>
+            )}
+          </>
+        ) : (
+          <>
+            <LoginForm />
+            <p className="login-footer-note">
+              账号由应用管理员统一开通，如需开通或调整权限请联系管理员。
+            </p>
+          </>
+        )}
+      </section>
     </main>
+  );
+}
+
+function LoginForm() {
+  const {
+    auth: { session },
+  } = useAppRuntime();
+  const current = useSession();
+  const busy =
+    current?.status === 'logging-in' || (current?.status === 'isolated' && current.submitting);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!session || busy) return;
+    const issue =
+      !username.trim() || username.trim().length > 64
+        ? '请输入 1 至 64 个字符的账号。'
+        : passwordIssue(password);
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    setError('');
+    try {
+      await session.login({ username: username.trim(), password });
+    } catch (cause) {
+      setError(getApiErrorMessage(cause));
+    }
+  }
+  return (
+    <form
+      className="login-form"
+      onSubmit={submit}
+      noValidate
+      aria-describedby={error ? 'login-error' : undefined}
+    >
+      {error && (
+        <div id="login-error" className="form-error" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="field">
+        <label htmlFor="username">账号</label>
+        <input
+          className="input"
+          id="username"
+          autoComplete="username"
+          name="username"
+          required
+          placeholder="请输入登录账号"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
+      </div>
+      <PasswordField id="password" label="密码" value={password} onChange={setPassword} />
+      <button className="btn btn--primary" type="submit" disabled={busy || !session}>
+        {busy ? '登录中…' : '登录'}
+      </button>
+    </form>
   );
 }

@@ -1,6 +1,7 @@
 package com.app.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.app.system.domain.SysLogininfor;
 
 /**
@@ -10,6 +11,11 @@ import com.app.system.domain.SysLogininfor;
  */
 public interface SysLogininforMapper
 {
+    int sessionEvent(@Param("actor") String actor, @Param("status") String status, @Param("message") String message);
+
+    int operationEvent(@Param("actor") String actor, @Param("action") String action, @Param("status") int status,
+            @Param("context") String context, @Param("grants") String grants);
+
     /**
      * 新增系统登录日志
      * 

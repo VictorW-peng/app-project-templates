@@ -1,245 +1,179 @@
 package com.app.core.web.service;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Date;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-
-import jakarta.servlet.http.HttpServletRequest;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
 import com.app.common.constant.CacheConstants;
-import com.app.common.constant.Constants;
 import com.app.common.core.cache.CacheService;
 import com.app.common.core.domain.model.LoginUser;
-import com.app.common.utils.ServletUtils;
-import com.app.common.utils.StringUtils;
-import com.app.common.utils.http.UserAgentUtils;
-import com.app.common.utils.ip.AddressUtils;
-import com.app.common.utils.ip.IpUtils;
-import com.app.common.utils.uuid.IdUtils;
+import com.app.common.core.service.AccessAudit;
+import com.app.common.core.service.UserDirectory;
+import com.app.common.exception.user.UserPasswordNotMatchException;
+import com.app.core.config.properties.SessionProperties;
+import com.app.core.security.filter.Credential;
+import io.jsonwebtoken.*;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-
-/**
- * token验证处理
- * 
- * @author app
- */
 @Component
 public class TokenService
 {
-    private static final Logger log = LoggerFactory.getLogger(TokenService.class);
-
-    // 令牌自定义标识
-    @Value("${token.header}")
-    private String header;
-
-    // 令牌秘钥
-    @Value("${token.secret}")
-    private String secret;
-
-    // 令牌有效期（默认30分钟）
-    @Value("${token.expireTime}")
-    private int expireTime;
-
-    protected static final long MILLIS_SECOND = 1000;
-
-    protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
-
-    private static final Long MILLIS_MINUTE_TWENTY = 20 * 60 * 1000L;
-
-    @Autowired
-    private CacheService cacheService;
-
-    /**
-     * 获取用户身份信息
-     * 
-     * @return 用户身份信息
-     */
-    public LoginUser getLoginUser(HttpServletRequest request)
+    public record Session(long userId, long version, boolean browser, long issuedAt, long expiresAt) {}
+    public record Issued(LoginUser user, String token)
     {
-        // 获取请求携带的令牌
-        String token = getToken(request);
-        if (StringUtils.isNotEmpty(token))
-        {
-            try
-            {
-                Claims claims = parseToken(token);
-                // 解析对应的权限以及用户信息
-                String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
-                String userKey = getTokenKey(uuid);
-                LoginUser user = cacheService.getCacheObject(userKey);
-                return user;
-            }
-            catch (Exception e)
-            {
-                log.error("获取用户信息异常'{}'", e.getMessage());
-            }
-        }
-        return null;
+        @Override public String toString() { return "Issued"; }
     }
 
-    /**
-     * 设置用户身份信息
-     */
-    public void setLoginUser(LoginUser loginUser)
+    private final CacheService cache;
+    private final UserDirectory directory;
+    private final AccessAudit audit;
+    private final SessionProperties settings;
+    private final Clock clock;
+    private final byte[] secret;
+    private final long lifetime;
+
+    public TokenService(CacheService cache, UserDirectory directory, AccessAudit audit, SessionProperties settings, Clock clock,
+            @Value("${token.secret}") String secret, @Value("${token.expireTime}") int minutes)
     {
-        if (StringUtils.isNotNull(loginUser) && StringUtils.isNotEmpty(loginUser.getToken()))
-        {
-            refreshToken(loginUser);
-        }
+        if (minutes < 1 || secret.isBlank() || secret.startsWith("REPLACE_WITH_"))
+            throw new IllegalArgumentException("Invalid token configuration");
+        this.cache = cache;
+        this.directory = directory;
+        this.audit = audit;
+        this.settings = settings;
+        this.clock = clock;
+        this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        this.lifetime = minutes * 60L;
     }
 
-    /**
-     * 删除用户身份信息
-     */
-    public void delLoginUser(String token)
+    public Issued issue(LoginUser authenticated, Credential prior)
     {
-        if (StringUtils.isNotEmpty(token))
-        {
-            String userKey = getTokenKey(token);
-            cacheService.deleteObject(userKey);
-        }
-    }
-
-    /**
-     * 创建令牌
-     * 
-     * @param loginUser 用户信息
-     * @return 令牌
-     */
-    public String createToken(LoginUser loginUser)
-    {
-        String token = IdUtils.fastUUID();
-        loginUser.setToken(token);
-        setUserAgent(loginUser);
-        refreshToken(loginUser);
-
-        Map<String, Object> claims = new HashMap<>();
-        claims.put(Constants.LOGIN_USER_KEY, token);
-        claims.put(Constants.JWT_USERNAME, loginUser.getUsername());
-        return createToken(claims);
-    }
-
-    /**
-     * 验证令牌有效期，相差不足20分钟，自动刷新缓存
-     * 
-     * @param loginUser
-     * @return 令牌
-     */
-    public void verifyToken(LoginUser loginUser)
-    {
-        long expireTime = loginUser.getExpireTime();
-        long currentTime = System.currentTimeMillis();
-        if (expireTime - currentTime <= MILLIS_MINUTE_TWENTY)
-        {
-            refreshToken(loginUser);
-        }
-    }
-
-    /**
-     * 令牌有效期（分钟），供认证契约返回 expires_in。
-     */
-    public int getExpireMinutes()
-    {
-        return expireTime;
-    }
-
-    /**
-     * 刷新令牌有效期
-     * 
-     * @param loginUser
-     */
-    public void refreshToken(LoginUser loginUser)
-    {
-        loginUser.setLoginTime(System.currentTimeMillis());
-        loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_MINUTE);
-        // 根据uuid将loginUser缓存
-        String userKey = getTokenKey(loginUser.getToken());
-        cacheService.setCacheObject(userKey, loginUser, expireTime, TimeUnit.MINUTES);
-    }
-
-    /**
-     * 设置用户代理信息
-     * 
-     * @param loginUser 用户信息
-     * @return 用户信息
-     */
-    public void setUserAgent(LoginUser loginUser)
-    {
-        String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
-        String ip = IpUtils.getIpAddr();
-        loginUser.setIpaddr(ip);
-        loginUser.setLoginLocation(AddressUtils.getRealAddressByIP(ip));
-        loginUser.setBrowser(UserAgentUtils.getBrowser(userAgent));
-        loginUser.setOs(UserAgentUtils.getOperatingSystem(userAgent));
-    }
-
-    /**
-     * 从数据声明生成令牌
-     * 
-     * @param claims 数据声明
-     * @return 令牌
-     */
-    private String createToken(Map<String, Object> claims)
-    {
-        String token = Jwts.builder()
-                .setClaims(claims)
+        long version = authenticated.getUser().getSessionVersion();
+        long userId = authenticated.getUserId();
+        LoginUser user = directory.current(userId, version).orElseThrow(UserPasswordNotMatchException::new);
+        // 换人先撤销、记账。后续签发失败也不能掩盖已完成的撤销。
+        Long previous = revoke(prior);
+        if (previous != null) audit.signedOut(previous);
+        long now = clock.instant().getEpochSecond();
+        Session session = new Session(userId, version, prior.browser(), now, now + lifetime);
+        String id = UUID.randomUUID().toString();
+        String token = Jwts.builder().setId(id).setIssuer(settings.application()).setAudience(settings.environment())
+                .claim("browser", prior.browser()).setIssuedAt(Date.from(Instant.ofEpochSecond(now)))
+                .setExpiration(Date.from(Instant.ofEpochSecond(session.expiresAt())))
                 .signWith(SignatureAlgorithm.HS512, secret).compact();
-        return token;
+        long ttl = session.expiresAt() - clock.instant().getEpochSecond();
+        if (ttl <= 0 || !cache.setIfAbsent(key(id), session, ttl, TimeUnit.SECONDS))
+            throw new IllegalStateException("Session unavailable");
+        attach(user, session);
+        return new Issued(user, token);
     }
 
-    /**
-     * 从令牌中获取数据声明
-     * 
-     * @param token 令牌
-     * @return 数据声明
-     */
-    private Claims parseToken(String token)
+    /** 两个入口均在交付 Cookie 或 Bearer 前完成最终版本确认。 */
+    public long confirm(Issued issued, boolean browser, String ip)
     {
-        return Jwts.parser()
-                .setSigningKey(secret)
-                .parseClaimsJws(token)
-                .getBody();
-    }
-
-    /**
-     * 从令牌中获取用户名
-     * 
-     * @param token 令牌
-     * @return 用户名
-     */
-    public String getUsernameFromToken(String token)
-    {
-        Claims claims = parseToken(token);
-        return claims.getSubject();
-    }
-
-    /**
-     * 获取请求token
-     * 
-     * @param request
-     * @return token
-     */
-    private String getToken(HttpServletRequest request)
-    {
-        String token = request.getHeader(header);
-        if (StringUtils.isNotEmpty(token) && token.startsWith(Constants.TOKEN_PREFIX))
+        var user = issued.user();
+        try
         {
-            token = token.replace(Constants.TOKEN_PREFIX, "");
+            audit.signedIn(user.getUserId(), user.getUser().getSessionVersion(),
+                    ip, user.getExpireTime());
+            long remaining = remaining(user);
+            if (remaining <= 0) throw new UserPasswordNotMatchException();
+            return remaining;
         }
-        return token;
+        catch (RuntimeException failure)
+        {
+            revoke(new Credential(browser, issued.token()));
+            throw failure;
+        }
     }
 
-    private String getTokenKey(String uuid)
+    public record Verified(LoginUser user, String reference)
     {
-        return CacheConstants.LOGIN_TOKEN_KEY + uuid;
+        @Override public String toString() { return "Verified"; }
+    }
+
+    public LoginUser resolve(Credential credential)
+    {
+        Verified verified = resolveLogin(credential);
+        return verified == null ? null : verified.user();
+    }
+
+    public Verified resolveLogin(Credential credential)
+    {
+        Claims claims = verified(credential);
+        if (claims == null) return null;
+        Session session = cache.getCacheObject(key(claims.getId()));
+        if (session == null || session.browser() != credential.browser()
+                || session.expiresAt() != claims.getExpiration().toInstant().getEpochSecond()) return null;
+        LoginUser user = current(session);
+        return user == null ? null : new Verified(user, claims.getId());
+    }
+
+    public LoginUser recheck(String member, String reference)
+    {
+        if (reference == null || !reference.matches("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"))
+            return null;
+        Session session = cache.getCacheObject(key(reference));
+        if (session == null || !Long.toString(session.userId()).equals(member)) return null;
+        return current(session);
+    }
+
+    private LoginUser current(Session session)
+    {
+        if (session.expiresAt() <= clock.instant().getEpochSecond()) return null;
+        LoginUser user = directory.current(session.userId(), session.version()).orElse(null);
+        if (user == null || session.expiresAt() <= clock.instant().getEpochSecond()) return null;
+        attach(user, session);
+        return user;
+    }
+
+    public Long revoke(Credential credential)
+    {
+        Claims claims = verified(credential);
+        if (claims == null) return null;
+        String key = key(claims.getId());
+        Session session = cache.getCacheObject(key);
+        if (session == null || session.browser() != credential.browser()) return null;
+        if (cache.deleteObject(key)) return session.userId();
+        if (Boolean.FALSE.equals(cache.hasKey(key))) return null;
+        throw new IllegalStateException("Session revocation failed");
+    }
+
+    public long remaining(LoginUser user)
+    {
+        return user.getExpireTime() / 1000 - clock.instant().getEpochSecond();
+    }
+
+    private void attach(LoginUser user, Session session)
+    {
+        user.setLoginTime(session.issuedAt() * 1000);
+        user.setExpireTime(session.expiresAt() * 1000);
+    }
+
+    private String key(String id)
+    {
+        return CacheConstants.LOGIN_TOKEN_KEY + settings.application() + ":" + settings.environment() + ":" + id;
+    }
+
+    private Claims verified(Credential credential)
+    {
+        if (credential.token() == null || credential.token().isBlank()) return null;
+        try
+        {
+            var signed = Jwts.parser().setSigningKey(secret).setClock(() -> Date.from(clock.instant()))
+                    .requireIssuer(settings.application()).requireAudience(settings.environment())
+                    .require("browser", credential.browser()).parseClaimsJws(credential.token());
+            Claims claims = signed.getBody();
+            if (!"HS512".equals(signed.getHeader().getAlgorithm()) || claims.getId() == null
+                    || claims.getExpiration() == null || !claims.getExpiration().toInstant().isAfter(clock.instant())) return null;
+            return claims;
+        }
+        catch (JwtException | IllegalArgumentException invalid)
+        {
+            return null;
+        }
     }
 }

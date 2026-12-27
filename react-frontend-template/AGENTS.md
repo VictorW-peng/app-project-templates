@@ -24,7 +24,8 @@ Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\se
 
 - 配置源 `runtime-config/runtime-config.<env>.json`（local/test/production），schema 与公开样例 `public/runtime-config.json` 同步修改，部署时使用 `dist/runtime-config.json`；
 - 业务请求必须走 runtime `apiClient`；接口类型以 `src/generated/api/` 为准，不手工修改；
-- token 默认仅内存（`auth.tokenStorage`），`session-storage` 需在配置中显式选择；不得进入 URL、日志、cookie 或 localStorage；
+- Java 后端的独立网页由服务端设置同源、可撤销的 HttpOnly 会话 Cookie。脚本只通过 `/api/auth/me` 恢复登录，变更请求按认证契约发送浏览器标记。禁止脚本读写会话 Cookie 或保存网页 Bearer；
+- 其他明确使用脚本令牌的模式默认仅用内存（`auth.tokenStorage`），`session-storage` 需在配置中显式选择。脚本令牌不得进入 URL、日志、Cookie 或 localStorage；
 - iframe 消息同时校验精确 origin allowlist 与 Zod schema；
 - `.env*` 按主题中文分段，逐项注释；`build.env` 只保存非敏感构建默认值。
 

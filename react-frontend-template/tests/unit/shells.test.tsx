@@ -23,15 +23,24 @@ function renderWithRuntime(element: ReactNode) {
 
 describe('shells', () => {
   it('renders standalone chrome in AppShell', () => {
-    renderWithRuntime(<AppShell pageTitle="Standalone"><p>Content</p></AppShell>);
+    renderWithRuntime(
+      <AppShell pageTitle="Standalone">
+        <p>Content</p>
+      </AppShell>,
+    );
 
     expect(screen.getByRole('banner').textContent).toContain('Standalone');
-    expect(screen.getByRole('navigation')).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('button', { name: '用户菜单' })).toBeTruthy();
     expect(screen.getByText('Content')).toBeTruthy();
   });
 
   it('omits standalone chrome in EmbedShell', () => {
-    renderWithRuntime(<EmbedShell><p>Embedded Content</p></EmbedShell>);
+    renderWithRuntime(
+      <EmbedShell>
+        <p>Embedded Content</p>
+      </EmbedShell>,
+    );
 
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.getByText('Embedded Content')).toBeTruthy();

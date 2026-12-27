@@ -32,10 +32,10 @@ bash service.sh stop           # 按 PID 身份校验停止
 路由或响应模型变化后，从真实应用导出契约基线，不手工编写：
 
 ```bash
-uv run python scripts/export_openapi.py --output <输出路径>
+uv run python scripts/export_openapi.py --scope application --output <输出路径>
 ```
 
-导出内容必须与当前路由一致；认证契约变化同步仓库根 standards/auth-contract.md 与相关 OpenAPI 基线。
+Windows 用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。派生前端设置 `OPENAPI_SOURCE` 指向导出文件后同步。省略 scope 为完整文档。认证契约变化同步仓库根 standards/auth-contract.md 与相关 OpenAPI 基线。
 
 ### 2.3. 数据访问
 

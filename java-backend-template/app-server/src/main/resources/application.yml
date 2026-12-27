@@ -1,5 +1,26 @@
 # Java Backend Template common configuration.
 app:
+  xinjing:
+    mode: ${AUTH_LOGIN_MODE:local}
+    environment: ${spring.profiles.active}
+    entry-enabled: ${XJ_ENTRY_ENABLED:false}
+    public-key-file: ${XJ_PUBLIC_KEY_FILE:}
+    kid: ${XJ_KID:}
+    audience: ${XJ_AUDIENCE:}
+    resource-code: ${XJ_RESOURCE_CODE:}
+    first-visit: ${XJ_FIRST_VISIT:pending}
+    base-role-key: ${XJ_BASE_ROLE_KEY:}
+    local-member-ids: ${XJ_LOCAL_MEMBER_IDS:}
+  agent-bridge:
+    enabled: ${AGENT_BRIDGE_ENABLED:false}
+    app-id: ${AGENT_BRIDGE_APP_ID:}
+    token: ${AGENT_BRIDGE_TOKEN:}
+  session:
+    application: ${spring.application.name}
+    environment: ${spring.profiles.active}
+    web-origins: ${AUTH_WEB_ORIGINS:}
+    cookie-path: ${AUTH_COOKIE_PATH:/api}
+    cookie-persistent: ${AUTH_COOKIE_PERSISTENT:true}
   cache:
     type: ${CACHE_TYPE:redis}
     key-prefix: "${CACHE_KEY_PREFIX:${REDIS_KEY_PREFIX:java-backend-template:${APP_ENV:local}:}}"
@@ -13,7 +34,6 @@ app:
   copyrightYear: 2026
   profile: ${APP_UPLOAD_DIR:./.runtime/uploads}
   addressEnabled: false
-  captchaType: math
   executor:
     core-pool-size: ${ASYNC_CORE_POOL_SIZE:8}
     max-pool-size: ${ASYNC_MAX_POOL_SIZE:32}
@@ -31,6 +51,7 @@ app:
 server:
   port: ${SERVER_PORT:15011}
   shutdown: graceful
+  max-http-request-header-size: 32KB
   servlet:
     context-path: /api
   tomcat:
@@ -51,7 +72,12 @@ logging:
       file: ${LOG_FILE_FORMAT:logstash}
   level:
     com.app: info
+    # 禁止 Mapper 输出密码散列、会话及请求参数。
+    com.app.system.mapper: warn
+    com.app.core.cache.persistence: warn
     org.springframework: warn
+    # 容器拒绝非法请求行时不输出原始 URI 或查询串。
+    org.apache.coyote.http11: error
 
 user:
   password:
@@ -105,7 +131,7 @@ management:
 
 token:
   header: Authorization
-  expireTime: ${TOKEN_EXPIRE_MINUTES:30}
+  expireTime: ${TOKEN_EXPIRE_MINUTES:4320}
 
 mybatis:
   typeAliasesPackage: com.app.**.domain
@@ -122,6 +148,8 @@ pagehelper:
   params: count=countSql
 
 springdoc:
+  override-with-generic-response: false
+  default-produces-media-type: application/json
   api-docs:
     path: /v3/api-docs
   swagger-ui:
@@ -132,6 +160,7 @@ springdoc:
     - group: system
       display-name: System API
       paths-to-match: '/**'
+      paths-to-exclude: /xinjing/**,/admin/xinjing/**
       packages-to-scan: com.app.web.controller,com.app.business
 
 referer:

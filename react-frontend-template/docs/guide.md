@@ -7,7 +7,7 @@
 ## 环境要求
 
 - 开发与源码构建使用 Node.js 22–24、npm 10–11。Windows 先读[入口说明](../scripts/windows/README.md)，再用 `.\service.ps1` 加下方相同子命令。Linux 需 Bash、flock、setsid、procps、curl 和标准命令行工具。
-- 后端默认 Java 应用后端 `http://127.0.0.1:15011`；派生 Python 项目改为 15012。
+- 独立网页使用 Java 应用后端 `http://127.0.0.1:15011`。先由部署方按后端说明配置本地账号、允许的网页来源及 Cookie 路径。
 
 ## 安装与启动
 
@@ -33,9 +33,11 @@ bash service.sh stop
 
 | 路由 | 说明 |
 | --- | --- |
-| `/login` | 基座登录页，实现认证契约 `standards/auth-contract.md` |
-| `/app` | 应用首页（首个注册模块） |
-| `/app/integrations` | 平台接入演示（native/iframe 适配器） |
+| `/login` | 本地账号密码登录，成功后复核当前会话 |
+| `/app` | 只读产线工装台账，替换业务时保留此入口 |
+| `/admin/members` | 成员管理，按权限开通账号、分配角色及停用或启用 |
+| `/admin/roles` | 角色与权限，内置角色只读，普通角色可配置业务权限 |
+| `/app/integrations` | 开发演示（native/iframe 适配器），仅开发构建注册 |
 | `/app/reference-examples` | 开发样例，仅开发构建注册 |
 | `/embed` | 嵌入形态容器，仅 `embedMode=iframe` 时注册 |
 | `/integration/manifest.json` | 第三方宿主接入清单 |
@@ -50,9 +52,26 @@ bash service.sh stop
 
 ## 认证
 
-- 登录、登出、当前用户、改密统一走 `/api/auth/*`（[认证契约](../../standards/auth-contract.md)）；
-- 令牌保存策略由 runtime config `auth.tokenStorage` 决定：`memory`（默认）或 `session-storage`；
-- 模块通过 `runtime.auth.subscribe` 感知登录、退出、切换账号与恢复失败。
+Java 独立网页遵循[认证契约的网页扩展](../../standards/auth-contract.md)。三套环境均要求 `auth.required=true`、`permissions.localDefaults=[]`，省略 `auth.tokenStorage`。默认 `/api` 随应用路径派生，例如 `/orders/` 请求 `/orders/api/auth/me`，Java 的 Cookie Path 也要设为 `/orders/api`。网关保留浏览器 Origin、Cookie、Set-Cookie、X-App-Client 和 X-Request-ID。
+
+- HTTP 客户端仅同源发送网页请求，POST、PUT、PATCH、DELETE 带 `X-App-Client: browser`。HttpOnly 会话由服务端签发和撤销，脚本不保存令牌。
+- 独立模式通过 `runtime.auth.session` 的 `login`、`logout`、`recheck` 操作会话。启动、登录后、恢复焦点、页面缓存恢复、收到同应用同环境的标签通知和剩余时间到期时复核 me。模块通过 `runtime.auth.subscribe` 重置身份相关状态。
+- 守卫须订阅 `session.getSnapshot()`，仅 `authenticated` 可展示受保护数据。核验失败用 `recheck()` 重试，退出失败保持遮挡并重试 `logout()`。登录请求完成后仍以复核结果决定导航。
+
+从右上角用户菜单进入获准的管理页。成员与角色入口分别要求 `system:user:list` 与 `system:role:list`，创建、修改及启停另按对应权限控制。普通角色可配置 `business:example:query`。角色权限和成员角色均以保存时的整组选择为准。返回业务时先复核，再显示原站内位置的授权内容。共享终端交接请从用户菜单退出并等待登录页出现。
+
+## 派生后同步接口
+
+先完成 Java 应用名称、`spring.application.name`、环境和网页路径配置。在派生的 Java 工程执行 `.\service.ps1 verify`，由 SystemOpenApiTest 重新导出 `app-server/target/openapi/system.json`。核对导出标题及 Cookie 名 `app_session_<应用标识>_<环境>` 与派生应用一致。前端不直接读写此 Cookie。然后在前端目录执行下列命令，按实际后端目录修改相对路径。
+
+```powershell
+$env:OPENAPI_SOURCE = '../java-backend-template/app-server/target/openapi/system.json'
+npm run api:sync
+npm run api:check
+.\service.ps1 verify
+```
+
+一起检查 `openapi/openapi.json` 和 `src/generated/api/`，不要手改生成物。仅对本地快照运行 `api:check` 无法验证派生后端的名称与接口。
 
 ## 运行时配置
 

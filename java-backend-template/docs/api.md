@@ -15,7 +15,7 @@
 - 全局安全配置最终使用 `anyRequest().authenticated()`，因此删除 `@PreAuthorize` 不会让接口变成匿名，只会变成“任意登录用户可访问”。
 - 业务接口默认使用权限控制。只有需求明确说明“所有登录用户均可使用”时，才能省略 `@PreAuthorize`。
 - 只有需求明确说明“未登录用户也必须访问”时，才能使用 `@Anonymous`。
-- `/auth/login`、`/auth/captcha`、只读健康与 Prometheus 端点、静态资源和开发期 OpenAPI 地址已由 `SecurityConfig` 明确放行；`/actuator/metrics/**` 与 `/actuator/info` 需要监控权限。普通业务不得继续向全局配置硬编码公开路径，优先使用 `@Anonymous`。
+- `/auth/login`、只读健康与 Prometheus 端点、静态资源和开发期 OpenAPI 地址已由 `SecurityConfig` 明确放行；`/actuator/metrics/**` 与 `/actuator/info` 需要监控权限。普通业务不得继续向全局配置硬编码公开路径，优先使用 `@Anonymous`。
 
 ## 2. 权限接口
 
@@ -103,7 +103,6 @@ public class OrderController extends BaseController
     }
 
     @PreAuthorize("@ss.hasPermi('business:order:add')")
-    @Log(title = "订单管理", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@Validated @RequestBody OrderCreateRequest request)
     {
@@ -138,21 +137,15 @@ public class OrderController extends BaseController
 - 不创建第二套 `Result`、`Response` 或分页包装；客户端按 `{ code, msg, data, rows, total }` 解析统一响应。
 - 文件下载直接写 `HttpServletResponse`，失败时遵循现有下载/导出处理方式。
 - 业务异常交给全局异常处理，不在每个 Controller 重复 `try/catch` 后吞掉堆栈。
-- `ServiceException` 只携带可安全展示的业务提示；未知异常必须仅在服务端记录完整堆栈，对客户端返回固定通用消息，禁止回传 SQL、类名、文件路径或第三方响应原文。
+- `ServiceException` 只携带可安全展示的业务提示；未知异常只记录类型与请求关联，对客户端返回固定通用消息，禁止回传 SQL、类名、文件路径或第三方响应原文。
 
 ## 8. 操作日志
 
-写操作和敏感读取按现有 `@Log` 机制审计：
+登录与退出写入 sys_logininfor。管理变更同事务写 sys_oper_log，示例访问通过 AccessAudit 记录，失败与拒绝在操作结束后单独登记。只记录应用、请求 ID、操作者、动作、目标、结果与已校验的角色或权限标识。拒绝审计存储不可用时只记录固定告警。禁止保存请求正文、密码、令牌或原始异常。审计不能替代权限校验。
 
-```java
-@Log(title = "订单管理", businessType = BusinessType.UPDATE)
-```
-
-常见类型使用 `INSERT`、`UPDATE`、`DELETE`、`IMPORT`、`EXPORT`、`CLEAN`、`GRANT`。
-
-- 登录密码、Token、密钥、个人敏感数据和大文件内容不得进入日志。
-- 请求含敏感字段时使用 `isSaveRequestData = false` 或 `excludeParamNames`；响应敏感时使用 `isSaveResponseData = false`。
-- 只添加 `@Log` 不等于具备权限控制，写接口仍必须有 `@PreAuthorize`。
+- 网页换人时，实际删除旧会话才为旧成员写 `logout`（204）。新成员验密后按数字成员 ID 记录 `login` 的最终状态。两条记录使用同一请求 ID，签发失败也保留先前的撤销。未通过验密时登录主体记为 `-`。
+- 创建和替换的授权差异写在 `sys_oper_log.oper_param`。例如 `added=[102] removed=[100]`、`added=[] removed=[business:example:query]`。首次清空列出被移除项，重复清空记为 `added=[] removed=[]`。每行两侧各最多 45 项，按应用、请求、操作者、动作、目标合并同一操作的所有行。任一行写入失败会回滚整次变更。
+- 改密按验过的旧散列和当前会话版本条件更新。相同旧值仅首个写入生效，成功记录为 204。旧值已变更时返回 401。
 
 ## 9. 事务与幂等
 
@@ -170,7 +163,7 @@ public class OrderController extends BaseController
 - 代理后的客户端 IP 可信边界必须由部署代理和应用共同确认，不能在未配置可信代理时把任意转发头当成真实 IP。
 - 限流通过 CacheService 使用所选 Redis/database 后端；当前实现发生缓存或限流异常时直接拒绝请求。关键接口需在设计中确认该失败关闭行为，并覆盖所选缓存后端的故障场景。
 - 返回对象的手机号、身份证、银行卡、地址等字段按需求使用 `@Sensitive` 和 `DesensitizedType`，但脱敏不能替代字段最小化与权限控制。
-- 密码、Token、密钥和验证码不得出现在响应、操作日志、异常消息、缓存可视化键或普通业务日志中。
+- 密码、Token 和密钥不得出现在响应、操作日志、异常消息、缓存可视化键或普通业务日志中。
 
 ## 11. 数据权限
 
@@ -227,7 +220,7 @@ AI 在写接口前必须先回答：
 | errorCode | code | 含义 |
 | --- | ---: | --- |
 | `COMMON.INVALID_ARGUMENT` | 400 | 参数缺失、格式或类型错误 |
-| `AUTH.LOGIN_FAILED` | 401 | 用户名、密码、验证码或账号状态校验失败 |
+| `AUTH.LOGIN_FAILED` | 401 | 用户名、密码或账号状态校验失败 |
 | `AUTH.UNAUTHORIZED` | 401 | 未登录、令牌无效或过期 |
 | `AUTH.FORBIDDEN` | 403 | 已登录但权限不足 |
 | `COMMON.NOT_FOUND` | 404 | 资源不存在 |
@@ -252,12 +245,55 @@ throw new ServiceException(OrderErrorCode.STATUS_CONFLICT);
 
 | Method | Path | 访问级别 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/auth/captcha` | 匿名 | 查询是否需要验证码；需要时返回 `image` 与 `captcha_id` |
-| POST | `/auth/login` | 匿名 | 返回 `access_token`、`token_type`、`expires_in`、`captcha_required` 和 `user` |
-| GET | `/auth/me` | 登录 | 当前用户身份，同时作为服务间身份桥 |
-| POST | `/auth/logout` | 登录 | 撤销当前令牌，返回 204 |
+| POST | `/auth/login` | 匿名 | 只收 JSON 字段 `username`、`password`，成功返回 `user`、`expires_in`。网页设置 HttpOnly Cookie，API 另返回 `access_token` 和 `token_type` |
+| GET | `/auth/me` | 登录 | 当前 `user` 和剩余秒数 `expires_in`，不续期 |
+| POST | `/auth/logout` | 登录 | 撤销当前登录，已失效也返回 204，未携带凭据返回 401 |
 | PUT | `/auth/password` | 登录 | 修改当前用户密码；成功 204，旧密码错误返回 401 `invalid_credentials` |
 
 - 错误码、响应形状和权限词表以认证契约为准；契约变化必须同步 `AuthControllerContractTest` 与 Springdoc 快照。
-- 系统只保留以上认证端点；管理面接口已随管理后台移出脚手架，完整基线在 Git 历史（commit 3e999a3 之前）。
-- 新业务接口全部按第 1-13 节约定在 `app-business` 实现，不在 server 新增业务 Controller。
+- 登录不得带 Authorization。网页登录和 Cookie 写入均携带 `X-App-Client: browser` 及单一准确 Origin。缺防护返回 403，混合或重复凭据返回 400。API 登录不带网页头、Origin 或本应用 Cookie，后续仅使用 `Authorization: Bearer <token>`。
+- 密码非空白、8–256 字符且最多 72 个 UTF-8 字节。停用与错密均返回 401 `invalid_credentials`。缺失、重复或多余的登录字段返回 400 `invalid_request`。
+
+## 应用授权与示例
+
+[接口与权限矩阵](designs/foundation-local.md#3-接口矩阵)列出全部 14 个操作。业务前缀为 `/api`。管理及示例成功 HTTP 200，分页使用 `rows` 与 `total`，其他使用 `data`。错误 HTTP 与数字 code 一致。无权 403，目标不存在 404，重名 409，无效参数或关联 400，存储异常 500。
+
+- 列表按 ID 升序。pageNum 正整数默认 1，pageSize 为 1–100 默认 10。先分页主体，再批量加载关联。角色选项仅含 id、key 和 name。
+- 开通传 username、display_name、password、role_ids。账号与名称去首尾空白后 1–30 字符。开通至少一个角色，替换可清空，最多 100 个有效正整数 ID。启停仅传 enabled 布尔值。首管与本人不可变，普通成员管理员不能管理持管理角色的成员。仅首管可分配两种管理角色。
+- 建角色传 key、name、permissions，键匹配 `^[a-z][a-z0-9-]{0,99}$`，名称去首尾空白后 1–30 字符。仅允许已启用且属于显式目录的业务权限。普通项目可选 `business:example:query`（查看示例业务），开启助手后还可选 `business:agent:use`（使用助手）。可独立勾选、全选或清空。内置角色只读，普通角色整组替换权限，空数组清空。所有写入只接收列出的字段，数组必传且不重复。
+- 产线工装台账仅提供 GET，返回 data.items，每项含正整数 id、title 和 description。替换示例时同步业务模块、权限种子及测试。
+- local 可读 `/api/v3/api-docs/system`。工程 verify 的 SystemOpenApiTest 使用隔离 MockMvc 导出 `app-server/target/openapi/system.json`，以 `/api` 为 server 基址。前端显式设置 OPENAPI_SOURCE 同步，禁止手修生成物。
+
+## 选装助手的服务访问
+
+[服务间协议和样例](../../standards/agent-access-v1.md)仅供受信 Agent。四个公开认证操作和网页 OpenAPI 不变。三条 POST 仅在启用后可用，开关关闭、方法或路径不匹配时不提供服务。生产内网 HTTPS，站点代理拒绝内部路径及服务鉴别头，禁止缓存或重定向。
+
+| 路径 | 核验及结果 |
+| --- | --- |
+| `/api/internal/agent/v1/resolve` | 检查实际方法、来源和单一凭据。返回成员编号及按次登录引用 |
+| `/api/internal/agent/v1/decide` | 精确复核该次登录。应用检查成员，助手检查助手权，工具与历史复用额外检查台账权及登记范围。不取数 |
+| `/api/internal/agent/v1/tooling/in-use` | 服务鉴别、原登录、两权和范围均通过后，按结构化状态返回在用工装的 id、name |
+
+配置默认 `AGENT_BRIDGE_ENABLED=false`。选装时 `AGENT_BRIDGE_APP_ID` 精确对齐同一环境显式 `AGENT_ID`，`AGENT_BRIDGE_TOKEN` 每应用和环境独立注入，不复用 JWT 或 MCP 密钥。Agent 仅从固定应用源查询，`AGENT_BRIDGE_COOKIE_NAME` 与实际网页 Cookie 名相同。部署按[数据库说明](database/README.md)先验权限。关闭开关时无需配置服务密钥，角色选项目录不显示助手。
+
+后续请求只传原引用，不得再携带用户凭据。每次重查当前授权和绝对期限。审计仅含应用、请求、经核验的成员、内部动作、状态、时间及可用的运行和调用标识。禁止把引用、服务鉴别信息、请求正文或工装详情写入日志。
+
+## 可选芯境入口与成员关联
+
+默认 `AUTH_LOGIN_MODE=local`，不注册芯境路由。接入时固定为 `xinjing`，关闭入口仍保留同一模式。使用[数据库输入](database/README.md#芯境身份与首管)准备表和首管。公共 system 组仍为 12 路径 14 操作。选配组 xinjing 单独导出至 `app-server/target/openapi/xinjing.json`，仅两路径三操作。
+
+| 方法与路径 | 准入和结果 |
+| --- | --- |
+| GET `/api/xinjing/entry` | 仅精确导航，单个非空 `xj_token` 至多 8192 字符。无正文，固定 303，无缓存、无来源转发。Bearer、重复应用 Cookie、预取、子资源请求均拒绝。 |
+| GET `/api/admin/xinjing/identities` | `system:user:list`。按 pageNum、pageSize 分页返回待授权 id、subject_hint、UTC first_seen_at。改传重复键 member_ids 时最多 100 个不重复正整数，返回 member_id、source 及可选 subject_hint。两种查询都允许 rows 为空数组。local、both、xinjing 仅表示来源。 |
+| POST `/api/admin/xinjing/identities` | 待授权用 pending_id 和手工核对的 expected_sub，预关联用 sub，拒绝首尾空白。身份方式与开通或关联方式各选一种，混填、显式 null 或缺项返回 400。开通用 display_name 和非空普通 role_ids，需 `system:user:add`。关联用 member_id，需 `system:user:edit`。沿用站点来源、网页标记或单一 Bearer 和原 Member 响应。错配、抢占或重复确认返回 409。待授权记录锁定后发生的拒绝只以该记录内部编号为审计目标。查无记录时目标留空。禁止本人及管理目标。 |
+
+首跳验签后的 `sub` 与预关联输入 `sub` 必须非空，按 UTF-8 计最多 1024 字节，不含 NUL，首尾无空白。原值匹配，不修剪或截断。模板按 PostgreSQL 唯一键及 Oracle 列兼容性设定此本地存储边界，完整票据仍独立限制为 8192 字符。主体无效时首跳转至 `#xj-error`，预关联返回 400，均不登记。确认时 `expected_sub` 与锁定记录按原文精确比较，不符返回 409。
+
+入口只用本应用、当前环境的受信 RSA 公钥。设置 `XJ_ENTRY_ENABLED=true` 时必须注入 `XJ_PUBLIC_KEY_FILE`（容器或进程可读的只读 X.509 PUBLIC KEY PEM 路径）、`XJ_KID`、`XJ_AUDIENCE`、`XJ_RESOURCE_CODE`。核对 RS256、xj-app+jwt、发行方 xinjing、主体与票据标识、受众和资源编码，以及 iat ≤ 当前时间 < exp。拒绝任意明文身份替代。只信验签后的 issuer 和 subject。
+
+未关联策略 `XJ_FIRST_VISIT` 默认 pending，唯一登记。prelinked 不登记。base_role 还需 `XJ_BASE_ROLE_KEY` 指定已启用的普通角色。角色失效、属于管理角色、含管理权限或通配权限时，回滚本次登记，返回 `#xj-denied`。核验异常和存储故障返回 `#xj-error`。已有绑定优先检查原成员，不重授已撤授权。接入后禁止新建本地 xj- 前缀账号。local 环境保留本地账号；test、production 仅允许 `XJ_LOCAL_MEMBER_IDS` 明确列出的本地口令成员使用网页登录、API 登录和改密，默认空。入口开关不放宽限制。
+
+导航基址按 AUTH_COOKIE_PATH 去掉结尾 api。成功到 `app#xj-entered`，失败到 `login` 加 `#xj-pending`、`#xj-denied`、`#xj-disabled` 或 `#xj-error`。未获准前不处理旧登录。获准后仅撤请求携带的旧次，失败不恢复已撤销的登录。使用相同的固定到期与停用机制。入口票据不进入会话、助手、审计或响应。
+
+代理与应用都需容纳最大票据和现有 Cookie。应用请求行与请求头合计上限 32 KiB，票据仍限 8192 字符。请按[运行说明](operations/runtime.md#可选芯境部署)验证整条链路，不启用容器访问日志。代理须移除站点前缀、仅将首跳送入应用，禁止回退给 SPA，故障时转至干净错误页。各层关闭原始查询串、完整 URL、主体、票据、Cookie、请求正文和认证头记录。生产用 HTTPS，落地页同步执行 no-store 与 no-referrer。首跳不代表全局退出或实时撤权。

@@ -4,6 +4,7 @@
 !scripts/linux/toolchain.sh
 !scripts/linux/runtime.sh
 !scripts/linux/container.sh
+!deploy/development/container.sh
 !app-common/pom.xml
 !app-common/src/main/java/**/*.java
 !app-common/src/main/resources/**

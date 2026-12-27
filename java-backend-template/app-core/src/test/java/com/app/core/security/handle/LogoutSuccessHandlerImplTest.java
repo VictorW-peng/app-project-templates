@@ -1,102 +1,65 @@
 package com.app.core.security.handle;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.ScheduledThreadPoolExecutor;
-
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
-import org.springframework.context.MessageSource;
-import org.springframework.context.support.StaticMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
-import com.app.common.core.domain.entity.SysUser;
-import com.app.common.core.domain.model.LoginUser;
-import com.app.common.utils.spring.SpringUtils;
+import com.app.common.core.service.AccessAudit;
+import com.app.core.config.properties.SessionProperties;
+import com.app.core.security.filter.Credential;
 import com.app.core.web.service.TokenService;
 
 class LogoutSuccessHandlerImplTest
 {
-    private final TokenService tokenService = mock(TokenService.class);
-
-    private final LogoutSuccessHandlerImpl handler = new LogoutSuccessHandlerImpl();
-
-    LogoutSuccessHandlerImplTest()
-    {
-        ReflectionTestUtils.setField(handler, "tokenService", tokenService);
-    }
+    private final TokenService tokens = mock(TokenService.class);
+    private final AccessAudit audit = mock(AccessAudit.class);
+    private final LogoutSuccessHandlerImpl handler = new LogoutSuccessHandlerImpl(tokens,
+            new SessionProperties("orders", "test", List.of("http://localhost"), "/orders/api", false), audit);
+    private final MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/logout");
+    private final MockHttpServletResponse response = new MockHttpServletResponse();
 
     @Test
-    void logoutWithoutTokenReturnsContract401() throws Exception
+    void missingIsUnauthorized() throws Exception
     {
-        when(tokenService.getLoginUser(any())).thenReturn(null);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        handler.onLogoutSuccess(new MockHttpServletRequest("POST", "/api/auth/logout"), response, null);
-
-        assertThat(response.getStatus()).isEqualTo(401);
-        assertThat(response.getContentAsString()).contains("\"code\":\"unauthenticated\"");
-        verify(tokenService, never()).delLoginUser(any());
-    }
-
-    @Test
-    void logoutWithTokenRevokesTokenAndReturns204() throws Exception
-    {
-        SysUser user = new SysUser();
-        user.setUserName("admin");
-        LoginUser loginUser = new LoginUser(1L, 100L, user, Set.of());
-        loginUser.setToken("token-123");
-        when(tokenService.getLoginUser(any())).thenReturn(loginUser);
-        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1);
-        StaticMessageSource messages = new StaticMessageSource();
-        messages.addMessage("user.logout.success", Locale.ROOT, "退出成功");
-        messages.setUseCodeAsDefaultMessage(true);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        try (MockedStatic<SpringUtils> spring = Mockito.mockStatic(SpringUtils.class))
-        {
-            spring.when(() -> SpringUtils.getBean("scheduledExecutorService")).thenReturn(executor);
-            spring.when(() -> SpringUtils.getBean(MessageSource.class)).thenReturn(messages);
-            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/logout");
-            request.addHeader("Authorization", "Bearer token-123");
-            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-            handler.onLogoutSuccess(request, response, null);
-        }
-        finally
-        {
-            RequestContextHolder.resetRequestAttributes();
-            executor.shutdownNow();
-        }
-
-        assertThat(response.getStatus()).isEqualTo(204);
-        assertThat(response.getContentAsString()).isEmpty();
-        verify(tokenService).delLoginUser("token-123");
-    }
-
-    @Test
-    void logoutWithRevokedTokenIsIdempotentAndReturns204() throws Exception
-    {
-        when(tokenService.getLoginUser(any())).thenReturn(null);
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/logout");
-        request.addHeader("Authorization", "Bearer revoked-token");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
         handler.onLogoutSuccess(request, response, null);
+        assertThat(response.getStatus()).isEqualTo(401);
+        verifyNoInteractions(tokens, audit);
+    }
 
+    @Test
+    void browserClearsOnlyItsOwnCookie() throws Exception
+    {
+        var credential = new Credential(true, "expired");
+        request.setAttribute(Credential.ATTRIBUTE, credential);
+        handler.onLogoutSuccess(request, response, null);
+        verify(tokens).revoke(credential);
         assertThat(response.getStatus()).isEqualTo(204);
-        assertThat(response.getContentAsString()).isEmpty();
-        verify(tokenService, never()).delLoginUser(any());
+        assertThat(response.getHeader("Set-Cookie")).contains("app_session_orders_test=", "Max-Age=0",
+                "Path=/orders/api", "HttpOnly", "SameSite=Lax");
+    }
+
+    @Test
+    void bearerRevokesOnlyThisLogin() throws Exception
+    {
+        var credential = new Credential(false, "held");
+        when(tokens.revoke(credential)).thenReturn(7L);
+        request.setAttribute(Credential.ATTRIBUTE, credential);
+        handler.onLogoutSuccess(request, response, null);
+        verify(audit).signedOut(7L);
+        assertThat(response.getStatus()).isEqualTo(204);
+        assertThat(response.getHeader("Set-Cookie")).isNull();
+    }
+
+    @Test
+    void cacheFailureNeverSignalsSuccess()
+    {
+        var credential = new Credential(true, "held");
+        request.setAttribute(Credential.ATTRIBUTE, credential);
+        when(tokens.revoke(credential)).thenThrow(new IllegalStateException());
+        assertThatThrownBy(() -> handler.onLogoutSuccess(request, response, null)).isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(audit);
+        assertThat(response.getHeader("Set-Cookie")).isNull();
     }
 }

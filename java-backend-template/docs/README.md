@@ -60,4 +60,4 @@ install 默认使用 --update-snapshots（-U），重查缺失 release 与更新
 
 ## 文档维护边界
 
-开发规则归 development.md，接口和错误码归 api.md，缓存/数据源/观测归 operations/，DBA 文件归 database/。designs/ 默认只放空白模板，有真实业务需求后再保存实际设计；已实现基座功能的说明并入对应专题，不另存重复功能记录。源码旁模块 README、AGENTS 和全工程状态继续各守原位。
+开发规则归 development.md，接口和错误码归 api.md，缓存/数据源/观测归 operations/，DBA 文件归 database/。designs/ 保存空白模板及[本地登录与授权设计](designs/foundation-local.md)；已实现基座功能的说明并入对应专题，不另存重复功能记录。源码旁模块 README、AGENTS 和全工程状态继续各守原位。

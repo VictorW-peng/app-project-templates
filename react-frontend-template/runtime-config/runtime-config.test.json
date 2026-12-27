@@ -18,7 +18,8 @@
   "auth": {
     "required": true,
     "loginPath": "/login",
-    "tokenStorage": "memory"
+    "loginMode": "local",
+    "localLoginEnabled": true
   },
   "integration": {
     "defaultAdapter": "native"

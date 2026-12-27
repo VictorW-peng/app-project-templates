@@ -1,6 +1,7 @@
 package com.app.system.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.app.common.core.domain.entity.SysRole;
 
 /**
@@ -10,6 +11,16 @@ import com.app.common.core.domain.entity.SysRole;
  */
 public interface SysRoleMapper
 {
+    record Membership(Long userId, Long roleId, String key, String name) {}
+    record Assigned(Long roleId, String code) {}
+
+    List<SysRole> activeRoles(@Param("options") boolean options, @Param("admin") boolean admin);
+    List<SysRole> selected(@Param("ids") List<Long> ids);
+    SysRole lockRole(long id);
+    List<Membership> memberships(@Param("ids") List<Long> ids);
+    List<Assigned> assigned(@Param("ids") List<Long> ids);
+    Long permissionId(@Param("code") String code);
+
     /**
      * 根据条件分页查询角色数据
      * 

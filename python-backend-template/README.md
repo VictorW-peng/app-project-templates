@@ -8,18 +8,21 @@ FastAPI 应用后端源码模板，提供认证、业务分层、PostgreSQL/Orac
 
 | 端点 | 用途 |
 | --- | --- |
-| `GET /api/auth/captcha` | 登录前查询是否需要验证码（匿名） |
-| `POST /api/auth/login` | 登录并返回访问令牌（匿名） |
-| `GET /api/auth/me` | 获取当前用户、角色与权限（Bearer） |
-| `POST /api/auth/logout` | 撤销当前令牌（Bearer） |
-| `PUT /api/auth/password` | 修改当前用户密码（Bearer） |
+| `POST /api/auth/login` | 匿名登录，JSON 仅含 `username` 和 `password`。网页设置 HttpOnly Cookie，API 返回 Bearer |
+| `GET /api/auth/me` | 复核成员及授权，返回当前用户与剩余秒数 |
+| `POST /api/auth/logout` | 撤销本次登录，网页同时清除 Cookie |
+| `PUT /api/auth/password` | 校验旧密码并修改当前用户密码 |
+
+独立 React 应用使用同源网页会话。默认固定 72 小时，恢复不续期。另有九项成员和角色管理操作及只读产线工装台账。首次使用由部署方按 [DBA 指南](docs/database/README.md)指定首管，配置来源和前端代理后按[使用指南](docs/guide.md)联验。
+
+[助手复核](docs/guide.md#按需接入助手)默认关闭。启用后仍由本后端维护唯一登录，内部服务按原登录和当前权限复核，公开接口不变。
 
 健康检查 `/health/liveness`、`/health/readiness` 与 Prometheus 指标 `/metrics` 不挂业务前缀；`/api/demo/states` 是可替换的运行时状态演示链路，仅作 local 工程参考。
 
 ## 运行形态
 
 - 服务端口 15012（`SERVER__PORT`）；环境只有 local、test、production。
-- 配置使用 `APP__*` 双下划线格式，变量用途见 `.env.local`、`.env.test`、`.env.production` 内的中文注释，例如 `DATABASE__URL`、`APP__API_PREFIX`；标准文件只含占位值，真实凭据由运行环境注入。
+- 分组配置使用双下划线，例如 `DATABASE__URL`、`APP__API_PREFIX`。助手服务间配置沿用 `AGENT_BRIDGE_*`。变量用途见 `.env.local`、`.env.test`、`.env.production` 内的中文注释，真实凭据由运行环境注入。
 - 分层固定为 `API -> AppState -> Repository/Service -> Database`，`src/app/bootstrap/` 是唯一 Composition Root。
 - 不包含 Alembic 或自动建表；数据库结构与种子由 DBA 按 [docs/database/README.md](docs/database/README.md) 审核执行。
 - 数据库代码遵循 [PostgreSQL 数据库使用规范 v1.1](../standards/database/postgresql-database-standard-v1.1.md) 与 [PostgreSQL 与 Oracle 数据库兼容标准](docs/standards/database-compatibility-standard.md)。

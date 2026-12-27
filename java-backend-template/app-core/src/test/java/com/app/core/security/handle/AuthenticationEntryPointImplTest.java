@@ -21,6 +21,7 @@ class AuthenticationEntryPointImplTest
         entryPoint.commence(request, response, new InsufficientAuthenticationException("missing token"));
 
         assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(response.getContentAsString()).contains("\"code\":\"unauthenticated\"").contains("\"details\":null");
     }
 
@@ -34,6 +35,7 @@ class AuthenticationEntryPointImplTest
         entryPoint.commence(request, response, new InsufficientAuthenticationException("missing token"));
 
         assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(response.getContentAsString()).contains("\"errorCode\":\"AUTH.UNAUTHORIZED\"").contains("\"code\":401");
     }
 }

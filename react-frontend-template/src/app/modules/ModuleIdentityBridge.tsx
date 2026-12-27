@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { appModules } from './registry';
+import { activeModules } from './registry';
 import { useAppRuntime } from '../providers/app-runtime-provider';
 
 /**
@@ -10,7 +10,7 @@ export function ModuleIdentityBridge() {
   const runtime = useAppRuntime();
 
   useEffect(() => {
-    const unsubscribe = appModules
+    const unsubscribe = activeModules
       .filter((module) => module.onIdentityChange)
       .map((module) => runtime.auth.subscribe(module.onIdentityChange!));
     return () => unsubscribe.forEach((dispose) => dispose());

@@ -17,6 +17,7 @@ def test_accepts_all_supported_environments() -> None:
     for environment in ("local", "test", "production"):
         values = build_kwargs()
         values["app"] = {"env": environment}
+        values["auth"] = {"web_origins": "https://app.example.org"}
         assert Settings(**values).app.env == environment
 
 

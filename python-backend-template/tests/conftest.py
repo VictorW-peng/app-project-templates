@@ -6,8 +6,13 @@ from app.bootstrap.init_app import create_app
 from app.core.config import Settings
 
 
-def build_test_settings() -> Settings:
+def build_test_settings(*, bridge_app_id: str = "", bridge_token: str = "") -> Settings:
     return Settings(
+        auth_login_mode="local",
+        xj_entry_enabled=False,
+        agent_bridge_enabled=bool(bridge_app_id),
+        agent_bridge_app_id=bridge_app_id,
+        agent_bridge_token=bridge_token,
         app={
             "env": "local",
             "service_name": "python-backend-template",

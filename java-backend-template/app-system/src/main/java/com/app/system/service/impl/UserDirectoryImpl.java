@@ -1,52 +1,49 @@
 package com.app.system.service.impl;
 
 import java.util.Date;
-import java.util.HashSet;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Optional;
-import java.util.Set;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
+import org.springframework.transaction.annotation.Transactional;
+import com.app.common.annotation.DataSource;
+import com.app.common.enums.DataSourceType;
+import com.app.common.core.service.AccessAudit;
 
 import com.app.common.constant.Constants;
-import com.app.common.constant.UserConstants;
 import com.app.common.core.domain.entity.SysRole;
 import com.app.common.core.domain.entity.SysUser;
 import com.app.common.core.domain.model.LoginAuditRecord;
+import com.app.common.core.domain.model.LoginUser;
 import com.app.common.core.service.UserDirectory;
-import com.app.common.utils.StringUtils;
 import com.app.common.utils.ip.AddressUtils;
 import com.app.system.domain.SysLogininfor;
-
+import com.app.system.mapper.SysUserMapper;
 import com.app.system.service.ISysLogininforService;
-import com.app.system.service.ISysMenuService;
-import com.app.system.service.ISysRoleService;
 import com.app.system.service.ISysUserService;
 
 /**
  * 用户目录默认实现：登录认证所需的最小用户与权限查询，
- * 验证码开关与 IP 黑名单改为环境变量，登录审计只写 sys_logininfor。
+ * IP 黑名单来自环境变量，登录审计只写 sys_logininfor。
  */
 @Component
+@DataSource(DataSourceType.MASTER)
 public class UserDirectoryImpl implements UserDirectory
 {
-    @Autowired
-    private ISysUserService userService;
+    private final ISysUserService userService;
+    private final SysUserMapper users;
+    private final ISysLogininforService logininforService;
+    private final AccessAudit audit;
 
-    @Autowired
-    private ISysRoleService roleService;
-
-    @Autowired
-    private ISysMenuService menuService;
-
-    @Autowired
-    private ISysLogininforService logininforService;
-
-    @Value("${AUTH_CAPTCHA_ENABLED:true}")
-    private boolean captchaEnabled;
+    public UserDirectoryImpl(ISysUserService userService, SysUserMapper users,
+            ISysLogininforService logininforService, AccessAudit audit)
+    {
+        this.userService = userService;
+        this.users = users;
+        this.logininforService = logininforService;
+        this.audit = audit;
+    }
 
     @Value("${AUTH_IP_DENYLIST:}")
     private String loginIpDenylist;
@@ -64,63 +61,43 @@ public class UserDirectoryImpl implements UserDirectory
     }
 
     @Override
-    public Set<String> findRoleKeys(Long userId)
+    public Optional<SysUser> findEntryMember(long userId)
     {
-        Set<String> roles = new HashSet<>();
-        SysUser user = userService.selectUserById(userId);
-        if (user == null)
-        {
-            return roles;
-        }
-        if (user.isAdmin())
-        {
-            roles.add(Constants.SUPER_ADMIN);
-        }
-        else
-        {
-            roles.addAll(roleService.selectRolePermissionByUserId(userId));
-        }
-        return roles;
+        return Optional.ofNullable(users.entryMember(userId));
     }
 
     @Override
-    public Set<String> findPermissions(Long userId)
+    public Optional<LoginUser> current(long userId, long version)
     {
-        Set<String> perms = new HashSet<>();
-        SysUser user = userService.selectUserById(userId);
-        if (user == null)
+        var grants = users.current(userId, version);
+        if (grants.isEmpty()) return Optional.empty();
+        var row = grants.get(0);
+        SysUser user = new SysUser();
+        user.setUserId(userId);
+        user.setUserName(row.username());
+        user.setNickName(row.name());
+        user.setDeptId(row.deptId());
+        user.setSessionVersion(version);
+        var roles = new LinkedHashMap<Long, SysRole>();
+        var permissions = new LinkedHashSet<String>();
+        for (var grant : grants)
         {
-            return perms;
+            if (grant.roleId() == null) continue;
+            roles.computeIfAbsent(grant.roleId(), id -> {
+                SysRole role = new SysRole();
+                role.setRoleId(id);
+                role.setRoleKey(grant.roleKey());
+                return role;
+            });
+            if (grant.permission() != null) permissions.add(grant.permission());
         }
-        if (user.isAdmin())
+        if (user.isAdmin() && roles.containsKey(1L))
         {
-            perms.add(Constants.ALL_PERMISSION);
-            return perms;
+            permissions.clear();
+            permissions.add(Constants.ALL_PERMISSION);
         }
-        List<SysRole> roles = user.getRoles();
-        if (!CollectionUtils.isEmpty(roles))
-        {
-            for (SysRole role : roles)
-            {
-                if (StringUtils.equals(role.getStatus(), UserConstants.ROLE_NORMAL) && !role.isAdmin())
-                {
-                    Set<String> rolePerms = menuService.selectMenuPermsByRoleId(role.getRoleId());
-                    role.setPermissions(rolePerms);
-                    perms.addAll(rolePerms);
-                }
-            }
-        }
-        else
-        {
-            perms.addAll(menuService.selectMenuPermsByUserId(userId));
-        }
-        return perms;
-    }
-
-    @Override
-    public boolean captchaEnabled()
-    {
-        return captchaEnabled;
+        user.setRoles(java.util.List.copyOf(roles.values()));
+        return Optional.of(new LoginUser(userId, user.getDeptId(), user, permissions));
     }
 
     @Override
@@ -150,8 +127,11 @@ public class UserDirectoryImpl implements UserDirectory
     }
 
     @Override
-    public boolean updatePassword(Long userId, String encodedPassword)
+    @Transactional
+    public boolean updatePassword(long userId, long version, String expectedHash, String encodedPassword)
     {
-        return userService.resetUserPwd(userId, encodedPassword) > 0;
+        if (users.changePassword(userId, version, expectedHash, encodedPassword) != 1) return false;
+        audit.success(userId, "password", userId, "");
+        return true;
     }
 }

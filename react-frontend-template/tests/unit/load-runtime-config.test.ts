@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadRuntimeConfig, RuntimeConfigLoadError } from '../../src/bootstrap/load-runtime-config';
 
 const validConfig = {
-  app: { id: 'react-frontend-template', name: 'React Frontend Template', env: 'local', version: '0.1.0' },
+  app: {
+    id: 'react-frontend-template',
+    name: 'React Frontend Template',
+    env: 'local',
+    version: '0.1.0',
+  },
   platform: {
     embedMode: 'standalone',
     enableThemeSync: true,
@@ -11,9 +16,9 @@ const validConfig = {
     postMessageOriginAllowlist: ['http://127.0.0.1:15010'],
   },
   api: { baseUrl: '/api', timeoutMs: 10000 },
-  auth: { required: false, loginPath: '/login', tokenStorage: 'memory' },
+  auth: { required: true, loginPath: '/login' },
   integration: { defaultAdapter: 'native' },
-  permissions: { localDefaults: ['runtime-state:*'] },
+  permissions: { localDefaults: [] },
   ui: { theme: 'light', brandColor: '#2563eb' },
   observability: { consoleLog: true },
 };

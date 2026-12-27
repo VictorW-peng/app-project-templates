@@ -1,6 +1,6 @@
 # business 自定义业务模块
 
-以后自定义的 Java 业务统一在本模块开发。显示名称为 **business**，Maven 坐标 `com.app:app-business`，根包 `com.app.business`。已完成父工程聚合、依赖版本管理和 server 接线，随后台一起运行。当前生产源码仍是业务模块骨架，具体业务接口、字段、权限和 DBA 输入须由真实需求定义。
+以后自定义的 Java 业务统一在本模块开发。显示名称为 **business**，Maven 坐标 `com.app:app-business`，根包 `com.app.business`。已完成父工程聚合、依赖版本管理和 server 接线，随后台一起运行。当前含只读[产线工装台账](../docs/designs/foundation-local.md)，示例不依赖业务表。
 
 ## 从哪里开始
 

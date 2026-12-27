@@ -5,6 +5,7 @@
 """
 import json
 import logging
+from urllib.parse import unquote
 from datetime import datetime, timezone
 
 from app.observability.config import ObservabilitySettings
@@ -38,7 +39,22 @@ def build_logging_config(settings: ObservabilitySettings) -> dict[str, dict[str,
     }
 
 
+def _public_access(record: logging.LogRecord) -> bool:
+    # Uvicorn 的访问记录包含原始查询串。内部操作仅使用白名单审计。
+    args = record.args
+    if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+        path = unquote(args[2].partition("?")[0])
+        return "/internal/agent/" not in path and "/xinjing/entry" not in path
+    return True
+
+
+def _exclude_navigation(record: logging.LogRecord) -> bool:
+    return "/xinjing/entry" not in unquote(record.getMessage())
+
+
 def configure_logging(settings: ObservabilitySettings, *, environment: str = "unknown") -> None:
+    logging.getLogger("uvicorn.access").addFilter(_public_access)
+    logging.getLogger("httpx").addFilter(_exclude_navigation)
     handler = logging.StreamHandler()
     if settings.log_format == "json":
         handler.setFormatter(

@@ -1,18 +1,20 @@
 # 系统管理数据库契约
 
-系统管理 API 依赖以下外部数据库对象。本文档是 DBA 变更输入，不是应用启动时执行的迁移脚本。应用只通过 `src/app/sql/system/` 中的命名 SQL 访问这些表，部署前必须由目标环境的数据库变更流程创建并验证对象。可执行的 PostgreSQL/Oracle 初始化结构和种子模板见 [`database/`](.)。
+独立应用通过共享 SQLAlchemy Session 和 `src/app/sql/system/` 中的命名 SQL 访问下表。部署前由 DBA 依照[初始化说明](README.md)准备全新环境。
 
 ## 表和关系
 
 | 表 | 作用 | 关键字段 |
 | --- | --- | --- |
-| `sys_user` | 后台用户 | `id`, `username`, `password_hash`, `display_name`, `email`, `phone`, `status`, `dept_id`, `created_at`, `updated_at`, `created_by`, `updated_by`, `is_deleted` |
+| `sys_user` | 成员 | `id`, `username`, `password_hash`, `display_name`, `status`, `session_version`, `failed_attempts`, `last_failure_at`, 审计字段和 `is_deleted` |
 | `sys_role` | 角色 | `id`, `role_key`, `role_name`, `status`, `data_scope`, `remark`, 审计字段和 `is_deleted` |
 | `sys_user_role` | 用户角色关系 | `user_id`, `role_id`, 审计字段和 `is_deleted` |
 | `sys_department` | 部门树 | `id`, `parent_id`, `dept_name`, `order_num`, `status`, 审计字段和 `is_deleted` |
 | `sys_menu` | 目录、菜单和按钮权限 | `id`, `parent_id`, `menu_name`, `menu_type`, `path`, `component`, `permission`, `icon`, `order_num`, `visible`, 审计字段和 `is_deleted` |
 | `sys_role_menu` | 角色菜单关系 | `role_id`, `menu_id`, 审计字段和 `is_deleted` |
-| `sys_login_session` | 登录会话 | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, `client_ip`, `created_at` |
+| `sys_login_session` | 每次登录 | `user_id`, `token_hash`, `session_ref`, `application`, `environment`, `channel`, `session_version`, `expires_at`, `revoked_at`, `created_at` |
+| `sys_xinjing_identity` | [选配的首访及关联](README.md#芯境选配) | `id`, `application`, `environment`, `issuer`, `subject`, `first_seen_at`, `member_id` |
+| `sys_access_audit` | 访问与变更记录 | `occurred_at`, `application`, `environment`, `request_id`, `actor_id`, `action_key`, `target_id`, `http_status`, `detail` |
 
 ## 约束建议
 
@@ -22,12 +24,16 @@
 - 所有业务表使用 `is_deleted = 0` 表示有效记录；`status = 1` 表示可用。
 - `sys_department.parent_id` 根节点统一使用 `0`，并建立 `parent_id` 索引。
 - `sys_login_session.token_hash` 建立唯一索引，`expires_at` 和 `(user_id, revoked_at)` 建立查询索引。
+- 每次登录均在同一事务写入独立随机 UUIDv4 字符串 `session_ref`，36 字符、非空、唯一。仅经服务鉴别后可按应用、环境、原引用复核本人，不得替代凭据，不得交给浏览器、模型或日志。Agent 无数据库访问权。
+- `sys_access_audit.detail` 按 2000 字符声明，Oracle 仍受数据库字节上限约束。助手仅记合法运行和调用编号，授权差异使用受限长度的权限码和数字 ID。
+- 在同应用和环境内，芯境发行者与主体唯一，空成员表示待授权，非空成员唯一。绑定锁定身份、目标及角色，核实完整主体后仅更新仍未关联的行。纯芯境成员口令列固定为不可验密标记 `!xinjing`，已关联的本地成员保留原散列。
+- 首跳和预关联主体遵循[应用存储边界](README.md#芯境选配)。关联成功审计的目标为成员编号，详情含内部身份编号。拒绝或回滚时只记已锁定核实的待授权编号，无此记录时目标为空，不记录主体、请求中的候选编号或已回滚的新成员编号。
 - 时间字段建议使用带时区类型；应用以 UTC 写入，展示层按用户时区格式化。
 - `password_hash` 保存 `scrypt$N$r$p$salt$digest` 格式，禁止保存明文密码或可逆加密密码。
 
 ## SQL 方言
 
-默认 SQL 使用 PostgreSQL 的 `STRING_AGG`、`CAST(... AS TEXT)` 和字符串拼接语法；Oracle 使用同名 Mapper statement 的 `.oracle.sql` 变体，当前覆盖 `LISTAGG` 和 `TO_CHAR` 差异。增加新 SQL 时，应为确有差异的语句增加方言文件，并在 `backend/tests/unit/test_sql_mapper.py` 中验证目录加载和选择结果。
+PostgreSQL 固定 `app`，Oracle 使用当前目标 schema。Oracle 时间读写通过 `.oracle.sql` 变体显式处理 UTC。登录验密锁定成员行，签发时复核原版本及密码散列。停用时成员版本递增，恢复启用不回退。两种关联整组替换均先锁目标并重查，按复合主键删除再插入。成功审计与本次变更共用事务。按应用、环境、请求 ID、操作、主体和目标合并多条增减记录，每行新增与移除各最多 45 项，重复清空记录空差异。换人时先单独提交旧登录撤销，失败与拒绝在变更回滚后独立记录。
 
 ## 上线前检查
 
@@ -36,4 +42,4 @@
 3. 使用对应的种子模板生成并审核初始化数据；必须替换占位符，不能使用示例密码。
 4. 使用脱敏数据验证 `src/app/sql/system/` 中的查询和分页语句。
 5. 首次上线前配置管理员账号的 `password_hash`，并配置至少一个角色、菜单权限和用户角色关系。
-6. 再启用生产环境的 `auth.required=true`，通过 `/api/auth/login`、`/api/auth/me` 和 `/api/auth/logout` 做冒烟验证。
+6. 用网页 Cookie 和 API Bearer 分别检查 `/api/auth/login`、`/api/auth/me` 和 `/api/auth/logout`，验证单次退出与停用全撤。

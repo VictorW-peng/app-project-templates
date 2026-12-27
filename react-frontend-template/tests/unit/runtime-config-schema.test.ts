@@ -20,16 +20,15 @@ const validConfig = {
     timeoutMs: 10000,
   },
   auth: {
-    required: false,
+    required: true,
     loginPath: '/login',
-    tokenStorage: 'memory',
   },
   integration: {
     defaultAdapter: 'native',
     iframeUrl: 'https://example.com/embed',
   },
   permissions: {
-    localDefaults: ['runtime-state:*'],
+    localDefaults: [],
   },
   ui: {
     theme: 'light',
@@ -64,7 +63,7 @@ describe('runtimeConfigSchema', () => {
     ).toThrow();
   });
 
-  it.each(['api', '/', '//host/api', '/api/', 'ftp://example.com/api'])(
+  it.each(['api', '/', '//host/api', '/api/', 'ftp://example.com/api', 'https://other.test/api'])(
     'rejects invalid API base URL %s',
     (baseUrl) => {
       expect(() =>
@@ -77,12 +76,25 @@ describe('runtimeConfigSchema', () => {
     expect(() => runtimeConfigSchema.parse({ ...validConfig, legacyOption: true })).toThrow();
   });
 
-  it.each(['test', 'production'])('rejects local default permissions in %s', (environment) => {
-    expect(() =>
-      runtimeConfigSchema.parse({
-        ...validConfig,
-        app: { ...validConfig.app, env: environment },
-      }),
-    ).toThrow();
-  });
+  it.each([{ required: false }, { tokenStorage: 'session-storage' }])(
+    'forbids standalone overrides %o',
+    (auth) => {
+      expect(() =>
+        runtimeConfigSchema.parse({ ...validConfig, auth: { ...validConfig.auth, ...auth } }),
+      ).toThrow();
+    },
+  );
+
+  it.each(['local', 'test', 'production'])(
+    'rejects local default permissions in %s',
+    (environment) => {
+      expect(() =>
+        runtimeConfigSchema.parse({
+          ...validConfig,
+          app: { ...validConfig.app, env: environment },
+          permissions: { localDefaults: ['runtime-state:*'] },
+        }),
+      ).toThrow();
+    },
+  );
 });

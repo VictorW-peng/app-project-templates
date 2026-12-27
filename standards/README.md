@@ -24,6 +24,7 @@ FastAPI 装配、HTTP/CLI 选配、认证和错误协议由各 Python 项目自�
 ## 认证契约
 
 - [应用认证契约 v1](auth-contract.md)：本仓库两个应用后端（Java/Python）对外的统一认证接口。
+- [Agent 访问应用 v1](agent-access-v1.md)约定助手如何复核原登录、当前权限和取数范围，并附[共用样例](agent-access-v1.json)。
 
 ## 通用设计模板
 

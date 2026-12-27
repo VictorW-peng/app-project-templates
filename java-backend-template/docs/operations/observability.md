@@ -26,7 +26,7 @@
 
 ## 日志与脱敏
 
-本地开发默认同时保留两类日志：Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log` 记录控制台普通可读日志，便于直接排障；`.runtime/logs/java-backend.json.log` 记录 Logstash JSON 结构化日志，便于按 `requestId` 检索。生产默认控制台和文件都使用 Logstash JSON 结构化日志，便于统一采集。操作日志在序列化前排除密码、Token、Authorization、Secret 等字段，并对常见凭据和个人字段做二次掩码。业务代码仍必须遵守字段白名单，不得主动把明文秘密拼进日志消息。
+本地开发默认同时保留两类日志：Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log` 记录控制台普通可读日志，便于直接排障；`.runtime/logs/java-backend.json.log` 记录 Logstash JSON 结构化日志，便于按 `requestId` 检索。生产默认控制台和文件都使用 Logstash JSON 结构化日志，便于统一采集。本地登录与授权只向审计表写入[白名单字段](../api.md#8-操作日志)。主库 Druid 的慢 SQL 原文可能包含绑定参数，已关闭原文输出，保留统计阈值。认证与缓存 Mapper 的日志级别为 warn。禁止记录请求正文、Cookie、Authorization、密码散列或数据库异常原文。
 
 `LOG_FILE` 控制文件位置。容器场景可以只采集标准输出，但要由部署配置确认日志保留、轮转和采集策略。
 

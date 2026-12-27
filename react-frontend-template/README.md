@@ -4,6 +4,8 @@
 沉淀为基座层，业务能力以模块接入。实现 `standards/auth-contract.md` 的 `/api/auth/*`，
 可直接挂载 agent 对话模块等外部能力（见 [宿主契约](docs/host-contract.md)）。
 
+独立网页配套 Java 后端。通过本地账号密码登录后进入只读工装台账，获授权者可从用户菜单管理成员和角色。派生应用先按[接口同步说明](docs/guide.md#派生后同步接口)更新前端快照。
+
 - 使用指南：[docs/guide.md](docs/guide.md)
 - 模块契约：[docs/module-contract.md](docs/module-contract.md)
 - 宿主契约：[docs/host-contract.md](docs/host-contract.md)
@@ -15,7 +17,7 @@
 | 项 | 值 |
 | --- | --- |
 | 本地端口 | 15010 |
-| 默认后端代理 | `http://127.0.0.1:15011`（Java）；Python 项目 15012 |
+| 默认后端代理 | `http://127.0.0.1:15011`（Java） |
 | agent 代理 | `AGENT_PROXY_TARGET` 非空时启用 `/api/agent/` |
 
 ## 本地运行与验证

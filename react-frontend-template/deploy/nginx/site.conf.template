@@ -7,6 +7,7 @@ http {
     include /etc/nginx/mime.types;
     default_type application/octet-stream;
     access_log off;
+    large_client_header_buffers 4 32k;
     client_body_temp_path .runtime/nginx/body;
     proxy_temp_path .runtime/nginx/proxy;
     fastcgi_temp_path .runtime/nginx/fastcgi;
@@ -18,11 +19,42 @@ http {
         root dist;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
+        proxy_set_header X-Agent-Service-Token "";
+        # $uri 已经解码并合并斜杠、处理点段。转发前拒绝二次解码及路径参数。
+        if ($uri ~ "[%\\\\;]") { return 404; }
+        if ($uri ~* "^/mcp(/|$)") { return 404; }
+        if ($uri ~* "^${BASE}(api/)?(agent/)?(api/)?(internal|mcp)(/|$)") { return 404; }
         proxy_set_header Authorization $http_authorization;
         proxy_set_header Last-Event-ID $http_last_event_id;
         proxy_ssl_server_name on;
         ${TLS_SETTINGS}
 
+        location = ${BASE}api/xinjing/entry {
+            error_log /dev/null;
+            absolute_redirect off;
+            add_header Cache-Control no-store always;
+            add_header Referrer-Policy no-referrer always;
+            ${XJ_GATE}
+            if ($request_method != GET) { return 404; }
+            if ($arg_xj_token ~ "^.{8193}") { return 303 "${BASE}login#xj-error"; }
+            proxy_set_header Referer "";
+            proxy_set_header Connection "";
+            proxy_set_header X-Agent-Service-Token "";
+            proxy_hide_header Cache-Control;
+            proxy_hide_header Referrer-Policy;
+            proxy_cache off;
+            proxy_intercept_errors on;
+            proxy_redirect off;
+            proxy_pass ${API_PROXY_TARGET}/api/xinjing/entry;
+        }
+        location @xj_failed {
+            error_log /dev/null;
+            absolute_redirect off;
+            add_header Cache-Control no-store always;
+            add_header Referrer-Policy no-referrer always;
+            return 303 "${BASE}login#xj-error";
+        }
+        location = ${BASE}api/agent { return 404; }
         ${AGENT_LOCATION}
         location = ${BASE}api/health { proxy_pass ${API_PROXY_TARGET}/health; }
         location ^~ ${BASE}api/health/ { proxy_pass ${API_PROXY_TARGET}/health/; }
@@ -41,7 +73,8 @@ http {
             try_files $uri =404;
         }
         location ~ ^${BASE} {
-            add_header Cache-Control "no-cache";
+            add_header Cache-Control "no-store" always;
+            add_header Referrer-Policy no-referrer always;
             try_files /index.html =404;
         }
         location / { return 404; }

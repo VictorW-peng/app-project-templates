@@ -21,15 +21,23 @@ COPY app-business/src/main/ app-business/src/main/
 COPY app-server/src/main/ app-server/src/main/
 RUN ROOT=$PWD; RUNTIME=$PWD/.runtime; source scripts/linux/toolchain.sh; compile_jar
 
-FROM eclipse-temurin:17.0.20_8-jre-noble AS runtime
+FROM eclipse-temurin:17.0.20_8-jre-noble AS base
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
-COPY scripts/linux/runtime.sh scripts/linux/container.sh ./
+COPY scripts/linux/runtime.sh ./
 RUN mkdir -p data .runtime/logs && chown -R 10001:10001 data .runtime
 COPY --from=builder /build/app-server/target/java-backend-template.jar ./app.jar
-ENV APP_ENV=production SERVER_ADDRESS=0.0.0.0 SERVER_PORT=15011 APP_UPLOAD_DIR=/app/data
+ENV SERVER_ADDRESS=0.0.0.0 SERVER_PORT=15011 APP_UPLOAD_DIR=/app/data
 USER 10001:10001
 EXPOSE 15011
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=3 \
   CMD curl -fsS --noproxy '*' --max-time 4 http://127.0.0.1:15011/api/actuator/health/readiness >/dev/null || exit 1
 ENTRYPOINT ["bash", "/app/container.sh"]
+
+FROM base AS development
+ENV APP_ENV=local
+COPY deploy/development/container.sh ./container.sh
+
+FROM base AS runtime
+ENV APP_ENV=production
+COPY scripts/linux/container.sh ./

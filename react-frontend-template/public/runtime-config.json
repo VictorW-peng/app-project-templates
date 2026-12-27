@@ -20,9 +20,10 @@
     "timeoutMs": 10000
   },
   "auth": {
-    "required": false,
+    "required": true,
     "loginPath": "/login",
-    "tokenStorage": "session-storage"
+    "loginMode": "local",
+    "localLoginEnabled": true
   },
   "integration": {
     "defaultAdapter": "native"

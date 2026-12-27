@@ -9,11 +9,14 @@ import { createClient } from '@hey-api/openapi-ts';
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const frontendRoot = resolve(scriptDirectory, '..');
 const backendRoot = resolve(frontendRoot, '..', 'backend');
-const committedSchema = join(frontendRoot, 'openapi', 'openapi.json');
-const committedTypesRoot = join(frontendRoot, 'src', 'generated', 'api');
+const optional = process.argv.includes('--xinjing');
+const schemaFile = optional ? 'xinjing.json' : 'openapi.json';
+const typeGroup = optional ? 'xinjing' : 'api';
+const committedSchema = join(frontendRoot, 'openapi', schemaFile);
+const committedTypesRoot = join(frontendRoot, 'src', 'generated', typeGroup);
 
-async function readSchemaSource() {
-  const source = process.env.OPENAPI_SOURCE;
+async function readSchemaSource(temporaryRoot) {
+  const source = optional ? process.env.XINJING_OPENAPI_SOURCE : process.env.OPENAPI_SOURCE;
   if (source) {
     // Java 路径：Springdoc JSON 文件或地址。
     const isUrl = /^https?:\/\//u.test(source);
@@ -24,16 +27,23 @@ async function readSchemaSource() {
         })
       : readFileSync(resolve(frontendRoot, source), 'utf8');
   }
-  if (existsSync(join(backendRoot, 'pyproject.toml'))) {
-    // Python 路径：从真实 Composition Root 导出。
-    const schemaPath = join(mkdtempSync(join(tmpdir(), 'frontend-openapi-')), 'openapi.json');
+  if (!optional && existsSync(join(backendRoot, 'pyproject.toml'))) {
+    const python =
+      process.platform === 'win32'
+        ? join(backendRoot, '.venv-windows', 'Scripts', 'python.exe')
+        : join(backendRoot, '.venv', 'bin', 'python');
+    if (!existsSync(python))
+      throw new Error('Use an installed backend environment or specify OPENAPI_SOURCE.');
+    const schemaPath = join(temporaryRoot, 'openapi.json');
     const exporter = spawnSync(
-      'uv',
-      ['run', 'python', 'scripts/export_openapi.py', '--output', schemaPath],
+      python,
+      ['-B', 'scripts/export_openapi.py', '--scope', 'application', '--output', schemaPath],
       { cwd: backendRoot, encoding: 'utf8' },
     );
     if (exporter.status !== 0) {
-      throw new Error(`OpenAPI export failed.\n${exporter.stdout ?? ''}${exporter.stderr ?? ''}`.trim());
+      throw new Error(
+        `OpenAPI export failed.\n${exporter.stdout ?? ''}${exporter.stderr ?? ''}`.trim(),
+      );
     }
     return readFileSync(schemaPath, 'utf8');
   }
@@ -47,6 +57,21 @@ function normalizeSchema(source) {
 
 async function buildArtifacts(schemaSource, outputRoot) {
   const schema = JSON.parse(schemaSource);
+  const managed = '/admin/xinjing/identities';
+  if (optional) {
+    const path = schema.paths?.[managed];
+    if (
+      !path?.get ||
+      !path?.post ||
+      Object.keys(schema.paths).some((key) => key !== managed && key !== '/xinjing/entry')
+    )
+      throw new Error('Expected the optional Xinjing management schema.');
+    // 首跳只有浏览器导航，禁止为它生成脚本调用。
+    schema.paths = { [managed]: { get: path.get, post: path.post } };
+    schemaSource = normalizeSchema(JSON.stringify(schema));
+  } else if (schema.paths?.[managed] || schema.paths?.['/xinjing/entry']) {
+    throw new Error('Use --xinjing with XINJING_OPENAPI_SOURCE for the optional export.');
+  }
   const generatedRoot = join(outputRoot, 'generated');
   await createClient({
     input: schema,
@@ -71,7 +96,9 @@ function writeArtifact(path, content) {
 
 function assertCurrent(path, expected, label) {
   if (!existsSync(path) || readFileSync(path, 'utf8') !== expected) {
-    throw new Error(`${label} is out of date. Run npm run api:sync and commit the result.`);
+    throw new Error(
+      `${label} is out of date. Run npm run api:sync${optional ? ' -- --xinjing' : ''} and commit the result.`,
+    );
   }
 }
 
@@ -79,11 +106,18 @@ async function main() {
   const checkOnly = process.argv.includes('--check');
   const temporaryRoot = mkdtempSync(join(tmpdir(), 'frontend-openapi-'));
   try {
-    const artifacts = await buildArtifacts(normalizeSchema(await readSchemaSource()), temporaryRoot);
+    const artifacts = await buildArtifacts(
+      normalizeSchema(await readSchemaSource(temporaryRoot)),
+      temporaryRoot,
+    );
     if (checkOnly) {
-      assertCurrent(committedSchema, artifacts.schemaSource, 'openapi/openapi.json');
+      assertCurrent(committedSchema, artifacts.schemaSource, `openapi/${schemaFile}`);
       for (const [name, content] of artifacts.generatedFiles) {
-        assertCurrent(join(committedTypesRoot, name), content, `src/generated/api/${name}`);
+        assertCurrent(
+          join(committedTypesRoot, name),
+          content,
+          `src/generated/${typeGroup}/${name}`,
+        );
       }
       process.stdout.write('OpenAPI schema and generated frontend types are current.\n');
       return;
@@ -94,7 +128,7 @@ async function main() {
     for (const [name, content] of artifacts.generatedFiles) {
       writeArtifact(join(committedTypesRoot, name), content);
     }
-    process.stdout.write('Updated openapi/openapi.json and src/generated/api/.\n');
+    process.stdout.write(`Updated openapi/${schemaFile} and src/generated/${typeGroup}/.\n`);
   } finally {
     rmSync(temporaryRoot, { recursive: true, force: true });
   }

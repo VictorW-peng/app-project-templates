@@ -1,0 +1,159 @@
+import { expect, test } from '@playwright/test';
+import { installAuthApiMock } from './mock-auth-backend';
+
+const base = (process.env.PUBLIC_PATH ?? '/').replace(/\/?$/, '/');
+const drawer = process.env.PLAYWRIGHT_AGENT_DRAWER === '1';
+
+test('the business route makes no chat request until the user opens a surface', async ({
+  page,
+}) => {
+  await installAuthApiMock(page, true);
+  const calls: string[] = [];
+  await page.route('**/api/agent/**', (route) => {
+    calls.push(new URL(route.request().url()).pathname);
+    return route.abort();
+  });
+  await page.goto(base + 'app');
+  await expect(page.getByText('定位夹具')).toBeVisible();
+  if (drawer) await expect(page.getByRole('button', { name: '智能助手' })).toBeVisible();
+  expect(calls).toEqual([]);
+});
+
+// 仅在初始化器生成侧栏的隔离工程中增加实装用例。基础宿主不导入聊天模块。
+if (drawer) {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/api/agent/sessions', (r) => r.fulfill({ json: [] }));
+  });
+  const app = {
+    viewer_key: 'mock-view',
+    name: '助手',
+    welcome: '请提问',
+    suggestions: [],
+    tools: [],
+  };
+
+  test('drawer retains the confirmed draft, restores focus and resets a changed viewer', async ({
+    page,
+  }) => {
+    const state = await installAuthApiMock(page, true);
+    let changed = false,
+      checks = 0;
+    await page.route('**/api/agent/app', (r) => {
+      checks++;
+      expect(r.request().headers()['x-app-client']).toBe('browser');
+      if (changed)
+        return r.fulfill({ status: 409, json: { code: 'viewer_changed', detail: '身份更换' } });
+      return r.fulfill({ json: app });
+    });
+    await page.goto(base + 'app');
+    const open = page.getByRole('button', { name: '智能助手' });
+    await open.focus();
+    await page.keyboard.press('Enter');
+    const panel = page.getByRole('complementary', { name: '对话助手' });
+    await expect(panel).toHaveAttribute('data-ag-theme', 'light');
+    expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(64);
+    const box = page.getByRole('textbox', { name: '本轮问题' });
+    await box.fill('本次对话');
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+    await expect(box).not.toBeVisible();
+    await open.click();
+    await expect(box).toHaveValue('本次对话');
+    let resume!: () => void;
+    const held = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await page.route(
+      '**/api/auth/me',
+      async (route) => {
+        await held;
+        await route.fallback();
+      },
+      { times: 1 },
+    );
+    const count = state.meCalls;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText('正在核验登录状态…')).toBeVisible();
+    await expect(box).toBeHidden();
+    resume();
+    await expect.poll(() => state.meCalls).toBeGreaterThan(count);
+    await expect.poll(() => checks).toBeGreaterThan(1);
+    await expect(box).toHaveValue('本次对话');
+    changed = true;
+    const before = state.meCalls;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => state.meCalls).toBeGreaterThanOrEqual(before + 2);
+    await expect(box).toHaveCount(0);
+    await expect(open).toBeVisible();
+    await expect(page.getByText('定位夹具')).toBeVisible();
+  });
+
+  test('a disconnected stream revalidates and resumes with the latest snapshot cursor', async ({
+    page,
+  }) => {
+    await installAuthApiMock(page, true);
+    let snapshots = 0;
+    const events: string[] = [];
+    const cursors: string[] = [];
+    await page.route('**/api/agent/app', (r) => {
+      events.push('app');
+      return r.fulfill({ json: app });
+    });
+    await page.route('**/api/agent/runs', (r) => {
+      expect(r.request().headers()).toMatchObject({
+        'x-app-client': 'browser',
+        'x-chat-viewer': app.viewer_key,
+      });
+      return r.fulfill({ status: 202, json: { session_id: 'S1', run_id: 'R1' } });
+    });
+    await page.route('**/api/agent/sessions/S1', (r) => {
+      events.push('snapshot');
+      snapshots++;
+      return r.fulfill({
+        json: {
+          session_id: 'S1',
+          title: '测试对话',
+          updated_at: '2026-12-27',
+          active_run_id: 'R1',
+          cursor: snapshots === 1 ? 'S1:3' : 'S1:4',
+          context_head_run_id: 'R1',
+          runs: [
+            {
+              session_id: 'S1',
+              run_id: 'R1',
+              input: '查工装',
+              answer: snapshots === 1 ? '在用' : '在用工装',
+              status: 'running',
+              error: null,
+              base_run_id: null,
+              retry_of_run_id: null,
+              tools: [],
+            },
+          ],
+        },
+      });
+    });
+    await page.route('**/api/agent/sessions/S1/events?*', (r) => {
+      events.push('stream');
+      const headers = r.request().headers();
+      expect(headers).toMatchObject({
+        'x-chat-viewer': app.viewer_key,
+        'x-app-client': 'browser',
+        accept: 'text/event-stream',
+      });
+      cursors.push(headers['last-event-id']);
+      if (cursors.length === 1) return r.abort();
+      const delta =
+        'id: S1:5\nevent: answer.delta\ndata: {"session_id":"S1","run_id":"R1","text":"清单"}\n\n';
+      return r.fulfill({ contentType: 'text/event-stream', body: delta + delta });
+    });
+    await page.goto(base + 'app');
+    await page.getByRole('button', { name: '智能助手' }).click();
+    await page.getByRole('textbox', { name: '本轮问题' }).fill('查工装');
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await expect(page.locator('.answer')).toHaveText('在用工装清单');
+    expect(events.slice(0, 6)).toEqual(['app', 'snapshot', 'stream', 'app', 'snapshot', 'stream']);
+    expect(cursors.slice(0, 2)).toEqual(['S1:3', 'S1:4']);
+  });
+}

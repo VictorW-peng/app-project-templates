@@ -12,7 +12,7 @@ public interface CacheService
 
     <T> T getCacheObject(String key);
 
-    /** Atomically consume a value, including when it is used as a captcha. */
+    /** Atomically read and remove a value. */
     <T> T getAndDelete(String key);
 
     boolean deleteObject(String key);

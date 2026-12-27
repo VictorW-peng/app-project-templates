@@ -16,6 +16,22 @@
 
 模板不替未来业务项目决定运行形态与能力选项。
 
+## 独立网页的本地登录
+
+本批只装配 React + Java。按[新环境 DBA 输入](database/README.md)预置首管及权限。部署方在受控环境提供账号和 BCrypt 散列。仅使用 PostgreSQL 时显式设置 `CACHE_TYPE=database`，同时为每个应用和环境分配独立 `CACHE_KEY_PREFIX` 和运行时 `TOKEN_SECRET`。签名使用密钥的 UTF-8 字节，部署方提供高熵随机密钥，轮换会使既有登录失效。
+
+|配置|派生检查|
+|---|---|
+|spring.application.name|初始化器定点改写为应用标识（字母、数字、下划线或连字符），Cookie 名为 `app_session_<应用标识>_<环境>`。同步缓存前缀与前端应用标识，重导 Springdoc 以更新 Cookie 名。|
+|AUTH_WEB_ORIGINS|逗号分隔的准确网页源，不带路径、尾斜线或通配符。local/test 默认 `http://127.0.0.1:15010,http://localhost:15010`。生产必须显式注入 HTTPS 源，缺失或非法会导致 Spring 启动失败。|
+|AUTH_COOKIE_PATH|默认 `/api`。前端 PUBLIC_PATH 为 `/orders/` 时使用 `/orders/api`。同源代理将 `/orders/api/auth/me` 转到 Java 的 `/api/auth/me`。|
+|AUTH_COOKIE_PERSISTENT|默认 true，网页 Cookie 在固定期限内保留。共享终端可关闭，省略 Max-Age 与 Expires，交接仍须主动退出。|
+|TOKEN_EXPIRE_MINUTES|正整数，默认 4320 分钟，仅影响新登录。Cookie 与 Bearer 均不续期。|
+
+派生时同步更新 `app.name`（接口标题）与 `spring.application.name`（应用标识）。在改名后的工程执行 `./service.ps1 verify` 或 `bash service.sh verify`，由 SystemOpenApiTest 真实导出 `app-server/target/openapi/system.json`。核对 `info.title` 与 `components.securitySchemes.Cookie.name`，再将导出作为前端 `OPENAPI_SOURCE`，禁止手改快照。
+
+代理保留 Origin、X-App-Client、Cookie、Set-Cookie、Authorization 和 X-Request-ID，禁止日志记录凭据与原始正文。生产网页全程 HTTPS，Cookie 强制 Secure。只允许可信代理设置转发头。验收时核对普通成员访问、直接撤权、退出、停用再启用、固定到期及审计。仅对新环境生效，回退应停用此组合，保留数据交 DBA，禁止回用旧缓存空间。
+
 ## 开发、环境与构建
 
 业务遵循 Controller → Service → Mapper，统一进入 app-business；权限码与权限种子一致，Springdoc 是 API 事实源。正式业务先按[开发指南](development.md)完成设计，再实现与测试。
@@ -38,4 +54,4 @@ context-path 固定 `/api`，端口默认 15011；反向代理按 `<应用根>/a
 
 升级先比较来源基线，逐项合并框架修复、业务和 DBA 输入，保留未提交工作与凭据；隔离验证后再按已授权流程操作目标。没有实际验收前，不宣称新的稳定发布基线。
 
-项目自己的接口、错误码、业务模块、设计模板和初始化约定随项目资料保留。通用 Java/Spring Boot 规范引用[公共规范库](../../standards/README.md)，维护仓库只保留一份公共正文。独立使用时，将 standards/ 下实际采用的 java/、database/、auth-contract.md、templates/ 资料复制到目标根 standards/，为其生成 standards/README.md 索引，并按文件位置改写链接：例如工程根文档中的 ../standards/ 保持一层，docs/ 内的 ../../standards/ 对应调整；契约测试与文档检查已兼容目标根的 standards/；SQL 原样保留，不由应用自动执行。
+项目自己的接口、错误码、业务模块、设计模板和初始化约定随项目资料保留。通用 Java/Spring Boot 规范引用[公共规范库](../../standards/README.md)，维护仓库只保留一份公共正文。独立使用时，将 standards/ 下实际采用的 java/、database/、auth-contract.md、agent-access-v1.md、agent-access-v1.json、templates/ 资料复制到目标根 standards/，为其生成 standards/README.md 索引，并按文件位置改写链接：例如工程根文档中的 ../standards/ 保持一层，docs/ 内的 ../../standards/ 对应调整；契约测试与文档检查已兼容目标根的 standards/；SQL 原样保留，不由应用自动执行。

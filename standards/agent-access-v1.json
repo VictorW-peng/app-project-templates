@@ -1,0 +1,155 @@
+{
+  "resolve": [
+    {
+      "app_id": "tools-agent",
+      "method": "GET"
+    },
+    {
+      "user_id": "42",
+      "session_ref": "12345678-1234-4234-8234-123456789abc"
+    }
+  ],
+  "decide": [
+    {
+      "app_id": "tools-agent",
+      "user_id": "42",
+      "session_ref": "12345678-1234-4234-8234-123456789abc",
+      "target": {
+        "kind": "tool",
+        "source": [
+          "local",
+          "app.business.tooling",
+          "list_in_use_tooling"
+        ],
+        "initiator": "model",
+        "arguments": {},
+        "run_id": "r1"
+      }
+    },
+    {
+      "allowed": true,
+      "scope_ref": "tooling:in-use:v1"
+    }
+  ],
+  "tooling/in-use": [
+    {
+      "app_id": "tools-agent",
+      "user_id": "42",
+      "session_ref": "12345678-1234-4234-8234-123456789abc",
+      "scope_ref": "tooling:in-use:v1",
+      "run_id": "r1",
+      "invocation_id": "i1"
+    },
+    {
+      "items": [
+        {
+          "id": 1,
+          "name": "晶圆载具定位治具"
+        }
+      ]
+    }
+  ],
+  "targets": {
+    "app": [
+      {
+        "kind": "app"
+      },
+      {
+        "allowed": true
+      }
+    ],
+    "agent": [
+      {
+        "kind": "agent"
+      },
+      {
+        "allowed": true
+      }
+    ],
+    "tool": [
+      {
+        "kind": "tool",
+        "source": [
+          "local",
+          "app.business.tooling",
+          "list_in_use_tooling"
+        ],
+        "initiator": "model",
+        "arguments": {},
+        "run_id": "r1"
+      },
+      {
+        "allowed": true,
+        "scope_ref": "tooling:in-use:v1"
+      }
+    ],
+    "reuse": [
+      {
+        "kind": "reuse",
+        "source": [
+          "tool",
+          "local",
+          "app.business.tooling",
+          "list_in_use_tooling"
+        ],
+        "initiator": "model",
+        "run_id": "r2",
+        "origin_run_id": "r1",
+        "scope_ref": "tooling:in-use:v1"
+      },
+      {
+        "allowed": true
+      }
+    ]
+  },
+  "errors": {
+    "invalid_request": [
+      400,
+      {
+        "error": {
+          "code": "invalid_request"
+        }
+      }
+    ],
+    "unauthenticated": [
+      401,
+      {
+        "error": {
+          "code": "unauthenticated"
+        }
+      }
+    ],
+    "origin_denied": [
+      403,
+      {
+        "error": {
+          "code": "origin_denied"
+        }
+      }
+    ],
+    "access_denied": [
+      403,
+      {
+        "error": {
+          "code": "access_denied"
+        }
+      }
+    ],
+    "service_denied": [
+      403,
+      {
+        "error": {
+          "code": "service_denied"
+        }
+      }
+    ],
+    "access_unavailable": [
+      503,
+      {
+        "error": {
+          "code": "access_unavailable"
+        }
+      }
+    ]
+  }
+}

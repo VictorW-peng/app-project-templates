@@ -12,7 +12,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.app.common.core.service.UserDirectory;
-import com.app.core.web.service.CaptchaChallengeService;
 import com.app.core.web.service.SysLoginService;
 import com.app.core.web.service.SysPasswordService;
 import com.app.core.web.service.TokenService;
@@ -28,7 +27,9 @@ class AuthControllerAdviceTest
     void setUp()
     {
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(mock(SysLoginService.class), mock(TokenService.class),
-                mock(UserDirectory.class), mock(SysPasswordService.class), mock(CaptchaChallengeService.class)))
+                mock(UserDirectory.class), mock(SysPasswordService.class),
+                mock(com.app.core.security.handle.LogoutSuccessHandlerImpl.class),
+                mock(com.app.core.config.properties.SessionProperties.class)))
                 .setControllerAdvice(new AuthControllerAdvice())
                 .build();
     }
@@ -47,6 +48,15 @@ class AuthControllerAdviceTest
     void malformedJsonUsesTheContract400Shape() throws Exception
     {
         mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("invalid_request"));
+    }
+
+    @Test
+    void rejectsPasswordsBeyondBcryptByteLimit() throws Exception
+    {
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"reader\",\"password\":\"" + "工".repeat(25) + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("invalid_request"));
     }

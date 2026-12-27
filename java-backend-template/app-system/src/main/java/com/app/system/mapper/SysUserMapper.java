@@ -12,6 +12,23 @@ import com.app.common.core.domain.entity.SysUser;
  */
 public interface SysUserMapper
 {
+    record Grant(Long userId, String username, String name, Long deptId, Long roleId, String roleKey, String permission) {}
+
+    List<Grant> current(@Param("id") long id, @Param("version") long version);
+
+    int confirmLogin(@Param("id") long id, @Param("version") long version, @Param("ip") String ip);
+
+    List<SysUser> members();
+
+    SysUser lockMember(long id);
+
+    SysUser entryMember(long id);
+
+    int changePassword(@Param("id") long id, @Param("version") long version,
+            @Param("expectedHash") String expectedHash, @Param("password") String password);
+
+    int changeStatus(@Param("id") long id, @Param("status") String status);
+
     /**
      * 根据条件分页查询用户列表
      * 

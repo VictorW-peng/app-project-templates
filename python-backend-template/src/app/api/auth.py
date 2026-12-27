@@ -1,71 +1,62 @@
-"""认证 API：验证码查询、登录会话与当前用户资料。"""
+"""独立应用登录、恢复、退出与改密。"""
 
-from typing import Annotated
+from fastapi import APIRouter, Request, Response
 
-from fastapi import APIRouter, Depends, Header, Request, Response, status
-
-from app.api.runtime_state_schemas import ErrorResponse
+from app.api.application_route import ApplicationRoute
 from app.bootstrap.state import get_state
-from app.system.dependencies import get_current_user
-from app.system.schemas import (
-    AuthSessionResponse,
-    CaptchaResponse,
-    LoginRequest,
-    LoginResponse,
-    PasswordChangeRequest,
+from app.system.schemas import ApiLogin, AuthError, BrowserLogin, LoginRequest, Me, PasswordChangeRequest
+
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["auth"],
+    route_class=ApplicationRoute,
+    responses={code: {"model": AuthError} for code in (400, 401, 403, 500)},
 )
-from app.system.security import AuthenticatedUser
-from app.system.service import user_to_dict
 
 
-router = APIRouter(tags=["auth"])
+def _cookie(request: Request, response: Response, token: str, seconds: int) -> None:
+    settings = get_state(request).settings
+    response.set_cookie(
+        settings.cookie_name,
+        token,
+        path=settings.auth.cookie_path,
+        max_age=seconds if settings.auth.cookie_persistent or not seconds else None,
+        httponly=True,
+        samesite="lax",
+        secure=settings.app.env == "production",
+    )
 
 
-def _client_ip(request: Request) -> str | None:
-    client = request.client
-    return client.host if client else None
+@router.post("/login", operation_id="login")
+def login(body: LoginRequest, request: Request, response: Response) -> BrowserLogin | ApiLogin:
+    access = request.state.access
+    token, user, seconds = get_state(request).auth_service.login(access, body.username, body.password)
+    if access.browser:
+        _cookie(request, response, token, seconds)
+        return BrowserLogin(user=user, expires_in=seconds)
+    return ApiLogin(user=user, expires_in=seconds, access_token=token, token_type="Bearer")
 
 
-@router.get("/auth/captcha", response_model=CaptchaResponse)
-def captcha() -> dict:
-    return {"captcha_required": False}
+@router.get("/me", operation_id="me")
+def current_user(request: Request) -> Me:
+    user, seconds = get_state(request).auth_service.me(request.state.access)
+    return Me(user=user, expires_in=seconds)
 
 
-@router.post("/auth/login", response_model=LoginResponse, responses={401: {"model": ErrorResponse}})
-def login(body: LoginRequest, request: Request) -> dict:
-    state = get_state(request)
-    token, user = state.auth_service.login(body.username, body.password, _client_ip(request))
-    return {
-        "access_token": token,
-        "expires_in": state.auth_service.session_ttl_seconds,
-        "captcha_required": False,
-        "user": user_to_dict(user),
-    }
+@router.post("/logout", operation_id="logout", status_code=204)
+def logout(request: Request) -> Response:
+    access = request.state.access
+    get_state(request).auth_service.logout(access)
+    response = Response(status_code=204)
+    if access.browser:
+        _cookie(request, response, "", 0)
+    return response
 
 
-@router.get("/auth/me", response_model=AuthSessionResponse, responses={401: {"model": ErrorResponse}})
-def current_user(user: Annotated[AuthenticatedUser, Depends(get_current_user)]) -> dict:
-    return {"user": user_to_dict(user)}
-
-
-@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT, responses={401: {"model": ErrorResponse}})
-def logout(
-    request: Request,
-    authorization: Annotated[str | None, Header()] = None,
-) -> Response:
-    get_state(request).auth_service.logout(authorization)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.put(
-    "/auth/password",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={401: {"model": ErrorResponse}},
-)
-def change_password(
-    body: PasswordChangeRequest,
-    request: Request,
-    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-) -> Response:
-    get_state(request).auth_service.change_password(user, body.old_password, body.new_password)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+@router.put("/password", operation_id="changePassword", status_code=204)
+def change_password(body: PasswordChangeRequest, request: Request) -> Response:
+    get_state(request).auth_service.change_password(
+        request.state.access, body.old_password, body.new_password
+    )
+    return Response(status_code=204)

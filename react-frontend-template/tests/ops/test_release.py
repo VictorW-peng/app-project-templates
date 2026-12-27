@@ -9,13 +9,42 @@ import sys
 import tarfile
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from unittest.mock import patch
 
 PROJECT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("ops_release", PROJECT / "scripts/release.py")
 release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
+
+
+class ReleaseInputTests(unittest.TestCase):
+    def test_docker_copy_sources_are_in_release_inputs(self):
+        inputs = set(map(PurePosixPath, release.INPUTS))
+        for line in (PROJECT / "Dockerfile").read_text(encoding="utf-8").splitlines():
+            if not line.startswith("COPY ") or line.startswith("COPY --from="):
+                continue
+            for name in line.split()[1:-1]:
+                path = PurePosixPath(name)
+                self.assertTrue(path in inputs or not inputs.isdisjoint(path.parents), name)
+
+    def test_budget_relative_imports_resolve_with_only_released_scripts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            for name in release.INPUTS:
+                if PurePosixPath(name).match("scripts/*.mjs"):
+                    shutil.copyfile(PROJECT / name, root / name)
+            (root / "dist/.vite").mkdir(parents=True)
+            (root / "dist/main.js").write_bytes(b"export {};")
+            (root / "dist/.vite/manifest.json").write_text(
+                json.dumps({"index.html": {"isEntry": True, "file": "main.js"}})
+            )
+            result = subprocess.run(
+                ["node", "scripts/check-bundle-budget.mjs"], cwd=root, capture_output=True, text=True
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Bundle budget passed.", result.stdout)
 
 
 @unittest.skipUnless(
@@ -85,6 +114,8 @@ class ReleaseTests(unittest.TestCase):
             root = work / "source"
             release.export_inputs(tree, root)
             self.assertTrue((root / "template.json").is_file())
+            self.assertTrue((root / "scripts/check-bundle-budget.mjs").is_file())
+            self.assertTrue((root / "scripts/bundle-budget.mjs").is_file())
             self.assertFalse((root / "sibling").exists())
             self.assertFalse((root / "scripts/linux/.env.private").exists())
             self.assertFalse((root / "scripts/linux/.venv-windows").exists())

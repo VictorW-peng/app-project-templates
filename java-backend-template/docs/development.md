@@ -50,9 +50,9 @@ app-business 已完成父 POM 的 modules/dependencyManagement 注册与 server 
 
 | 要看什么 | 现有文件 | 可参考的做法 |
 | --- | --- | --- |
-| Controller | `app-server/src/main/java/com/app/web/controller/auth/AuthController.java` | 五端点路由、`@Valid` 请求体、统一认证错误形态和响应装配 |
+| Controller | `app-server/src/main/java/com/app/web/controller/auth/AuthController.java` | 四端点路由、`@Valid` 请求体、统一认证错误形态和响应装配 |
 | 请求与校验 | `app-server/src/main/java/com/app/web/domain/request/auth/LoginRequest.java`、`PasswordChangeRequest.java` | record DTO 配 Jakarta Validation，创建与修改分开定义 |
-| 认证服务 | `app-core/src/main/java/com/app/core/web/service/SysLoginService.java`、`TokenService.java`、`CaptchaChallengeService.java` | 认证、令牌签发与续期、验证码挑战的组织方式 |
+| 认证服务 | `app-core/src/main/java/com/app/core/web/service/SysLoginService.java`、`TokenService.java` | 账号密码认证、按次签发与固定到期 |
 | 持久化 | `app-system/src/main/java/com/app/system/mapper/SysUserMapper.java`、`src/main/resources/mapper/system/SysUserMapper.xml` | PostgreSQL 方言的 Mapper/XML 与绑定参数 |
 | 契约测试 | `app-server/src/test/java/com/app/web/controller/auth/AuthControllerContractTest.java` | 按契约覆盖成功、401、400、204 等响应形状 |
 
@@ -76,13 +76,13 @@ app-business 已完成父 POM 的 modules/dependencyManagement 注册与 server 
 
 | 日志 | 普通业务开发入口 | 现有处理与配置位置 |
 | --- | --- | --- |
-| 操作审计（新增、修改、删除、导入导出） | 在 `app-business` 的 Controller 方法写 `@Log(title = "业务名称", businessType = BusinessType.INSERT)`，并加对应 `@PreAuthorize` | 注解定义在 `app-common/.../annotation/Log.java`；`app-core/.../aspectj/LogAspect.java` 采集并脱敏，经 `AsyncFactory.recordOper` 写入 `app-system` 的操作日志 Service/Mapper，最终是 `sys_oper_log` 表 |
+| 应用授权与示例访问 | 在管理 Service 事务内或只读示例入口调用 AccessAudit | AccessAuditImpl 同步写 sys_oper_log，失败和拒绝使用独立事务 |
 | 程序运行与排障日志 | 在所属 Service/集成适配器用 SLF4J `Logger` 参数化记录必要上下文 | `app-server/src/main/resources/application.yml` 定义文件位置和结构化格式；`application-local.yml`、`application-test.yml`、`application-production.yml` 控制环境级别与格式；变量说明在工程根 `.env.local`、`.env.test`、`.env.production`，完整约定见[可观测性文档](operations/observability.md) |
-| 登录日志 | 一般业务不写；沿用基座认证流程 | `AsyncFactory.recordLogininfor` 写登录日志表，与普通操作审计分开 |
+| 登录日志 | 一般业务不写；沿用基座认证流程 | AccessAudit 写登录日志表，与普通操作审计分开 |
 
-`@Log` 默认保存请求和响应参数。请求或响应有密码、Token、个人敏感信息或大对象时，在该 Controller 方法设置 `isSaveRequestData = false`、`isSaveResponseData = false`，或明确列出 `excludeParamNames`；内置掩码只是第二道保护。`@Log` 不提供权限控制，也不保证关键业务审计一定持久化：现有操作日志经轻量异步任务写入，不适合作为不能丢失的业务审计记录。
+本工程当前使用白名单审计。禁止记录请求响应正文、原始异常、密码或凭据。审计字段和失败处理见[接口规范](api.md#8-操作日志)。
 
-新增普通日志写在所属业务类，使用如 `log.info("订单 {} 状态变更为 {}", orderId, status)` 的参数化格式；异常尽量只在负责处理的位置记录一次，不输出秘密或整份请求。仅需调整日志级别、输出文件或 JSON 格式时改对应环境配置和模板；只有明确维护日志基础设施的任务才修改 `LogAspect`、`AsyncFactory` 或全局 logging 配置。默认本地可读控制台日志位于 Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log`，结构化文件位于 `.runtime/logs/java-backend.json.log`；生产具体路径由环境注入的 `LOG_FILE` 决定。
+新增普通日志写在所属业务类，使用如 `log.info("订单 {} 状态变更为 {}", orderId, status)` 的参数化格式；异常尽量只在负责处理的位置记录一次，不输出秘密或整份请求。仅需调整日志级别、输出文件或 JSON 格式时改对应环境配置和模板；只有明确维护日志基础设施的任务才修改全局 logging 配置。默认本地可读控制台日志位于 Linux `.runtime/service.log` 或 Windows `.runtime/windows/service.log`，结构化文件位于 `.runtime/logs/java-backend.json.log`；生产具体路径由环境注入的 `LOG_FILE` 决定。
 
 ## 测试与交付
 

@@ -15,6 +15,13 @@ describe('app routes', () => {
     expect(routes.some((route: RouteObject) => route.path === 'app')).toBe(true);
   });
 
+  it('registers separate member and role administration routes', () => {
+    const routes = createAppRouteObjects({ embedMode: 'standalone', loginPath: ROUTES.login });
+    expect(routes.map((route) => route.path)).toEqual(
+      expect.arrayContaining(['admin/members', 'admin/roles']),
+    );
+  });
+
   it('registers the embed route only in iframe mode', () => {
     const standalone = createAppRouteObjects({ embedMode: 'standalone', loginPath: ROUTES.login });
     const embedded = createAppRouteObjects({ embedMode: 'iframe', loginPath: ROUTES.login });

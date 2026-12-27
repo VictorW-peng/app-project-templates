@@ -28,6 +28,40 @@ describe('createHttpClient', () => {
     expect(new Headers(request.headers).get('X-Request-ID')).toBe('request-1');
   });
 
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+    'marks same-origin %s and strips caller credentials',
+    async (method) => {
+      const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+      const client = createHttpClient({ baseUrl: '/orders/api', timeoutMs: 1000, fetcher });
+      await expect(
+        client.request('/auth/logout', {
+          method,
+          headers: { Authorization: 'unexpected', 'X-App-Client': 'other' },
+          credentials: 'omit',
+        }),
+      ).resolves.toBeUndefined();
+      const [url, init] = fetcher.mock.calls[0];
+      expect(url).toBe('/orders/api/auth/logout');
+      expect(init).toMatchObject({
+        credentials: 'same-origin',
+        mode: 'same-origin',
+        redirect: 'error',
+      });
+      expect(init.headers.has('Authorization')).toBe(false);
+      expect(init.headers.get('X-App-Client')).toBe('browser');
+    },
+  );
+
+  it('rejects cross-origin browser bases and API path escape', async () => {
+    expect(() =>
+      createHttpClient({ baseUrl: 'https://other.test/api', timeoutMs: 1000 }),
+    ).toThrow();
+    const fetcher = vi.fn();
+    const client = createHttpClient({ baseUrl: '/api', timeoutMs: 1000, fetcher });
+    await expect(client.get('/../auth/me')).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('normalizes non-ok responses into ApiError', async () => {
     const fetcher = vi.fn().mockResolvedValue({
       ok: false,

@@ -6,9 +6,167 @@ import { describe, it } from 'node:test';
 const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
 
 describe('module dev proxy declarations', () => {
+  for (const base of ['/', '/tools/']) {
+    it(`checks both proxy destinations at ${base} without opening an upstream connection`, async () => {
+      const { loadConfigFromFile } = await import('vite');
+      const original = { ...process.env };
+      try {
+        process.env.PUBLIC_PATH = base;
+        process.env.API_PROXY_TARGET = 'http://127.0.0.1:1';
+        process.env.AGENT_PROXY_TARGET = 'http://127.0.0.1:2';
+        const { config } = await loadConfigFromFile({ command: 'serve', mode: 'local' });
+        const plugin = config.plugins.find((item) => item.name === 'public-api-boundary');
+        let check;
+        plugin.configureServer({
+          middlewares: {
+            use(handler) {
+              check = handler;
+            },
+          },
+        });
+        const headers = {
+          cookie: 'test',
+          authorization: 'test',
+          origin: 'http://localhost',
+          'x-chat-viewer': 'sample',
+          'last-event-id': 'sample',
+          'x-app-client': 'browser',
+          'x-request-id': 'sample',
+        };
+        for (const path of ['api/business/example', 'api/agent/events?cursor=12']) {
+          const url = base + path;
+          const request = { url, headers: { ...headers, 'x-agent-service-token': 'discard' } };
+          let forwarded = false;
+          const response = {};
+          check(
+            request,
+            {
+              setHeader(name, value) {
+                response[name] = value;
+              },
+            },
+            () => {
+              forwarded = true;
+            },
+          );
+          assert.equal(forwarded, true);
+          assert.deepEqual(request.headers, headers);
+          const key = Object.keys(config.server.proxy).find((prefix) =>
+            prefix.startsWith('^') ? new RegExp(prefix).test(url) : url.startsWith(prefix),
+          );
+          const rule = config.server.proxy[key];
+          const chat = path.includes('/agent/');
+          assert.equal(
+            rule.target,
+            chat ? process.env.AGENT_PROXY_TARGET : process.env.API_PROXY_TARGET,
+          );
+          assert.equal(rule.rewrite(url), chat ? '/api/events?cursor=12' : '/api/business/example');
+          if (chat) assert.equal(response['Cache-Control'], 'no-store');
+        }
+        for (const path of [
+          'api/internal/agent',
+          'api/agent/internal/agent',
+          'api/agent/mcp',
+          'mcp',
+        ]) {
+          const response = { end() {} };
+          check({ url: base + path, headers: {} }, response, () =>
+            assert.fail('private path forwarded'),
+          );
+          assert.equal(response.statusCode, 404);
+        }
+      } finally {
+        for (const name of ['PUBLIC_PATH', 'API_PROXY_TARGET', 'AGENT_PROXY_TARGET']) {
+          if (original[name] === undefined) delete process.env[name];
+          else process.env[name] = original[name];
+        }
+      }
+    });
+  }
+
+  it('forwards only bounded first hops, strips the source and never logs a failed query', async (t) => {
+    const { runnerImport } = await import('vite');
+    const {
+      module: { forwardEntry },
+    } = await runnerImport('./vite.config.ts');
+    const { createServer } = await import('node:http');
+    const { once } = await import('node:events');
+    const seen = [];
+    const upstream = createServer({ maxHeaderSize: 32768 }, (req, res) => {
+      seen.push({
+        length: new URL(req.url, 'http://localhost').searchParams.get('xj_token').length,
+        referer: req.headers.referer,
+        cookie: !!req.headers.cookie,
+      });
+      res.writeHead(303, { Location: '/tools/login#xj-pending' });
+      res.end();
+    });
+    const bind = async (server) => {
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      return 'http://127.0.0.1:' + server.address().port;
+    };
+    const target = await bind(upstream);
+    const logged = [];
+    const front = createServer({ maxHeaderSize: 32768 }, (req, res) => {
+      const base = req.url.startsWith('/tools/') ? '/tools/' : '/';
+      req.originalUrl = req.url;
+      forwardEntry(req, res, base, target, true);
+      assert.equal(req.originalUrl, req.url);
+      logged.push(req.url);
+    });
+    const site = await bind(front);
+    t.after(() => {
+      front.close();
+      upstream.close();
+    });
+    const send = async (base, length) => {
+      const reply = await fetch(site + base + 'api/xinjing/entry?xj_token=' + 'a'.repeat(length), {
+        redirect: 'manual',
+        headers: { Referer: 'https://invalid.example/', Cookie: 'mock=' + 'b'.repeat(8200) },
+      });
+      assert.equal(reply.status, 303);
+      assert.equal(reply.headers.get('referrer-policy'), 'no-referrer');
+      assert.equal(reply.headers.get('cache-control'), 'no-store');
+      return reply.headers.get('location');
+    };
+    assert.equal(await send('/tools/', 8192), '/tools/login#xj-pending');
+    assert.equal(await send('/', 8193), '/login#xj-error');
+    assert.deepEqual(seen, [{ length: 8192, referer: undefined, cookie: true }]);
+    await new Promise((resolve) => upstream.close(resolve));
+    assert.equal(await send('/', 8192), '/login#xj-error');
+    assert.deepEqual(logged, [
+      '/tools/api/xinjing/entry',
+      '/api/xinjing/entry',
+      '/api/xinjing/entry',
+    ]);
+  });
+
+  it('keeps first-hop errors out of the generic proxy logger and permits a full request line', () => {
+    const nginx = readFileSync('deploy/nginx/site.conf.template', 'utf8');
+    const renderer = readFileSync('deploy/nginx/start.sh', 'utf8');
+    assert.match(renderer, /XJ_GATE='return 404;'/);
+    assert.match(renderer, /loginMode == "xinjing"[\s\S]+502 503 504 = @xj_failed/);
+    assert.match(nginx, /large_client_header_buffers 4 32k;/);
+    assert.match(nginx, /location = \$\{BASE\}api\/xinjing\/entry/);
+    assert.match(nginx, /error_log \/dev\/null/);
+    assert.match(nginx, /Referrer-Policy "?no-referrer/);
+    assert.match(nginx, /login#xj-error/);
+    assert.match(viteConfig, /maxHeaderSize/);
+  });
+
+  it('blocks private endpoints before either upstream and strips the bridge header', () => {
+    const nginx = readFileSync(join(process.cwd(), 'deploy/nginx/site.conf.template'), 'utf8');
+    const render = readFileSync(join(process.cwd(), 'deploy/nginx/start.sh'), 'utf8');
+    assert.match(nginx, /proxy_set_header X-Agent-Service-Token "";/i);
+    assert.match(nginx, /internal\|mcp/);
+    assert.match(render, /api\/agent\/.*return 404;/);
+    assert.match(viteConfig, /delete request.headers\['x-agent-service-token'\]/);
+    assert.match(viteConfig, /allowProxyPath/);
+  });
   it('keeps AGENT_PROXY_TARGET rules ordered before the generic /api proxy', () => {
     const agentRule = viteConfig.indexOf('`${paths.apiBaseUrl}/agent/`');
-    const apiRule = viteConfig.indexOf("proxy[`^${paths.apiBaseUrl}");
+    const apiRule = viteConfig.indexOf('proxy[`^${paths.apiBaseUrl}');
     assert.notEqual(agentRule, -1);
     assert.notEqual(apiRule, -1);
     assert.ok(agentRule < apiRule, 'agent proxy rule must be declared before the generic api rule');
@@ -22,7 +180,10 @@ describe('module dev proxy declarations', () => {
     const nginx = readFileSync(join(process.cwd(), 'deploy/nginx/site.conf.template'), 'utf8');
     const render = readFileSync(join(process.cwd(), 'deploy/nginx/start.sh'), 'utf8');
     assert.match(nginx, /\$\{AGENT_LOCATION\}[\s\S]+location \^~ \$\{BASE\}api\//);
-    assert.match(render, /api\/agent\/[\s\S]+proxy_buffering off;[\s\S]+AGENT_PROXY_TARGET\}\/api\//);
+    assert.match(
+      render,
+      /api\/agent\/[\s\S]+proxy_buffering off;[\s\S]+AGENT_PROXY_TARGET\}\/api\//,
+    );
     assert.match(nginx, /try_files \/runtime-config\.json =404;/);
     assert.match(nginx, /proxy_pass \$\{API_PROXY_TARGET\}\/api\//);
     assert.match(nginx, /try_files \$uri =404;/);

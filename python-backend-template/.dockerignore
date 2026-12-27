@@ -5,6 +5,7 @@
 !src/**/*.py
 !src/app/sql/**/*.sql
 !scripts/start.sh
+!deploy/development/container.sh
 !scripts/check_dependency_lock.py
 !scripts/check_config.py
 **/__pycache__/

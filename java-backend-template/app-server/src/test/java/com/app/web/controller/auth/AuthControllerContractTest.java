@@ -30,10 +30,7 @@ import com.app.common.core.domain.entity.SysUser;
 import com.app.common.core.domain.model.LoginUser;
 import com.app.common.core.service.UserDirectory;
 import com.app.common.exception.user.BlackListException;
-import com.app.common.exception.user.CaptchaExpireException;
 import com.app.common.exception.user.UserPasswordNotMatchException;
-import com.app.core.web.service.CaptchaChallenge;
-import com.app.core.web.service.CaptchaChallengeService;
 import com.app.core.web.service.SysLoginService;
 import com.app.core.web.service.SysPasswordService;
 import com.app.core.web.service.TokenService;
@@ -51,26 +48,31 @@ class AuthControllerContractTest
 
     private SysPasswordService passwordService;
 
-    private CaptchaChallengeService captchaService;
-
     private MockMvc mockMvc;
+    private org.mockito.MockedStatic<com.app.common.utils.MessageUtils> messages;
 
     @BeforeEach
     void setUp()
     {
+        messages = org.mockito.Mockito.mockStatic(com.app.common.utils.MessageUtils.class);
         loginService = mock(SysLoginService.class);
         tokenService = mock(TokenService.class);
         userDirectory = mock(UserDirectory.class);
         passwordService = mock(SysPasswordService.class);
-        captchaService = mock(CaptchaChallengeService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new AuthController(loginService, tokenService, userDirectory, passwordService, captchaService))
+                new AuthController(loginService, tokenService, userDirectory, passwordService,
+                        mock(com.app.core.security.handle.LogoutSuccessHandlerImpl.class),
+                        mock(com.app.core.config.properties.SessionProperties.class)))
+                .setControllerAdvice(new AuthControllerAdvice())
+                .defaultRequest(get("/").requestAttr(com.app.core.security.filter.Credential.ATTRIBUTE,
+                        new com.app.core.security.filter.Credential(false, null)))
                 .build();
     }
 
     @AfterEach
     void clearSecurityContext()
     {
+        messages.close();
         SecurityContextHolder.clearContext();
     }
 
@@ -79,6 +81,9 @@ class AuthControllerContractTest
         SysUser user = new SysUser();
         user.setUserId(1L);
         user.setUserName("admin");
+        var role = new com.app.common.core.domain.entity.SysRole();
+        role.setRoleKey("admin");
+        user.setRoles(List.of(role));
         return new LoginUser(1L, null, user, Set.of("system:user:list"));
     }
 
@@ -89,45 +94,20 @@ class AuthControllerContractTest
     }
 
     @Test
-    void captchaReportsNotRequired() throws Exception
-    {
-        when(userDirectory.captchaEnabled()).thenReturn(false);
-
-        mockMvc.perform(get("/auth/captcha"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.captcha_required").value(false));
-    }
-
-    @Test
-    void captchaReturnsImageAndIdWhenRequired() throws Exception
-    {
-        when(userDirectory.captchaEnabled()).thenReturn(true);
-        when(captchaService.create()).thenReturn(new CaptchaChallenge("base64-image", "uuid-1"));
-
-        mockMvc.perform(get("/auth/captcha"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.captcha_required").value(true))
-                .andExpect(jsonPath("$.image").value("base64-image"))
-                .andExpect(jsonPath("$.captcha_id").value("uuid-1"));
-    }
-
-    @Test
     void loginReturnsContractShape() throws Exception
     {
-        when(loginService.authenticate("admin", "password-123", "1234", "uuid-1")).thenReturn(loginPrincipal());
-        when(tokenService.createToken(any(LoginUser.class))).thenReturn("jwt-token");
-        when(tokenService.getExpireMinutes()).thenReturn(30);
-        when(userDirectory.captchaEnabled()).thenReturn(false);
-        when(userDirectory.findRoleKeys(1L)).thenReturn(Set.of("admin"));
-
+        when(loginService.authenticate("admin", "password-123")).thenReturn(loginPrincipal());
+        var issued = loginPrincipal();
+        issued.setExpireTime(System.currentTimeMillis() + 1_800_000L);
+        when(tokenService.issue(any(), any())).thenReturn(new TokenService.Issued(issued, "jwt-token"));
+        when(tokenService.confirm(any(), eq(false), any())).thenReturn(1800L);
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"password-123\",\"captcha\":\"1234\",\"captcha_id\":\"uuid-1\"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"password-123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.access_token").value("jwt-token"))
                 .andExpect(jsonPath("$.token_type").value("Bearer"))
                 .andExpect(jsonPath("$.expires_in").value(1800))
-                .andExpect(jsonPath("$.captcha_required").value(false))
                 .andExpect(jsonPath("$.user.id").value(1))
                 .andExpect(jsonPath("$.user.username").value("admin"))
                 .andExpect(jsonPath("$.user.display_name").value("admin"))
@@ -138,7 +118,7 @@ class AuthControllerContractTest
     @Test
     void loginMapsWrongPasswordTo401InvalidCredentials() throws Exception
     {
-        when(loginService.authenticate(anyString(), anyString(), any(), any()))
+        when(loginService.authenticate(anyString(), anyString()))
                 .thenThrow(new UserPasswordNotMatchException());
 
         mockMvc.perform(post("/auth/login")
@@ -149,22 +129,9 @@ class AuthControllerContractTest
     }
 
     @Test
-    void loginMapsExpiredCaptchaTo400() throws Exception
-    {
-        when(loginService.authenticate(anyString(), anyString(), any(), any()))
-                .thenThrow(new CaptchaExpireException());
-
-        mockMvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"wrong-password-1\",\"captcha\":\"0000\",\"captcha_id\":\"x\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.code").value("captcha_invalid"));
-    }
-
-    @Test
     void loginMapsBlacklistTo403AccountLocked() throws Exception
     {
-        when(loginService.authenticate(anyString(), anyString(), any(), any()))
+        when(loginService.authenticate(anyString(), anyString()))
                 .thenThrow(new BlackListException());
 
         mockMvc.perform(post("/auth/login")
@@ -175,20 +142,17 @@ class AuthControllerContractTest
     }
 
     @Test
-    void meReturnsContractShapeAndRefreshesPermissions() throws Exception
+    void meUsesRequestPrincipalWithoutRenewal() throws Exception
     {
         LoginUser principal = loginPrincipal();
         loginAs(principal);
-        when(userDirectory.findPermissions(1L)).thenReturn(Set.of("system:user:list", "agent:run"));
-        when(userDirectory.findRoleKeys(1L)).thenReturn(Set.of("admin"));
-
+        when(tokenService.remaining(principal)).thenReturn(60L);
         mockMvc.perform(get("/auth/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.id").value(1))
-                .andExpect(jsonPath("$.user.roles[0]").value("admin"))
-                .andExpect(jsonPath("$.user.permissions.length()").value(2))
-                .andExpect(jsonPath("$.user.permissions").value(org.hamcrest.Matchers.containsInAnyOrder("system:user:list", "agent:run")));
-        verify(tokenService).refreshToken(principal);
+                .andExpect(jsonPath("$.user.permissions[0]").value("system:user:list"))
+                .andExpect(jsonPath("$.expires_in").isNumber());
+        org.mockito.Mockito.verifyNoInteractions(userDirectory);
     }
 
     @Test
@@ -212,12 +176,19 @@ class AuthControllerContractTest
         LoginUser principal = loginPrincipal();
         loginAs(principal);
         when(userDirectory.findUserById(1L)).thenReturn(Optional.of(principal.getUser()));
+        principal.getUser().setPassword("verified");
+        principal.getUser().setSessionVersion(7);
         when(passwordService.matches(any(SysUser.class), anyString())).thenReturn(true);
+        when(userDirectory.updatePassword(eq(1L), eq(7L), eq("verified"), anyString())).thenReturn(true, false);
 
         mockMvc.perform(put("/auth/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"old_password\":\"old-password-1\",\"new_password\":\"new-password-1\"}"))
                 .andExpect(status().isNoContent());
-        verify(userDirectory).updatePassword(eq(1L), anyString());
+        verify(userDirectory).updatePassword(eq(1L), eq(7L), eq("verified"), anyString());
+        mockMvc.perform(put("/auth/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"old_password\":\"old-password-1\",\"new_password\":\"other-password-1\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.error.code").value("invalid_credentials"));
     }
 }

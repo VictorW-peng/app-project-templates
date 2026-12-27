@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { AuthListener } from '../../base/auth/auth-events';
 
 import type { PermissionName } from '../../base/permissions/permission-runtime';
 
@@ -13,6 +14,10 @@ export interface ModuleRoute {
   /** 浏览器完整路径，例如 /app/orders。 */
   path: string;
   component: ModuleComponentLoader;
+  /** 独立业务页的直达权限，包含无壳路由。 */
+  permission?: PermissionName;
+  /** 管理路由按查看权限注册到用户菜单。 */
+  managementPermission?: PermissionName;
   /** 跳过登录守卫；仅用于公开页。 */
   public?: boolean;
   /** 路由展示名，供诊断与后续装配使用。 */
@@ -27,9 +32,7 @@ export interface ModuleNavItem {
   permission?: PermissionName;
 }
 
-export interface AuthIdentityEvent {
-  type: 'login' | 'logout' | 'switch' | 'restore-failed';
-}
+export type { AuthIdentityEvent } from '../../base/auth/auth-events';
 
 export interface ModuleDevProxy {
   /** 代理前缀，例如 /api/agent。 */
@@ -42,8 +45,10 @@ export interface AppModule {
   id: string;
   routes: ModuleRoute[];
   nav?: ModuleNavItem[];
+  /** 业务页操作区，独立于当前页面的数据权限。 */
+  businessSlot?: { component: ModuleComponentLoader; permission: PermissionName };
   /** 登录、退出、切换账号、恢复失败时由基座调用。 */
-  onIdentityChange?: (event: AuthIdentityEvent) => void;
+  onIdentityChange?: AuthListener;
   /** 声明开发代理需求；tests/contract/proxy-declarations 会校验 vite.config.ts。 */
   devProxy?: ModuleDevProxy;
   /** 仅开发环境注册。 */

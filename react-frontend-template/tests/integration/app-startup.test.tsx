@@ -17,7 +17,7 @@ describe('App startup rendering', () => {
     render(<App runtime={runtime} />);
 
     expect((await screen.findAllByText('React Frontend Template')).length).toBeGreaterThan(0);
-    expect(screen.getByText(/standalone/i)).toBeTruthy();
+    expect(await screen.findByText('暂无业务访问权限')).toBeTruthy();
   });
 
   it('renders startup error before normal shell entry', () => {

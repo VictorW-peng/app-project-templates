@@ -8,7 +8,7 @@
 
 - Python 通用写法遵循 [Python 通用开发规范](../standards/python/python-development-standard.md)；数据库结构与 SQL 遵循 [PostgreSQL 数据库使用规范 v1.1](../standards/database/postgresql-database-standard-v1.1.md)。
 - 数据库兼容边界遵循 [PostgreSQL 与 Oracle 数据库兼容标准](docs/standards/database-compatibility-standard.md)；外置 SQL 遵循 [SQL Mapper 约定](docs/standards/sql-mapper.md)。
-- 认证接口以 [应用认证契约](../standards/auth-contract.md) 为准。本模板实现 `/api/auth/*` 五个端点：`GET /api/auth/captcha`、`POST /api/auth/login`、`GET /api/auth/me`、`POST /api/auth/logout`、`PUT /api/auth/password`。
+- 认证接口以 [应用认证契约](../standards/auth-contract.md) 为准。本模板实现 `/api/auth/*` 四个端点，分别为 `POST /api/auth/login`、`GET /api/auth/me`、`POST /api/auth/logout`、`PUT /api/auth/password`。
 - 维护或派生模板先读 [`docs/docs/template-initialization.md`](docs/docs/template-initialization.md)；开发业务功能先读 [`docs/docs/development.md`](docs/docs/development.md)。
 - 修改前运行 `git status --short`，保留维护者已有改动；先搜索现有模块、配置、接口和测试，确认真实行为后再修改。
 - Windows 开发使用 PowerShell 7、Python 3.13 和 uv；Linux 构建使用 Bash。依赖源按机器既有配置，脚本不固定公共或内部源。
@@ -65,7 +65,7 @@ README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计
 | --- | --- |
 | 文档或模板边界 | 检查链接与旧路径引用，运行 `uv run pytest tests-template -q` |
 | 业务代码或配置 | 在本目录运行 `bash service.sh verify`；Windows 运行 `.\service.ps1 verify` |
-| 认证接口 | 契约测试覆盖 captcha、login、me、logout、password 及错误形态 |
+| 认证接口 | 契约测试覆盖 login、me、logout、password 及错误形态 |
 
 验证失败必须修复根因，不删除测试或放宽约束制造通过结果。
 

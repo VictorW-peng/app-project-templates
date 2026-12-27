@@ -8,6 +8,17 @@ import { PermissionGuard } from '../../src/shared/components/permission-guard/Pe
 import { createRuntimeFixture } from '../helpers/runtime-fixture';
 
 describe('permission runtime', () => {
+  it('uses only exact grants and the full administrator grant for browser sessions', () => {
+    let grants = ['*', 'system:*:list', 'system:user:*', 'business:example:query'];
+    const permissions = createPermissionRuntime({ getSessionPermissions: () => grants });
+    expect(permissions.can('business:example:query')).toBe(true);
+    expect(permissions.can('system:user:list')).toBe(false);
+    grants = ['*:*:*'];
+    expect(permissions.can('system:user:list')).toBe(true);
+    grants = [];
+    expect(permissions.can('system:user:list')).toBe(false);
+  });
+
   it('supports exact and resource wildcard permissions', () => {
     const runtime = createPermissionRuntime({
       getPlatformContext: () => ({}),

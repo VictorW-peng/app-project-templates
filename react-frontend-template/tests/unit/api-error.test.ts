@@ -8,6 +8,13 @@ import {
 } from '../../src/shared/api/api-error';
 
 describe('API error model', () => {
+  it('keeps stable Java codes but never echoes msg or trusts mismatched status', () => {
+    const body = { code: 409, msg: 'private', errorCode: 'COMMON.CONFLICT' };
+    expect(apiErrorFromResponse(409, body).code).toBe('COMMON.CONFLICT');
+    expect(apiErrorFromResponse(409, body).message).not.toContain('private');
+    expect(apiErrorFromResponse(403, body).code).toBe('permission_denied');
+  });
+
   it('maps backend codes to stable user-facing messages', () => {
     const error = apiErrorFromResponse(409, {
       error: {

@@ -1,27 +1,28 @@
 # Java 应用后端状态
 
-更新于 2026-12-24。
+更新于 2026-12-27。
 
 ## 当前实现
 
 - Spring Boot 4 认证基座保留五个 Maven 模块、`/api/auth/*`、PostgreSQL 主库、可选 Oracle 和 Redis 或数据库缓存。DBA 独立负责结构与种子。
 - 统一入口 `service.sh` 和 `service.ps1` 管理开发 JAR。Linux 支持生产检查和运行，交付 `app.jar`。Dockerfile 从父子 POM 和源码构建，容器使用 JRE 17、15011 端口和 `/app/data` 持久卷。
 - 三套环境各自选择 APP_ENV，认证配置分项读取。预检拒绝缺少必需凭据或未替换的占位值。就绪以 `/api/actuator/health/readiness` 为准。
+- 认证保留登录、当前用户、退出、改密。登录只收账号与密码。本地网页使用服务端 HttpOnly Cookie，API 使用 Bearer。默认 72 小时固定到期，每次鉴权按成员版本读取有效授权。退出只撤当前登录，停用全撤。
+- 实现成员、角色与可分配权限接口及只读产线工装台账。换人按同一请求关联旧会话撤销与新登录结果。角色与权限增减分行记录，管理变更与全部成功审计同事务，拒绝单独记录。新环境须由 DBA 输入首管账号和 BCrypt 散列，详见[数据库指南](database/README.md)和[派生配置](project-guide.md)。
+- [助手内部访问](api.md#选装助手的服务访问)默认关闭。启用后，服务凭独立令牌与应用绑定解析一次登录、按原登录判断权限，并在读取在用工装前重新检查助手权和台账权。可分配权限目录由显式业务项与启用的菜单取交集。新库种子和既有应用增量均不自动授予助手权。
+- [可选芯境入口](api.md#可选芯境入口与成员关联)独立验签并复用应用会话。支持待授权、预关联、普通基础角色自动开通及成员页开通或关联。入口关闭保留本地限制，未接入项目不注册芯境操作。新增 [DBA 输入及首管说明](database/README.md#芯境身份与首管)。
 
 ## 最近验证
 
-- Windows 11，PowerShell 7，本机 JDK 17.0.12 / Maven 3.9.9。工程坐标由 platform 改为 app：Maven 模块 `app-common`、`app-core`、`app-system`、`app-server`、`app-business`，groupId `com.app`、父 POM `app-parent`，Java 包 `com.app`，启动类 `com.app.AppApplication`，`AppProperties` 绑定 `app.*`；YAML、`.env` 模板、Dockerfile、两端脚本与文档同步。Redis key 前缀默认改为 `java-backend-template:<APP_ENV>:`，本地数据库占位改为 `java_backend_template_local`。`./service.ps1 verify` 通过（控制脚本 21 项，Maven 56 项中 50 项通过、6 项真实数据库或 Redis 集成测试跳过），产物 `app-server/target/java-backend-template.jar` 的 Start-Class 为 `com.app.AppApplication`。未启动 Spring，未连接真实数据库或 Redis。
-- Windows 11，PowerShell 7，本机 JDK 17.0.12 / Maven 3.9.9。修复认证契约偏差：无令牌访问 `/auth/me`、`/auth/password` 与无令牌 logout 返回 401 `unauthenticated`（业务接口按接口规范改为真实 401），参数校验失败返回 400 `invalid_request`，logout 成功与令牌已失效均返回 204；种子口令改为 `admin/admin123` 以满足 8 位策略。新增 `AuthenticationEntryPointImplTest`、`LogoutSuccessHandlerImplTest`、`AuthControllerAdviceTest`，`verify` 通过（控制 21 项，Maven 56 项中 50 项通过、6 项跳过）。对接临时 PostgreSQL 17 验证库（`CACHE_TYPE=database`，无 Redis）：captcha、login、me、logout、password 共 13 个场景与认证契约一致，前端基座经默认代理完成登录与登出。验证库已删除。
-- Windows 11，PowerShell 7，使用本机 JDK 17.0.12 与 Maven 3.9.9 复验。工具链门禁已放宽为 JDK 17 与 Maven 3.9.x，构建镜像仍钉 17.0.20 / 3.9.16。通过 `./service.ps1 install`、`verify`（控制脚本 21 项，Maven 49 项中 43 项通过、6 项跳过）与 `build production`。`start local` 预检拒绝占位凭据；提供隔离测试值后 Spring 启动至数据源初始化，因本机无 PostgreSQL 而退出，未验证真实启动。
-- Windows 11，PowerShell 5.1，独立副本临时使用 Microsoft JDK 17.0.20、Maven 3.9.16 和本机离线依赖。通过 `./service.ps1 install`、`verify` 和 `build production`。Windows 控制脚本 21 项通过，Mapper 检查通过，Maven 共 49 项，43 项通过，6 项真实数据库或缓存集成测试跳过，含 9 项通过的 AuthControllerContractTest。未修改系统默认工具链。
-- WSL CentOS 10 通过 Bash 语法、Linux 控制契约、Compose 配置解析与无真实凭据的配置预检。缺少凭据的场景按预期拒绝。
-- WSL CentOS 10 使用原生 Git 2.52.0 通过 7 项发布契约测试，临时业务仓按真实标签导出本工程源码成功。
-- Linux 断网容器使用 JDK 17.0.20、Maven 3.9.16 和只读依赖仓，通过 `bash service.sh install`、`verify`、`build production`。Maven 测试 43 项通过，6 项真实数据库或缓存集成测试跳过。原生包使用隔离的测试参数通过配置预检。
-- 同一工具链下，临时业务仓通过 `scripts/release.py --artifact source` 从 v1.0.0 生成原生包。解压后 `install production` 通过，`check production` 如期拒绝未配置的生产参数。
-- WSL Docker 29.9.3 在独立源码副本执行 `docker build` 成功。镜像从 Maven Central 解析父项目和五个模块的依赖后编译。最终镜像的断网 `check` 拒绝占位凭据和不可写的上传目录，提供隔离的测试值后通过预检。此项未启动 Spring 或访问真实数据库。
+- 第六批开发 Compose 单独选择 [development 阶段](operations/runtime.md#镜像与验收)，默认构建仍为 production。WSL CentOS 10 通过 Linux 控制脚本、原生与容器配置契约，开发启动参数使用 Java 替身校验。未在本轮运行 Docker、JVM 或数据库。
 
-- 临时业务仓从 v1.0.0 执行 `scripts/release.py --artifact image`，导出镜像和 Compose 目录。`prepare --load` 成功，`check` 拒绝未配置的生产环境，提供隔离测试参数后通过。两个一次性容器共用本次创建的上传卷，前一个写入的测试文件可在后一个中读取。未接入真实业务数据。
+- 2026-12-27，Windows，PowerShell 7.6.11，JDK 17.0.12，Maven 3.9.9。离线 `./service.ps1 verify` 通过。Windows 控制契约 21 项通过，Maven 143 项中 137 项通过，跳过 PostgreSQL 缓存 4 项与 Redis 2 项。
+- 隔离 MockMvc 使用真实 Spring Security、凭据签发与 Springdoc。system 组导出 12 个路径共 14 个操作，校验登录两种响应、认证方式、错误与 204。已验证换人、签发失败、审计延迟、重复清空、两侧各 100 个角色 ID、后续审计行失败回滚及改密条件绑定。MyBatis 解析与 Druid PostgreSQL 检查不连接数据库。
+- 已启用内部控制器验证公开契约不变。离线覆盖同账号多次登录隔离、退出与换号、到期与停用、撤单权、授权后取数前失效、存储故障、审计脱敏、两项权限写入失败回滚，以及更换工装数据和空集。
+- 选配 xinjing 组独立导出 2 路径 3 操作。使用临时密钥验证根路径与子路径、8192 字符上限及超长拒绝、原 Cookie 隔离、签发失败和本地名单。用替身检查待授权、主体核对、只授普通角色、关联保留权限与事务回滚。复验准入拒绝、并发确认、仅记录锁定编号的冲突审计、首尾空白及显式 null 混填拒绝。独立核验空页与 64 种关联字段组合。补充重复确认与抢占目标的审计、首跳及预关联主体的 UTF-8 1024 字节边界后，定向 48 项通过，两份导出内容不变。
 
 ## 待验收
 
-- Linux 镜像和目标机 JAR 的真实启动、两类探针与依赖故障行为、前端认证联调、升级后文件持久性及回退。真实数据库、缓存和外部服务未连接。
+- 选装芯境还需平台核验数据库并发、首管通道、真实首跳与公钥部署、代理日志保护和跨站新标签页。
+- 选装助手还需核验 DBA 权限增量、应用与环境绑定、代理隔离、真实会话及跨服务运行和历史复核。
+- 平台在授权环境核对新库 DBA 输入、真实角色关联、事务并发与回滚、缓存故障、审计落账、同源代理和派生应用的浏览器行为。未验证本版 Linux 发布、容器镜像、真实启动或容量。

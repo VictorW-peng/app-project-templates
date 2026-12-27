@@ -24,6 +24,9 @@ public class SysPasswordService
     @Autowired
     private CacheService cacheService;
 
+    @Autowired
+    private com.app.common.config.XinjingSettings xj;
+
     @Value(value = "${user.password.maxRetryCount}")
     private int maxRetryCount;
 
@@ -77,7 +80,7 @@ public class SysPasswordService
 
     public boolean matches(SysUser user, String rawPassword)
     {
-        return SecurityUtils.matchesPassword(rawPassword, user.getPassword());
+        return xj.permitsPassword(user) && SecurityUtils.matchesPassword(rawPassword, user.getPassword());
     }
 
     public void clearLoginRecordCache(String loginName)

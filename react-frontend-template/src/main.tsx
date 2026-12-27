@@ -13,6 +13,7 @@ if (!rootElement) {
 
 const root = createRoot(rootElement);
 
+// 首跳仅由网关处理。前端只在运行时识别后端固定的无参结果地址。
 createAppRuntime()
   .then((runtime) => {
     root.render(<App runtime={runtime} />);

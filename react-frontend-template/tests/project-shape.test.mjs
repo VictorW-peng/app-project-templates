@@ -78,4 +78,47 @@ describe('project scaffold shape', () => {
     assert.match(context, /^\*\*\r?\n/);
     assert.doesNotMatch(context, /^!(?:\.env(?:$|\.private|\.\*)|dist|node_modules)/m);
   });
+
+  it('includes the production budget and Nginx inputs in the context and correct image stages', () => {
+    const [build, runtime] = readFileSync('Dockerfile', 'utf8').split('FROM nginx:');
+    const context = readFileSync('.dockerignore', 'utf8').split(/\r?\n/);
+    const [beforeBuild, afterBuild] = build.split('APP_ENV=production npm run build');
+    assert.match(afterBuild, /&& rm -rf dist\/\.vite/);
+
+    function checkInputs(stage, destination, files) {
+      const copies = stage
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith('COPY ') && line.endsWith(' ' + destination))
+        .flatMap((line) => line.split(/\s+/).slice(1, -1));
+      for (const file of files) {
+        assert.ok(existsSync(file), `Missing source: ${file}`);
+        assert.ok(copies.includes(file), `Missing COPY to ${destination}: ${file}`);
+        assert.ok(context.includes('!' + file), `Missing .dockerignore exception: ${file}`);
+      }
+    }
+
+    checkInputs(beforeBuild, './', [
+      'package.json',
+      'package-lock.json',
+      '.npmrc',
+      'tsconfig.json',
+      'tsconfig.build.json',
+      'vite.config.ts',
+      'index.html',
+      '.env.production',
+    ]);
+    checkInputs(beforeBuild, 'scripts/', [
+      'scripts/check-bundle-budget.mjs',
+      'scripts/bundle-budget.mjs',
+    ]);
+    checkInputs(beforeBuild, 'runtime-config/', ['runtime-config/runtime-config.production.json']);
+    for (const dir of ['src/', 'public/']) {
+      checkInputs(beforeBuild, dir, [dir]);
+      assert.ok(context.includes('!' + dir + '**'));
+    }
+    checkInputs(runtime, 'deploy/nginx/', [
+      'deploy/nginx/start.sh',
+      'deploy/nginx/site.conf.template',
+    ]);
+  });
 });

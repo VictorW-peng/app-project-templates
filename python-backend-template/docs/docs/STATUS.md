@@ -1,12 +1,15 @@
 # python-backend-template 当前状态
 
-更新日期：2026-12-24。
+更新日期 2026-12-27。
 
 ## 当前实现
 
+- [芯境首跳](../guide.md#按需接入芯境)默认未接。选配支持登记待授权、免密码开通、核实关联、预关联和基础角色准入。独立 `--scope xinjing` 导出两条路径三个操作，基础契约不变。两种数据库均有可选增量输入，代理和真实环境需独立联验。
+
 - 定位为纯后端源码模板：FastAPI 应用后端基座，与 react-frontend-template 组合构成完整 Web 应用，也可独立派生为业务后端服务。原全栈脚手架的前端部分已拆分，本模板不再包含任何前端内容。
-- 认证按仓库根 [standards/auth-contract.md](../../../standards/auth-contract.md) 实现 `/api/auth/*` 五端点（captcha、login、me、logout、password）；保留健康检查、调度、runtime_states 运行时状态演示（仅 local 工程参考）与可观测性。
-- 管理端 CRUD（用户/角色/部门/菜单接口与页面链路）已于 2026-12-23 移除；`docs/database/` 中的系统管理表结构与种子模板继续作为 DBA 输入保留，认证所需的用户、角色、权限、会话表仍由其提供。
+- [公共认证契约](../../../standards/auth-contract.md)下的四个操作为 login、me、logout、password。登录只接受账号和密码，网页签发同源 Cookie，API 返回 Bearer。默认固定 72 小时，逐次复核成员、会话版本和当前授权。保留健康检查、调度、local 运行时状态演示与可观测性。
+- 提供成员、角色与权限管理 9 项操作和只读工装台账。变更和成功审计共用事务。新环境由 DBA 按[双库输入](../database/README.md)准备结构和唯一首管。按[指南](../guide.md)配置并用 `--scope application` 导出 React 所需的 12 条路径和 14 个操作。
+- 每次登录独立生成非凭据 UUIDv4 引用。[助手复核](../guide.md#按需接入助手)默认关闭，启用后仅开放内部解析、决定和在用工装查询，按原登录复核当前权限。网页与内部查询共用结构化台账。
 - 服务端口 15012；包名与服务名标识为 `python-backend-template`，指标命名空间 `python_react_template` 保持为派生时需替换的模板标识；示例数据库占位名为 `python_backend_template`（指南示例带 `_local` 后缀），2026-12-24 由 `app_service_platform` 改名，配置单测同步。
 - 不包含 Alembic 或自动建表；三份 `.env.<环境>` 只含可提交占位值，Windows 使用 `.venv-windows/`。
 - `tests-template/` 维护模板自身契约测试（目录结构、旧标识清零、模板边界），不进入目标业务项目。
@@ -15,7 +18,14 @@
 
 ## 最近验证
 
-- Windows 11，PowerShell 7，Python 3.13.9。新增 `DATABASE__CONNECT_TIMEOUT_SECONDS`（默认 3 秒，psycopg `connect_timeout` / oracledb `tcp_connect_timeout`），无数据库时 `/health/readiness` 约 6 秒内返回 503 而不再挂起。认证契约对齐：`/api/auth/*` 参数校验失败返回 400 `invalid_request`（其余接口仍 422），用户名或密码错误返回 401 `invalid_credentials`。`verify` 通过：控制契约 21 项、Ruff、pytest 81 项通过 18 项跳过、模板契约 6 项。对接临时 PostgreSQL 17 验证库（schema `app`）：readiness 200，captcha、login、me、logout、password 共 15 个场景与契约一致。验证库已删除。
+- 第六批开发 Compose 单独选择 [development 阶段](../guide.md#6-容器与发布)，默认构建保留 production 预检。Windows 43 项模板、配置及交付检查通过，离线复核 check_config 和应用装配。WSL CentOS 10 通过 Linux 控制脚本及容器入口替身测试。本轮未启动容器、HTTP 服务或数据库。
+
+- 2026-12-27 在 Windows 执行 `.\service.ps1 verify`，控制契约 21 项、依赖锁检查、Ruff 和模板契约 7 项通过。pytest 通过 172 项，跳过 18 项 Linux 脚本和发布测试。TestClient、可控时钟和事务替身覆盖管理目标 ID、空正文退出、请求 ID、换人、撤销、授权、并发改密和审计回滚。服务间测试覆盖三项操作、四类目标、六种错误以及决定后撤权。应用导出与 React 快照的操作、响应引用、状态码和 26 个模型的字段及必填项一致。
+- 芯境复审回归确认待授权关联失败只记已核记录，成功审计记录实际成员。首跳和预关联按 1024 个 UTF-8 字节校验主体，核对已有记录保留原文。定向芯境和导出测试 19 项通过，全量验证另含 4001 字节主体反例。
+- 芯境、认证、双库 SQL 和导出定向 57 项通过。用临时测试密钥验证首访、主体错配、并发确认、旧次隔离、受限登录和 8192 字符边界。选配导出与 Java 的三个操作 ID、状态集合及九个共用模型的字段和必填项一致。
+- 授权查询同时复核原登录、成员版本和有效权限。双线程测试中，原登录退出后才授予的权限无法用于该次登录的工具决定、复用或取数。另一有效登录仍可使用新权限。
+
+## 既有交付链路验证（本轮未重跑）
 - Windows 原生隔离副本，Python 3.13.9、uv 0.9.26。使用 `.\service.ps1 install`、`verify`、`build production`。控制器契约 21 项通过，Ruff 通过，pytest 80 项通过，18 项 Linux 及发布专项跳过，模板契约 6 项通过。index 和 wheels 模式均成功，后者收集 26 个 Linux x86_64 运行依赖包。
 - WSL CentOS 10 下，Linux 控制器契约与 Compose 配置通过。独立导出 Docker 构建上下文，确认仅包含锁定元数据、必要脚本、生产默认配置、Python 源码和应用 SQL。
 - Linux 隔离容器使用 Python 3.13.18、uv 0.9.26。锁定依赖离线安装后，通过 `bash service.sh verify`、index 构建与清理检查。控制器契约和 Ruff 通过，pytest 通过 91 项，当时因容器未装 Git 跳过 5 项发布专项，另有 6 项模板契约通过。
@@ -25,4 +35,4 @@
 
 ## 待办与边界
 
-认证链路已用临时 PostgreSQL 验证；生产就绪、外部认证联调、正式版本切换与回退仍待验收。多实例部署前需指定调度实例。
+本轮未接真实 PostgreSQL 或 Oracle。待核对 DBA 输入、首管、并发锁和回滚，再在派生副本生成前端类型、构建并验证根路径及子路径的浏览器流程。真实助手、模型、生产代理隔离、生产就绪、正式版本切换与回退仍待验收。多实例部署前需指定调度实例。

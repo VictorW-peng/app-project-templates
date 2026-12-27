@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { browserApiPath } from './deployment-paths';
 
 export const appEnvironments = ['local', 'test', 'production'] as const;
 export const embedModes = ['standalone', 'iframe'] as const;
@@ -52,9 +53,11 @@ export const runtimeConfigSchema = z
     auth: z
       .object({
         required: z.boolean(),
+        loginMode: z.enum(['local', 'xinjing']).optional(),
+        localLoginEnabled: z.boolean().optional(),
         loginPath: z.string().regex(/^\/[A-Za-z0-9](?:[A-Za-z0-9/_-]*[A-Za-z0-9_-])?$/),
-        /** 令牌保存策略；memory 默认，standalone 可选 session-storage 以保留刷新登录态。 */
-        tokenStorage: z.enum(['memory', 'session-storage']).default('memory'),
+        /** 仅用于由宿主传入脚本令牌的嵌入模式。 */
+        tokenStorage: z.enum(['memory', 'session-storage']).optional(),
       })
       .strict(),
     integration: z
@@ -78,11 +81,43 @@ export const runtimeConfigSchema = z
   })
   .strict()
   .superRefine((config, context) => {
-    if (config.app.env !== 'local' && config.permissions.localDefaults.length > 0) {
+    const standalone = config.platform.embedMode === 'standalone';
+    if (
+      config.auth.loginMode === 'xinjing' &&
+      (!standalone || config.auth.loginPath !== '/login')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['auth'],
+        message: 'Xinjing requires standalone /login',
+      });
+    }
+    if (!config.auth.loginMode && config.auth.localLoginEnabled !== undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['auth', 'loginMode'],
+        message: 'Missing login mode',
+      });
+    }
+    if (standalone && (!config.auth.required || config.auth.tokenStorage !== undefined)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['auth'],
+        message: 'Standalone applications require a browser session',
+      });
+    }
+    if (standalone && !browserApiPath.test(config.api.baseUrl)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['api', 'baseUrl'],
+        message: 'Expected a same-origin API path',
+      });
+    }
+    if ((standalone || config.app.env !== 'local') && config.permissions.localDefaults.length > 0) {
       context.addIssue({
         code: 'custom',
         path: ['permissions', 'localDefaults'],
-        message: 'non-local environments cannot grant local default permissions',
+        message: 'Local grants are restricted to local embeds',
       });
     }
   });
