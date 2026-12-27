@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { installAuthApiMock } from './mock-auth-backend';
 
 const base = (process.env.PUBLIC_PATH ?? '/').replace(/\/?$/, '/');
@@ -32,6 +32,23 @@ if (drawer) {
     suggestions: [],
     tools: [],
   };
+  const viewerChanged = { status: 409, json: { code: 'viewer_changed', detail: '身份更换' } };
+
+  async function holdNext(page: Page, url: string) {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      url,
+      async (route) => {
+        await held;
+        await route.fallback();
+      },
+      { times: 1 },
+    );
+    return release;
+  }
 
   test('drawer retains the confirmed draft, restores focus and resets a changed viewer', async ({
     page,
@@ -42,8 +59,7 @@ if (drawer) {
     await page.route('**/api/agent/app', (r) => {
       checks++;
       expect(r.request().headers()['x-app-client']).toBe('browser');
-      if (changed)
-        return r.fulfill({ status: 409, json: { code: 'viewer_changed', detail: '身份更换' } });
+      if (changed) return r.fulfill(viewerChanged);
       return r.fulfill({ json: app });
     });
     await page.goto(base + 'app');
@@ -60,18 +76,7 @@ if (drawer) {
     await expect(box).not.toBeVisible();
     await open.click();
     await expect(box).toHaveValue('本次对话');
-    let resume!: () => void;
-    const held = new Promise<void>((resolve) => {
-      resume = resolve;
-    });
-    await page.route(
-      '**/api/auth/me',
-      async (route) => {
-        await held;
-        await route.fallback();
-      },
-      { times: 1 },
-    );
+    const resume = await holdNext(page, '**/api/auth/me');
     const count = state.meCalls;
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByText('正在核验登录状态…')).toBeVisible();
@@ -79,13 +84,55 @@ if (drawer) {
     resume();
     await expect.poll(() => state.meCalls).toBeGreaterThan(count);
     await expect.poll(() => checks).toBeGreaterThan(1);
+    await expect(box).toBeVisible();
     await expect(box).toHaveValue('本次对话');
+    // 先完成宿主聚焦复核，再让助手报告换人。
     changed = true;
+    const releaseViewer = await holdNext(page, '**/api/agent/app');
     const before = state.meCalls;
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => state.meCalls).toBeGreaterThan(before);
+    await expect(box).toBeVisible();
+    await expect(box).toHaveValue('本次对话');
+    releaseViewer();
     await expect.poll(() => state.meCalls).toBeGreaterThanOrEqual(before + 2);
     await expect(box).toHaveCount(0);
     await expect(open).toBeVisible();
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('定位夹具')).toBeVisible();
+  });
+
+  test('viewer change while focus verification is pending triggers a fresh host check', async ({
+    page,
+  }) => {
+    await installAuthApiMock(page, true);
+    await page.route('**/api/agent/app', (route) => route.fulfill({ json: app }));
+    await page.goto(base + 'app');
+    const open = page.getByRole('button', { name: '智能助手' });
+    await open.click();
+    const box = page.getByRole('textbox', { name: '本轮问题' });
+    await box.fill('本次对话');
+
+    // 旧 me 会被复核取消，直接观察两次请求发出，不等旧响应完成。
+    let attempts = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === base + 'api/auth/me') attempts++;
+    });
+    const releaseMe = await holdNext(page, '**/api/auth/me');
+    await page.route('**/api/agent/app', (route) => route.fulfill(viewerChanged));
+    const releaseViewer = await holdNext(page, '**/api/agent/app');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText('正在核验登录状态…')).toBeVisible();
+    await expect(box).toBeHidden();
+    await expect.poll(() => attempts).toBe(1);
+    releaseViewer();
+    try {
+      await expect.poll(() => attempts).toBe(2);
+    } finally {
+      releaseMe();
+    }
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+    await expect(box).toHaveCount(0);
     await expect(page.getByText('定位夹具')).toBeVisible();
   });
 

@@ -111,8 +111,10 @@ npm run lint
 npm run lint:styles
 npm test
 bash service.sh build production  # 内含 npm run build
-npm run test:e2e
+PUBLIC_PATH=/ npm run test:e2e
 ```
+
+完整浏览器套件从站点根路径运行。`app.spec.ts` 和 `visual-accessibility.spec.ts` 直接访问 `/app` 等绝对路径。子路径部署另跑前缀用例，例如 `PUBLIC_PATH=/tools/ npm run test:e2e -- tests/e2e/deployment-paths.spec.ts tests/e2e/agent-drawer.spec.ts`。带侧栏的派生应用在两次运行前都设置 `PLAYWRIGHT_AGENT_DRAWER=1`，普通模板不设置。PowerShell 用 `$env:PUBLIC_PATH='/tools/'` 等设置当前会话变量后执行同一 npm 命令。
 
 构建预算由 `build:budget` 守护：生产包不得包含 devOnly 模块；入口 ≤250KB、
 最大 chunk ≤550KB、总量 ≤1,300,000B。

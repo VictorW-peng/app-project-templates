@@ -32,9 +32,17 @@ for (const route of ['/login', '/app', '/admin/members', '/admin/roles', '/app/i
 test('user menu supports keyboard focus and opens with Enter', async ({ page }) => {
   await installAuthApiMock(page, true);
   await page.goto('/app');
-  const trigger = page.getByRole('button', { name: '用户菜单' });
+  const header = page.getByRole('banner');
+  const trigger = header.getByRole('button', { name: '用户菜单' });
   await expect(trigger).toBeVisible();
-  await page.keyboard.press('Tab');
+  if (process.env.PLAYWRIGHT_AGENT_DRAWER === '1')
+    await expect(header.getByRole('button', { name: '智能助手' })).toBeVisible();
+  // 普通宿主首个 Tab 到用户菜单。派生入口排在它之前，每一步都应能用键盘到达。
+  const controls = header.getByRole('link').or(header.getByRole('button'));
+  for (const control of await controls.all()) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: '成员管理' })).toBeVisible();
@@ -54,18 +62,16 @@ for (const [label, width, height] of [
       ['roles', '/admin/roles', '固定权限'],
     ]) {
       if (name === 'ledger')
-        await page
-          .context()
-          .addCookies([
-            {
-              name: 'mock_session',
-              value: '1',
-              domain: '127.0.0.1',
-              path: '/api',
-              httpOnly: true,
-              sameSite: 'Lax',
-            },
-          ]);
+        await page.context().addCookies([
+          {
+            name: 'mock_session',
+            value: '1',
+            domain: '127.0.0.1',
+            path: '/api',
+            httpOnly: true,
+            sameSite: 'Lax',
+          },
+        ]);
       await page.goto(route);
       await expect(page.getByText(ready, { exact: true })).toBeVisible();
       const frame = page.locator('.shell-layout,.login-shell');
