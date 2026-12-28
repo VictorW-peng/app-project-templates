@@ -75,6 +75,38 @@ echo 'VALUE=override' > .env.production.local
 [[ "$(env -u VALUE bash service.sh check production)" == override* ]]
 [[ "$(VALUE=process bash service.sh check production)" == process* ]]
 [[ ! -e executed ]]
+# The public machine protocol must never forward child output or diagnostics.
+cat >> scripts/linux/project.sh <<'PROJECT'
+python_ready() { PYTHON="$ROOT/bin/java"; }
+PROJECT
+mkdir bin
+cat > bin/java <<'STUB'
+#!/bin/bash
+echo 'private-noise'
+echo 'private-error' >&2
+case "${!#}" in
+  *db-inspect) echo 'startup-v1 unregistered' ;;
+  *db-validate|*db-prepare) echo "startup-v1 ${TEST_ADMIN:-pending}" ;;
+  *db-migrate) exit 1 ;;
+esac
+STUB
+chmod +x bin/java
+export PATH="$PWD/bin:$PATH"
+printf '%s\n' APP_ENV=local APP__ENV=local VALUE=private-noise > .env.local
+for action in check prepare admin-init db-inspect db-validate db-prepare db-migrate; do
+  rc=0
+  result=$(bash service.sh "$action" local --json 2>&1) || rc=$?
+  [[ "$result" == *'"phase":"'"$action"'"'* && "$result" != *private* && "$result" != *$'\n'* ]]
+  case "$action" in
+    db-migrate) [[ $rc == 1 && "$result" == *'"status":"blocked"'* ]] ;;
+    db-validate|db-prepare) [[ $rc == 0 && "$result" == *'"adminState":"pending"'* ]] ;;
+    *) [[ $rc == 0 ]] ;;
+  esac
+done
+[[ "$(TEST_ADMIN=ready bash service.sh db-validate local --json)" == *'"adminState":"ready"'* ]]
+rc=0
+result=$(bash service.sh check invalid --json) || rc=$?
+[[ $rc == 2 && "$result" == *'"code":"invalid_arguments"'* ]]
 # Concurrent operations must not enter the project action.
 flock .runtime/control.lock bash -c 'if bash service.sh clean 2>/dev/null; then exit 1; fi'
 [[ ! -f cleaned ]]

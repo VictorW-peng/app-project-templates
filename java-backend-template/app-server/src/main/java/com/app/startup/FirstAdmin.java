@@ -61,7 +61,7 @@ final class FirstAdmin
             return JSON.readValue(path.toFile(),Input.class);
         }
         var terminal = System.console();
-        require(terminal != null,"admin");
+        require(terminal != null && !"1".equals(System.getenv("STARTUP_MACHINE_RESULT")),"admin");
         String name = terminal.readLine("First administrator username: ");
         String display = terminal.readLine("Display name: ");
         String subject = link ? terminal.readLine("Approved Xinjing subject: ") : null;

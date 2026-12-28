@@ -44,11 +44,23 @@ def startup(engine, settings):
         require(ready(conn, settings), "admin")
 
 
+def result(state):
+    if os.getenv("STARTUP_MACHINE_RESULT") == "1":
+        print("startup-v1", state)
+
+
+def report_admin(available):
+    print("Database and administrator ready." if available
+          else "Database validated. Administrator pending. Run admin-init.")
+    result("ready" if available else "pending")
+
+
 def run(action: str) -> None:
     settings = get_settings()
     if settings.database.dialect != "postgresql" and action == "prepare":
         require(settings.database_migration_mode in {None, "disabled", "validate"}, "oracle-dba")
         print("Oracle uses the external DBA process. Version not verified.")
+        result("oracle")
         return
     require(settings.database.dialect == "postgresql", "oracle-dba")
     engine = build_engine(settings.database)
@@ -74,13 +86,15 @@ def run(action: str) -> None:
                 conn.exec_driver_sql("SET TRANSACTION READ ONLY")
                 require(ready(conn, settings), "admin")
                 print("External database management. Version not verified.")
+                result("external")
                 return
             if action in {"prepare", "db-prepare"}:
                 from app.db.startup.migration import prepare
                 prepare(conn, settings.app.env)
                 conn.rollback()
                 if action == "db-prepare":
-                    print("Database prepared. Verify the first administrator before starting.")
+                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                    report_admin(ready(conn, settings))
                     return
             if action in {"prepare", "admin-init"}:
                 enroll(conn, settings)
@@ -92,10 +106,10 @@ def run(action: str) -> None:
                 print("Project", target.project, target.environment, target.database,
                       target.route["server_addr"], target.route["server_port"],
                       "registered" if target.domain else "unregistered")
+                result("registered" if target.domain else "unregistered")
             else:
                 target.validate(conn)
-                print("Database and administrator ready." if ready(conn, settings)
-                      else "Database validated. Administrator pending. Run admin-init.")
+                report_admin(ready(conn, settings))
     finally:
         engine.dispose()
 

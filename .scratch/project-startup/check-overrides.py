@@ -1,4 +1,5 @@
 """Windows 5.1 public controller regression. Run only in an installed disposable copy."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -25,7 +26,16 @@ try:
                                cwd=root,env=env,capture_output=True,timeout=60)
         assert b"fixture" not in child.stdout + child.stderr
         assert child.returncode == code, (source, child.returncode)
-    print(root.name, "literal priority and duplicate key checks passed")
+    for action, environment, expected in (("check","local",1), ("check","unknown",2),
+                                          ("unknown","local",2), ("check","local",0)):
+        if expected == 0:
+            override.write_text("")
+        child = subprocess.run(["powershell.exe","-NoProfile","-File","service.ps1",action,environment,"-Json"],
+                               cwd=root,env=env,capture_output=True,timeout=60)
+        assert child.returncode == expected and len(child.stdout.splitlines()) == 1 and not child.stderr
+        assert b"fixture" not in child.stdout
+        assert json.loads(child.stdout)["status"] == ["ok","blocked","failed"][expected]
+    print(root.name, "literal priority, duplicate key and machine result checks passed")
 finally:
     private.unlink(missing_ok=True)
     override.unlink(missing_ok=True)

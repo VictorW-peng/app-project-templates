@@ -54,7 +54,7 @@ def _enrollment(link):
         data = read_json(path)
         require(set(data) - {"xinjing_subject"} == {"username", "display_name", "password"}, "admin")
     else:
-        require(sys.stdin.isatty(), "admin")
+        require(sys.stdin.isatty() and os.getenv("STARTUP_MACHINE_RESULT") != "1", "admin")
         data = dict(username=input("First administrator username: "), display_name=input("Display name: "))
         if link:
             data["xinjing_subject"] = input("Approved Xinjing subject: ")

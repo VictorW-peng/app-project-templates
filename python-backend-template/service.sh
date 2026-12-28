@@ -7,7 +7,7 @@ source scripts/linux/project.sh
 
 usage() {
   cat <<'EOF'
-Usage: bash service.sh COMMAND
+Usage: bash service.sh COMMAND [ENVIRONMENT] [--json for short actions]
   install [production]
   run | start | restart [local|test|production]
   status | logs | stop
@@ -16,6 +16,33 @@ Usage: bash service.sh COMMAND
   verify | clean
 EOF
 }
+# The only values forwarded from the child are known state markers. Discard all build/tool output.
+machine_result() {
+  local action="${1:-}" environment="${2-local}" rc=0 status=ok code=ok next='' database=unknown admin=unknown verified='' output
+  [[ "$action" =~ ^(check|prepare|admin-init|db-inspect|db-prepare|db-migrate|db-validate)$ ]] || { action=check; rc=2; }
+  [[ "$environment" =~ ^(local|test|production)$ ]] || { environment=local; rc=2; }
+  if (( $# > 2 || rc == 2 )); then
+    rc=2; status=failed; code=invalid_arguments
+  elif ! output=$(STARTUP_MACHINE_RESULT=1 bash service.sh "$action" "$environment" </dev/null 2>/dev/null); then
+    rc=1; status=blocked; code=action_blocked; next=check
+  else
+    case "$action:${output##*$'\n'}" in
+      check:*) verified='"configuration","installation"'; next=prepare ;;
+      db-inspect:'startup-v1 registered') database=registered; verified='"target"'; next=db-prepare ;;
+      db-inspect:'startup-v1 unregistered') database=unregistered; verified='"target"'; next=db-prepare; status=pending; code=target_unregistered ;;
+      db-migrate:*) database=validated; verified='"database"'; next=db-validate ;;
+      prepare:'startup-v1 external') database=external; admin=ready; verified='"admin"'; next=start ;;
+      prepare:'startup-v1 oracle') database=external; admin=not_applicable; next=start ;;
+      prepare:*|admin-init:*|*:'startup-v1 ready') database=validated; admin=ready; verified='"database","admin"'; next=start ;;
+      *:'startup-v1 pending') database=validated; admin=pending; verified='"database"'; next=admin-init; status=pending; code=admin_pending ;;
+      *) rc=2; status=failed; code=protocol_error ;;
+    esac
+  fi
+  printf '{"protocol":1,"service":"python-backend","environment":"%s","phase":"%s","status":"%s","code":"%s","missing":[],"next":"%s","databaseState":"%s","adminState":"%s","verified":[%s]}\n' \
+    "$environment" "$action" "$status" "$code" "$next" "$database" "$admin" "$verified"
+  exit "$rc"
+}
+if [[ "${!#}" == --json ]]; then machine_result "${@:1:$#-1}"; fi
 invalid() { usage >&2; exit 2; }
 ACTION="${1:-help}"
 if (($#)); then shift; fi

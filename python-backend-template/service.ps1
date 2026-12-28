@@ -1,9 +1,47 @@
 #Requires -Version 5.1
-param([string]$Action, [string]$Option)
+param([string]$Action, [string]$Option, [switch]$Json)
 $ErrorActionPreference = 'Stop'
+$shortActions = @('check','prepare','admin-init','db-inspect','db-prepare','db-migrate','db-validate')
+function Write-StartupResult([int]$ExitCode, [string]$State) {
+    $phase = if ($Action -in $shortActions) { $Action.ToLowerInvariant() } else { 'check' }
+    $environment = if ($Option -in @('local','test','production')) { $Option.ToLowerInvariant() } else { 'local' }
+    $r = [ordered]@{
+        protocol=1; service='python-backend'; environment=$environment; phase=$phase
+        status='ok'; code='ok'; missing=@(); next=''; databaseState='unknown'; adminState='unknown'; verified=@()
+    }
+    if ($ExitCode -eq 2) { $r.status='failed'; $r.code='invalid_arguments' }
+    elseif ($ExitCode -eq 1) { $r.status='blocked'; $r.code='action_blocked'; $r.next='check' }
+    elseif ($phase -eq 'check') { $r.verified=@('configuration','installation'); $r.next='prepare' }
+    elseif ($phase -eq 'db-inspect' -and $State -in @('registered','unregistered')) {
+        $r.databaseState=$State; $r.verified=@('target'); $r.next='db-prepare'
+        if ($State -eq 'unregistered') { $r.status='pending'; $r.code='target_unregistered' }
+    }
+    elseif ($phase -eq 'db-migrate') { $r.databaseState='validated'; $r.verified=@('database'); $r.next='db-validate' }
+    elseif ($phase -eq 'prepare' -and $State -in @('external','oracle')) {
+        $r.databaseState='external'; $r.next='start'
+        if ($State -eq 'oracle') { $r.adminState='not_applicable' }
+        else { $r.adminState='ready'; $r.verified=@('admin') }
+    }
+    elseif ($phase -in @('prepare','admin-init') -or $State -eq 'ready') {
+        $r.databaseState='validated'; $r.adminState='ready'; $r.verified=@('database','admin'); $r.next='start'
+    }
+    elseif ($State -eq 'pending') {
+        $r.databaseState='validated'; $r.adminState='pending'; $r.verified=@('database')
+        $r.status='pending'; $r.code='admin_pending'; $r.next='admin-init'
+    }
+    else { $r.status='failed'; $r.code='protocol_error'; $ExitCode=2 }
+    ConvertTo-Json -InputObject $r -Compress
+    exit $ExitCode
+}
+function Invalid-Arguments {
+    if ($Json) { Write-StartupResult 2 '' }
+    [Console]::Error.WriteLine('Invalid arguments. See service.ps1 help.')
+    exit 2
+}
+if ($Json -and $Action -notin $shortActions) { Invalid-Arguments }
 if (-not $Action -or $Action -in @('help','-h','--help')) {
     Write-Output @'
-Usage: .\service.ps1 <action> [argument]
+Usage: .\service.ps1 <action> [argument] [-Json for short actions]
   install
   prepare | admin-init | db-inspect | db-prepare | db-migrate | db-validate [local|test]
   check | run | start | restart [local|test]
@@ -13,26 +51,42 @@ Usage: .\service.ps1 <action> [argument]
 '@
     return
 }
-if ($args.Count) { throw 'Unexpected arguments. See service.ps1 help.' }
+if ($args.Count) { Invalid-Arguments }
 $mode = 'http'
 $environmentName = 'local'
 switch ($Action) {
     'install' {
-        if ($Option) { throw 'Unexpected install argument.' }
+        if ($Option) { Invalid-Arguments }
     }
     { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-migrate','db-validate','check','run','start','restart') } {
-        if ($Option -and $Option -notin @('local','test')) { throw 'Windows runtime supports local and test only.' }
+        if ($Option -and $Option -notin @('local','test')) { Invalid-Arguments }
         if ($Option) { $environmentName = $Option.ToLowerInvariant() }
     }
     'build' {
-        if ($Option -and $Option -notin @('local','test','production')) { throw 'Invalid build environment.' }
+        if ($Option -and $Option -notin @('local','test','production')) { Invalid-Arguments }
         $environmentName = if ($Option) { $Option.ToLowerInvariant() } else { 'production' }
     }
     { $_ -in @('stop','status','logs','clean','verify') } {
-        if ($Option) { throw 'This command takes no arguments.' }
+        if ($Option) { Invalid-Arguments }
     }
-    default { throw 'Unknown command. See service.ps1 help.' }
+    default { Invalid-Arguments }
 }
 . (Join-Path $PSScriptRoot 'scripts/windows/common.ps1')
 . (Join-Path $PSScriptRoot 'scripts/windows/project.ps1')
-Invoke-WindowsAction -Action $Action -Environment $environmentName -Mode $mode
+if (-not $Json) {
+    Invoke-WindowsAction -Action $Action -Environment $environmentName -Mode $mode
+    return
+}
+$previous = $env:STARTUP_MACHINE_RESULT
+$state = ''
+$rc = 0
+try {
+    $env:STARTUP_MACHINE_RESULT = '1'
+    Invoke-WindowsAction -Action $Action -Environment $environmentName -Mode $mode *>&1 | ForEach-Object {
+        if ($_ -is [string] -and $_ -cmatch '^startup-v1 (ready|pending|registered|unregistered|external|oracle)$') {
+            $state = $Matches[1]
+        }
+    }
+} catch { $rc = 1 }
+finally { $env:STARTUP_MACHINE_RESULT = $previous }
+Write-StartupResult $rc $state

@@ -17,6 +17,18 @@ public final class StartupCommand
         catch (Exception error) { return false; }
     }
 
+    private static void result(String state)
+    {
+        if ("1".equals(System.getenv("STARTUP_MACHINE_RESULT"))) System.out.println("startup-v1 "+state);
+    }
+
+    private static void reportAdmin(boolean ready)
+    {
+        System.out.println(ready ? "Database and administrator ready."
+            : "Database validated. Administrator pending. Run admin-init.");
+        result(ready ? "ready" : "pending");
+    }
+
     public static int run(String action)
     {
         try (var c = DatabaseTarget.connect())
@@ -46,6 +58,7 @@ public final class StartupCommand
                 c.setReadOnly(true);
                 DatabaseTarget.require(FirstAdmin.ready(c,FirstAdmin.channel()), "admin");
                 System.out.println("External database management. Version not verified.");
+                result("external");
                 return 0;
             }
             if ("admin-init".equals(action) || "prepare".equals(action))
@@ -58,7 +71,7 @@ public final class StartupCommand
             if ("db-prepare".equals(action))
             {
                 Migration.prepare(c);
-                System.out.println("Database prepared. Verify the first administrator before starting.");
+                reportAdmin(FirstAdmin.ready(c,FirstAdmin.channel()));
                 return 0;
             }
             if ("start".equals(action))
@@ -86,12 +99,12 @@ public final class StartupCommand
                 System.out.printf("Project %s, %s, database %s, server %s:%d, state %s%n",
                     target.project, target.environment, target.database, target.route.server_addr(),
                     target.route.server_port(), target.registered ? "registered" : "unregistered");
+                result(target.registered ? "registered" : "unregistered");
             }
             else if ("db-validate".equals(action))
             {
                 target.validate(c);
-                System.out.println(FirstAdmin.ready(c,FirstAdmin.channel()) ? "Database and administrator ready."
-                    : "Database validated. Administrator pending. Run admin-init.");
+                reportAdmin(FirstAdmin.ready(c,FirstAdmin.channel()));
             }
             else return 2;
             return 0;

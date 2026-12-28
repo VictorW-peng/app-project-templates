@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import secrets
+import shutil
 import socket
 import httpx
 
@@ -25,6 +26,8 @@ def run():
     parser.add_argument("--bind", action="store_true")
     parser.add_argument("--login", action="store_true")
     parser.add_argument("--management", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--admin", choices=["pending","ready"])
     args = parser.parse_args()
     config = json.loads(args.credentials.read_text(encoding="utf-8"))
     role = config["runtime" if args.runtime else "migration"]
@@ -80,11 +83,25 @@ def run():
                 with file.open("x", encoding="utf-8") as handle:
                     json.dump(dict(username="first", display_name="First", password=password), handle)
                 env["FIRST_ADMIN_FILE"] = str(file)
-            result = subprocess.run([*command, args.action, "local"], cwd=args.directory, env=env,
+            flags = (["-Json"] if os.name == "nt" else ["--json"]) if args.json else []
+            result = subprocess.run([*command, args.action, "local", *flags], cwd=args.directory, env=env,
                                     capture_output=True, timeout=300)
             assert password.encode() not in result.stdout + result.stderr
         assert config["migration"]["password"].encode() not in result.stdout + result.stderr
         assert role["password"].encode() not in result.stdout + result.stderr
+        if args.json:
+            assert len(result.stdout.splitlines()) == 1 and not result.stderr
+            payload = json.loads(result.stdout)
+            assert payload["phase"] == args.action and payload["environment"] == "local"
+            assert payload["service"] == name and payload["protocol"] == 1
+            assert payload["status"] in (("ok","pending") if args.result == 0 else ("blocked","failed"))
+            if args.admin:
+                assert payload["adminState"] == args.admin
+            schema = Path(__file__).resolve().parents[3]/"project-initializer/docs/startup/result.schema.json"
+            validation = subprocess.run([shutil.which("python"),"-B","-c",
+                "import json,jsonschema,sys;jsonschema.validate(json.load(sys.stdin),json.load(open(sys.argv[1])))",
+                str(schema)], input=result.stdout, capture_output=True)
+            assert validation.returncode == 0, "JSON schema validation failed"
         if b"Database action blocked" in result.stdout + result.stderr:
             for code in (b"permission", b"config", b"execution", b"history", b"target", b"admin"):
                 if b"(" + code + b")" in result.stdout + result.stderr:
