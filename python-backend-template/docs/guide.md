@@ -144,7 +144,9 @@ Windows 使用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。应
 
 ## 4. 安装、验证与启停
 
-Linux 需要 Python 3.13、uv、Bash、flock、setsid、ps、curl 和可读的 /proc。Windows 原生使用 [PowerShell 指南](../scripts/windows/README.md) 的 `.\service.ps1` 和 .venv-windows/。Linux 使用 .venv/，两套环境分别安装。Windows 挂载盘不支持 Linux 链接时，使用独立 Linux 目录。
+应用脚本与独立命令按进程环境、`.env.<环境>.local`、`.env.private`、公开环境文件的优先级读取连接。私有值按 URL 规则逐字段编码，禁止重复编码。运行 `check local` 只验证配置和依赖，不连接数据库。
+
+Linux 需要 Python 3.13.x、uv、Bash、flock、setsid、ps、curl 和可读的 /proc。Windows 原生使用 [PowerShell 指南](../scripts/windows/README.md) 的 `.\service.ps1` 和 .venv-windows/。Linux 使用 .venv/，两套环境分别安装。Windows 挂载盘不支持 Linux 链接时，使用独立 Linux 目录。
 
 ```bash
 bash service.sh install

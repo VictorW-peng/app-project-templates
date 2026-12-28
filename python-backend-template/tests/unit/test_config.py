@@ -80,7 +80,8 @@ def test_production_requires_exact_https_origins(origin):
         build_settings(app={"env": "production"}, auth={"web_origins": origin})
 
 
-def test_settings_fail_without_database_url_when_env_file_is_disabled() -> None:
+def test_settings_fail_without_database_url_when_env_file_is_disabled(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE__URL", raising=False)
     with pytest.raises(ValidationError):
         Settings(_env_file=None, app={"env": "local"})
 

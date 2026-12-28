@@ -101,6 +101,15 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Remove-Outputs $targets
             Write-Output 'Build/check outputs removed; configuration, virtual environment and runtime retained.'
         }
+        'check' {
+            $env:PYTHONDONTWRITEBYTECODE = '1'
+            Assert-PythonReady
+            Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
+            Import-DataEnv (Join-Path $script:Root '.env.private')
+            Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
+            Invoke-Tool $script:Python @('scripts/check_config.py', $Environment)
+            Write-Output 'Configuration and installation checked. External resources not contacted.'
+        }
         'start' {
             Assert-PythonReady
             Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required

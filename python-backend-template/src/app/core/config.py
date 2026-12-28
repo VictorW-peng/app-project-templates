@@ -190,4 +190,8 @@ def get_settings() -> Settings:
     if environment not in {"local", "test", "production"}:
         raise ValueError("APP__ENV must be local, test or production")
     defaults = Path(__file__).resolve().parents[3] / f".env.{environment}"
-    return Settings(_env_file=defaults)
+    files = (defaults, defaults.parent / ".env.private", defaults.parent / f".env.{environment}.local")
+    for path in files:
+        if path.is_symlink():
+            raise ValueError("Linked configuration is not supported")
+    return Settings(_env_file=files)

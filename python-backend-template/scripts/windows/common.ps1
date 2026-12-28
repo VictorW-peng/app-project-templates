@@ -302,7 +302,7 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
         return
     }
     $script:ServiceAction = $Action
-    $lock = Enter-ControlLock
+    $lock = if ($Action -ne 'check') { Enter-ControlLock }
     $originalDirectory = Get-Location
     # Dotenv/UV/Python changes belong to this invocation, including when called from an interactive shell.
     $before = @{}; Get-ChildItem Env: | ForEach-Object { $before[$_.Name] = $_.Value }
@@ -316,7 +316,7 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
             Import-DataEnv (Join-Path $script:Root '.env.private')
             if ($Action -ne 'cli') { $Action = 'start' }
         }
-        if ($Action -ne 'start') { Assert-Stopped }
+        if ($Action -notin @('start','check')) { Assert-Stopped }
         $contracts = Join-Path $PSScriptRoot 'tests/control.tests.ps1'
         if ($Action -eq 'verify') {
             if (-not (Test-Path -LiteralPath $contracts)) { throw 'Missing Windows controller tests.' }
@@ -330,6 +330,6 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
         Get-ChildItem Env: | Where-Object { -not $before.ContainsKey($_.Name) } | ForEach-Object { Remove-Item -LiteralPath ('Env:' + $_.Name) }
         foreach ($key in $before.Keys) { [Environment]::SetEnvironmentVariable($key, $before[$key], 'Process') }
         $script:ServiceAction = ''
-        $lock.Dispose()
+        if ($lock) { $lock.Dispose() }
     }
 }

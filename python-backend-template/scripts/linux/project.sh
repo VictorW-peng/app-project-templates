@@ -42,7 +42,10 @@ project_install() {
     fi
   fi
   if [[ ! -x "$PYTHON" ]]; then
-    "$UV" venv --no-python-downloads --python "${PYTHON_BIN:-3.13}" "$VENV"
+    local selected
+    selected="$("$UV" python find --no-python-downloads "${PYTHON_BIN:-3.13}")" || fail "Select Python 3.13.x."
+    "$selected" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 13))' || fail "Select Python 3.13.x."
+    "$UV" venv --no-python-downloads --python "$selected" "$VENV"
   fi
   "$PYTHON" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 13))' || fail "Python 3.13 required."
   "$PYTHON" scripts/check_dependency_lock.py --project "$ROOT"

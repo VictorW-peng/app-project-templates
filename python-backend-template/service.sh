@@ -11,7 +11,7 @@ Usage: bash service.sh COMMAND
   install [production]
   run | start | restart [local|test|production]
   status | logs | stop
-  check production
+  check [local|test|production]
   build [local|test|production]
   verify | clean
 EOF
@@ -31,7 +31,7 @@ case "$ACTION" in
     fi
     if (($#)); then ENVIRONMENT="$1"; fi
     [[ "$ENVIRONMENT" =~ ^(local|test|production)$ ]] || invalid
-    [[ "$ACTION" != check || "$ENVIRONMENT" == production ]] || invalid ;;
+    ;;
   install)
     if [[ "${1:-}" == production ]]; then ENVIRONMENT=production; shift; fi
     (( $# == 0 )) || invalid ;;
@@ -42,6 +42,12 @@ esac
 if [[ "$ACTION" == logs ]]; then
   [[ ! -L "$RUNTIME" && ! -L "$CONTROL_LOG_FILE" && -f "$CONTROL_LOG_FILE" ]] || fail 'No regular service log.'
   exec tail -n 100 -f -- "$CONTROL_LOG_FILE"
+fi
+if [[ "$ACTION" == check ]]; then
+  export PYTHONDONTWRITEBYTECODE=1
+  project_prepare
+  echo 'Configuration and installation checked. External resources not contacted.'
+  exit 0
 fi
 lock_runtime
 case "$ACTION" in
@@ -57,7 +63,6 @@ case "$ACTION" in
     if port_in_use; then fail 'Configured port is occupied.'; fi
     exec "${COMMAND[@]}" ;;
   start|restart) prepare_launch; start_managed ;;
-  check) project_prepare; echo 'Production checks passed.' ;;
   install) require_stopped; project_install "$@" ;;
   build) require_stopped; project_build ;;
   clean) require_stopped; project_clean ;;

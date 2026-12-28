@@ -116,6 +116,8 @@ def check_dependency_lock(project_root: Path) -> None:
 
 
 def main() -> int:
+    if sys.version_info[:2] != (3, 13):
+        sys.exit('Select Python 3.13.x before checking the dependency lock.')
     parser = argparse.ArgumentParser(
         description="Check direct dependency metadata without coupling validation to an index URL."
     )

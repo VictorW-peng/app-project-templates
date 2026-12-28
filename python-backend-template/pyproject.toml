@@ -2,7 +2,7 @@
 name = "python-backend-template"
 version = "0.1.0"
 description = "Python FastAPI backend template service"
-requires-python = ">=3.13"
+requires-python = ">=3.13,<3.14"
 dependencies = [
   "fastapi>=0.116.0,<1.0.0",
   "uvicorn>=0.35.0,<1.0.0",
