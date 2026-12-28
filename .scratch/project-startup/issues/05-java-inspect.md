@@ -12,4 +12,4 @@ Blocked by: 01 限定 PostgreSQL 变更例外、02 Java 本机配置与缓存选
 
 ## Comments
 
-2026-12-28 平台批准拆分。共享 DDL 定版后接入。
+2026-12-28 平台批准拆分。共享 DDL 已自包含。Windows 隔离副本 service.ps1 build local 通过，真实专库经 db-inspect 从失败到成功，db-validate 对空库返回 1，两次前后对象均 0。自审主库直接连接且不启动 Spring。缺历史和冲突矩阵、代理及 Oracle 隔离随迁移工单复验。

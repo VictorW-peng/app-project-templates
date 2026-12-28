@@ -14,6 +14,8 @@
 
 ## 最近验证
 
+- 2026-12-28，Windows 隔离副本构建后，对 PostgreSQL 17 专库执行 db-inspect 和 db-validate。空库检查成功，版本校验拒绝，两次均未创建对象。
+
 - 2026-12-28，Windows。新项目 local 默认 PostgreSQL 缓存。check 只核对配置与工具链。隔离脚本用例覆盖显式 Redis、私有覆盖、桥接和芯境缺项，启动声明通过两组名称派生校验。未验证真实登录。
 
 - 第六批开发 Compose 单独选择 [development 阶段](operations/runtime.md#镜像与验收)，默认构建仍为 production。WSL CentOS 10 通过 Linux 控制脚本、原生与容器配置契约，开发启动参数使用 Java 替身校验。未在本轮运行 Docker、JVM 或数据库。

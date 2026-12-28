@@ -14,7 +14,10 @@ public class AppApplication
 {
     public static void main(String[] args)
     {
-        // System.setProperty("spring.devtools.restart.enabled", "false");
+        if (args.length == 1 && args[0].startsWith("--startup-action="))
+        {
+            System.exit(com.app.startup.StartupCommand.run(args[0].substring("--startup-action=".length())));
+        }
         SpringApplication.run(AppApplication.class, args);
         System.out.println("(♥◠‿◠)ﾉﾞ  Java Backend Template 启动成功   ლ(´ڡ`ლ)ﾞ  \n" +
                 " .-------.       ____     __        \n" +
