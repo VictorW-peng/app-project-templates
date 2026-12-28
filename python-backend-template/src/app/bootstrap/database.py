@@ -38,7 +38,13 @@ def run(action: str) -> None:
     engine = build_engine(settings.database)
     try:
         with engine.connect() as conn:
-            if os.getenv("DATABASE_MIGRATION_MODE") == "disabled":
+            if action == "db-migrate":
+                require(os.getenv("DATABASE_MIGRATION_MODE") != "disabled", "permission")
+                from app.db.startup.deploy import deploy
+                deploy(conn, settings.app.env)
+                print("Migration finished and runtime privileges verified.")
+                return
+            if os.getenv("DATABASE_MIGRATION_MODE") == "disabled" and action != "db-validate":
                 require(action == "prepare", "permission")
                 conn.exec_driver_sql("SET TRANSACTION READ ONLY")
                 require(ready(conn, settings), "admin")
@@ -63,13 +69,14 @@ def run(action: str) -> None:
                       "registered" if target.domain else "unregistered")
             else:
                 target.validate(conn)
-                print("Database validated.")
+                print("Database and administrator ready." if ready(conn, settings)
+                      else "Database validated. Administrator pending. Run admin-init.")
     finally:
         engine.dispose()
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "prepare", "admin-init"}:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "db-migrate", "prepare", "admin-init"}:
         sys.exit(2)
     try:
         run(sys.argv[1])

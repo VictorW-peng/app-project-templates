@@ -11,7 +11,7 @@ Usage: bash service.sh COMMAND
   install [production]
   run | start | restart [local|test|production]
   status | logs | stop
-  prepare | admin-init | check | db-inspect | db-prepare | db-validate [local|test|production]
+  prepare | admin-init | check | db-inspect | db-prepare | db-migrate | db-validate [local|test|production]
   build [local|test|production]
   verify | clean
 EOF
@@ -23,7 +23,7 @@ ENVIRONMENT=local
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
-  run|start|restart|build|check|prepare|admin-init|db-inspect|db-prepare|db-validate)
+  run|start|restart|build|check|prepare|admin-init|db-inspect|db-prepare|db-migrate|db-validate)
     (( $# <= 1 )) || invalid
     if [[ "$ACTION" == build ]]; then
       ENVIRONMENT=production
@@ -43,7 +43,7 @@ if [[ "$ACTION" == logs ]]; then
   [[ ! -L "$RUNTIME" && ! -L "$CONTROL_LOG_FILE" && -f "$CONTROL_LOG_FILE" ]] || fail 'No regular service log.'
   exec tail -n 100 -f -- "$CONTROL_LOG_FILE"
 fi
-if [[ "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect || "$ACTION" == db-prepare || "$ACTION" == db-validate ]]; then
+if [[ "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect || "$ACTION" == db-prepare || "$ACTION" == db-migrate || "$ACTION" == db-validate ]]; then
   export PYTHONDONTWRITEBYTECODE=1
   python_ready
   load_env "$ROOT/.env.$ENVIRONMENT"

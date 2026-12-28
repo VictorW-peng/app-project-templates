@@ -51,10 +51,8 @@ class Target:
     def validate(self, conn: Connection):
         require(self.owner and self.domain and self.binding and
                 self.binding.get("database_id") == str(self.owner["database_id"]))
-        stream = self.streams.get("framework")
-        require(stream and stream["state"] == "ready" and stream["revision"] == "003"
-                and stream["history_schema"] == "app" and stream["history_table"] == "alembic_version", "history")
-        require(conn.scalar(text("SELECT version_num FROM app.alembic_version")) == "003", "history")
+        from app.db.startup.streams import validate
+        validate(conn, self)
 
 
 def inspect(conn: Connection, environment: str) -> Target:

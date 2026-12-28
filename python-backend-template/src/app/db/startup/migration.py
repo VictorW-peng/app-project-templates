@@ -7,12 +7,11 @@ import tempfile
 from uuid import uuid4
 
 from alembic import command
-from alembic.config import Config
 from sqlalchemy import Connection, text
 
+from app.db.startup.permissions import tables
+from app.db.startup.streams import current, plans
 from app.db.startup.target import HERE, Target, inspect, read_json, require
-
-HEAD = "003"
 
 
 def approve(target: Target) -> dict:
@@ -45,40 +44,16 @@ def persist(target: Target, binding: dict, dbid: str) -> None:
         tmp.unlink(missing_ok=True)
 
 
-def manifest(version):
-    if not version:
-        return []
-    require(version in {"001", "002", HEAD}, "history")
-    return json.loads((HERE / ("objects-001.json" if version == "001" else "objects-002.json")).read_text())
-
-
-def catalog(target: Target, version):
-    expected = {(o["kind"], o["object_name"], o["parent_name"]) for o in manifest(version)}
-    if version:
-        expected.update({("table", "alembic_version", ""), ("index", "alembic_version_pkc", ""),
-                         ("constraint", "alembic_version_pkc", "alembic_version")})
-    actual = {(o["kind"], o["object_name"], o["parent_name"]) for o in target.objects
-              if o["schema_name"] == "app"}
-    require(expected == actual, "history")
-
-
-def current(conn: Connection, target: Target):
-    stream = target.streams.get("framework")
-    require(not set(target.streams) - {"framework"}, "history")
-    if not stream:
-        catalog(target, None)
-        return None
-    require(stream["history_schema"] == "app" and stream["history_table"] == "alembic_version"
-            and stream["state"] == "ready" and stream["baseline"] == "001", "history")
-    version = conn.execute(text("SELECT version_num FROM app.alembic_version")).scalar_one()
-    require(version == stream["revision"], "history")
-    catalog(target, version)
-    return version
-
-
 def migrate(conn: Connection, target: Target, approval: dict, runtime: str) -> str:
     role = conn.scalar(text("SELECT session_user"))
-    version = current(conn, target)
+    streams = plans()
+    versions = current(conn, target, streams, runtime)
+    for plan in streams:
+        plan.config(conn)
+        if plan.name == "business":
+            ordered = list(plan.releases)
+            for v in ordered[ordered.index(versions[plan.name]) if versions[plan.name] else 0:]:
+                require(streams[0].head in plan.releases[v]["framework"], "history")
     if target.domain:
         require(target.domain["migration_role"] == role and target.domain["runtime_role"] == runtime, "permission")
     if target.owner:
@@ -96,21 +71,28 @@ def migrate(conn: Connection, target: Target, approval: dict, runtime: str) -> s
         conn.execute(text("""
             SELECT project_meta.approve_domain('app','python-backend','application','alembic',:migration,:runtime)
         """), dict(migration=role, runtime=runtime))
-    if version == HEAD:
-        return dbid
-    if version is None and not conn.scalar(text("SELECT 1 FROM pg_namespace WHERE nspname='app'")):
+    if not conn.scalar(text("SELECT 1 FROM pg_namespace WHERE nspname='app'")):
         conn.exec_driver_sql("CREATE SCHEMA app")
-    conn.execute(text("""
-        SELECT project_meta.begin_stream('app','framework','app','alembic_version','001',:current,
-                                         :head,NULL,CAST(:objects AS jsonb))
-    """), dict(current=version, head=HEAD, objects=json.dumps(manifest(HEAD))))
-    config = Config()
-    config.set_main_option("script_location", str(HERE / "framework").replace("%", "%%"))
-    config.attributes["connection"] = conn
-    command.upgrade(config, HEAD)
-    require(conn.execute(text("SELECT version_num FROM app.alembic_version")).scalar_one() == HEAD, "history")
-    catalog(inspect(conn, target.environment), HEAD)
-    conn.execute(text("SELECT project_meta.finish_stream('app','framework',:head)"), dict(head=HEAD))
+    for plan in streams:
+        version = versions[plan.name]
+        if version == plan.head:
+            continue
+        deps = plan.dependencies(plan.head)
+        conn.execute(text("""
+            SELECT project_meta.begin_stream('app',:name,'app',:history,:first,:current,
+                                             :head,:requires,CAST(:objects AS jsonb))
+        """), dict(name=plan.name, history=plan.history, first=next(iter(plan.releases)), current=version,
+                   head=plan.head, requires=json.dumps(deps) if deps else None,
+                   objects=json.dumps(plan.objects(plan.head))))
+        command.upgrade(plan.config(conn), plan.head)
+        require(conn.execute(text(f"SELECT version_num FROM app.{plan.history}")).scalar_one() == plan.head, "history")
+        if role != runtime:
+            grants = plan.permissions(plan.head)
+            tables(conn, runtime, grants, grants.keys() - plan.permissions(version).keys())
+        conn.execute(text("SELECT project_meta.finish_stream('app',:name,:head)"),
+                     dict(name=plan.name, head=plan.head))
+    require(current(conn, inspect(conn, target.environment), streams, runtime)
+            == {s.name: s.head for s in streams}, "history")
     return dbid
 
 
