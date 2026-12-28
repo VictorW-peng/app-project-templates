@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "template": "java-service",
+  "profile": "service",
+  "tools": [
+    {
+      "name": "java",
+      "version": "17"
+    },
+    {
+      "name": "maven",
+      "version": "3.9.x"
+    }
+  ],
+  "actions": [
+    "install",
+    "start",
+    "stop",
+    "status"
+  ],
+  "inputs": [],
+  "identity": [],
+  "database": null,
+  "upgrade": {
+    "light_managed": [],
+    "business_roots": []
+  }
+}

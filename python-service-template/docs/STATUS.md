@@ -4,6 +4,8 @@
 
 ## 当前实现
 
+- 2026-12-28，启动声明 v1 标记本模板无需数据库和首管。独立服务不继承应用身份配置。
+
 - Python 3.13，依赖锁保持原版本。HTTP 模式默认监听 15014，生产仅提供 /health。CLI 独立执行 check-config。
 - Windows 使用 service.ps1，Linux 使用 service.sh。原生包按清单保留源码、锁与 Linux 入口。Docker 默认构建 HTTP，另提供 CLI 目标。
 

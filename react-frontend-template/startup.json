@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "template": "react-frontend",
+  "profile": "frontend",
+  "tools": [
+    {
+      "name": "node",
+      "version": ">=22 <25"
+    },
+    {
+      "name": "npm",
+      "version": ">=10 <12"
+    }
+  ],
+  "actions": [
+    "install",
+    "start",
+    "stop",
+    "status"
+  ],
+  "inputs": [
+    {
+      "key": "API_PROXY_TARGET",
+      "kind": "url",
+      "scope": "public",
+      "sensitive": false,
+      "when": {
+        "environment": [
+          "local",
+          "test"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "public"
+        ],
+        "compose": [
+          "container_process",
+          "container_private"
+        ],
+        "deployment": [
+          "runtime_injection"
+        ]
+      },
+      "purpose": "开发代理的实际业务 API 目标",
+      "remedy": "纯前端联调请核准可达的 API 服务地址，容器单独提供地址"
+    }
+  ],
+  "identity": [],
+  "database": null,
+  "upgrade": {
+    "light_managed": [],
+    "business_roots": []
+  }
+}

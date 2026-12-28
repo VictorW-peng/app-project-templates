@@ -4,6 +4,8 @@
 
 ## 当前实现
 
+- 2026-12-28，启动声明 v1 标记本模板无需数据库和首管。独立服务不继承应用身份配置。
+
 - Spring Boot 4 单模块 HTTP 服务，无数据库和缓存。默认 15013，test 与 production 只提供 `/health`。
 - Linux 与 Windows 分别使用 `service.sh` 和 `service.ps1`。开发启动打包后运行单 JVM。Linux 可直接运行已交付的 `app.jar`，也可从源码构建生产镜像。
 - 可复制范围及清单维护见[初始化指南](initialization.md)。构建与运行要求见[运行说明](operations.md)。
