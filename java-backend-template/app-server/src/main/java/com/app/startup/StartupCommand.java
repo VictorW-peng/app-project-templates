@@ -10,6 +10,12 @@ public final class StartupCommand
     {
         try (var c = DatabaseTarget.connect())
         {
+            if ("db-prepare".equals(action))
+            {
+                Migration.prepare(c);
+                System.out.println("Database prepared. Verify the first administrator before starting.");
+                return 0;
+            }
             c.setReadOnly(true);
             var target = new DatabaseTarget(c);
             if ("db-inspect".equals(action))

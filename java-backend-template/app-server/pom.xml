@@ -42,6 +42,16 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Explicit non-Web primary database commands only. Versions follow Spring Boot's BOM. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
         <!-- PostgreSQL driver -->
         <dependency>
             <groupId>org.postgresql</groupId>

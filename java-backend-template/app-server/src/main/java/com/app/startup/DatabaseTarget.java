@@ -161,9 +161,10 @@ final class DatabaseTarget
         }
     }
 
-    void validate(Connection c) throws SQLException
+    void validate(Connection c) throws Exception
     {
         require(registered && binding != null && id.equals(binding.database_id), "target");
+        require(Migration.history(c,this) == 3,"history");
         require(exists(c,"""
             SELECT FROM project_meta.revision_stream WHERE schema_name=? AND stream_id='framework'
             AND state='ready' AND revision='3' AND history_schema='java_framework_history'

@@ -97,7 +97,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
     Get-MavenTools
     $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {
-        { $_ -in @('db-inspect','db-validate') } {
+        { $_ -in @('db-inspect','db-prepare','db-validate') } {
             Import-JavaEnvironment $Environment
             if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
             if (-not (Test-Path -LiteralPath $jar)) { throw 'Build the application JAR first.' }
