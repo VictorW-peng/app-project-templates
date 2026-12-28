@@ -5,6 +5,7 @@
 ```powershell
 .\service.ps1 install
 .\service.ps1 check local
+.\service.ps1 prepare local
 .\service.ps1 verify
 .\service.ps1 build production
 .\service.ps1 run local

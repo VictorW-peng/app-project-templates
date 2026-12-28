@@ -5,6 +5,7 @@ services:
       - .env.production
     environment:
       APP__ENV: production
+      DATABASE_TARGET_FILE: /app/.runtime/targets/production.json
       SERVER__HOST: "0.0.0.0"
       SERVER__PORT: "15012"
       DATABASE__URL:
@@ -23,5 +24,7 @@ services:
       AGENT_BRIDGE_TOKEN:
       DATABASE__SCHEMA: "${DATABASE__SCHEMA:-app}"
       SCHEDULER__ENABLED: "${SCHEDULER__ENABLED:-false}"
+    volumes:
+      - ${DATABASE_TARGET_DIR:-./.runtime/targets}:/app/.runtime/targets:ro
     ports:
       - "127.0.0.1:15012:15012"

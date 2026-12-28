@@ -8,9 +8,21 @@ from app.db.startup.target import Blocked, inspect, require
 from app.system.first_admin import enroll, ready
 
 
+def healthy(engine, settings):
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            if os.getenv("DATABASE_MIGRATION_MODE") != "disabled":
+                inspect(conn, settings.app.env).validate(conn)
+            return ready(conn, settings)
+    except Exception:
+        return False
+
+
 def startup(engine, settings):
     require(not any(key in os.environ for key in ("FIRST_ADMIN_FILE", "DATABASE_MIGRATION_CREDENTIAL_FILE")), "permission")
     if settings.database.dialect != "postgresql":
+        require(os.getenv("DATABASE_MIGRATION_MODE") in {None, "disabled", "validate"}, "oracle-dba")
         return
     with engine.connect() as conn:
         mode = os.getenv("DATABASE_MIGRATION_MODE")
@@ -35,6 +47,7 @@ def startup(engine, settings):
 def run(action: str) -> None:
     settings = get_settings()
     if settings.database.dialect != "postgresql" and action == "prepare":
+        require(os.getenv("DATABASE_MIGRATION_MODE") in {None, "disabled", "validate"}, "oracle-dba")
         print("Oracle uses the external DBA process. Version not verified.")
         return
     require(settings.database.dialect == "postgresql", "oracle-dba")

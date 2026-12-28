@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Docker 运行契约只传入离线虚拟环境目录；数据库结构变更不属于应用启动职责。
+# 生产进程只用运行身份。显式 auto 须由独立短任务交接后才就绪。
 BACKEND_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
 VENV_ROOT="${1:?virtual environment path is required}"
 

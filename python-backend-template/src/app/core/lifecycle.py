@@ -22,6 +22,7 @@ def build_lifespan(
             from app.bootstrap.database import startup
             try:
                 startup(database_engine, startup_settings)
+                _app.state.verify_enrollment = True
             except Exception:
                 database_engine.dispose()
                 raise RuntimeError("Database or first administrator unavailable. Run prepare or admin-init.") from None

@@ -14,7 +14,7 @@ docker compose down
 
 上面前两行是两种选择。第一行用当前目录生成镜像，第二行按本地 compose.yaml 构建并启动。无需 .git、业务清单、已有 dist 或宿主编译环境。修改了应用源码但未提交时，本地镜像仍包含这些改动。`example:local` 是镜像标签。只在本项目的独立 Compose 实例执行 down。
 
-应用端口 15012，探针 /health/readiness。预先通过环境注入 DATABASE__URL 等配置。应用不建表或迁移。原生包用 Python 3.13 和 uv。默认收集 Linux x86_64 离线 wheels，打包机需要 Python 3.13 和 pip。index 模式的目标机需有可用依赖源。启用多副本前明确调度职责。
+应用端口 15012，探针 /health/readiness。预先通过环境注入 DATABASE__URL 等配置。按[首次启动与数据库交付](startup.md)投递生产目标和权限。默认只读校验。原生包用 Python 3.13 和 uv。默认收集 Linux x86_64 离线 wheels，打包机需要 Python 3.13 和 pip。index 模式的目标机需有可用依赖源。启用多副本前明确调度职责。
 
 ## Linux 运行
 

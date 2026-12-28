@@ -44,7 +44,7 @@ Windows 用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。派生
 
 ### 2.4. 开发风险控制
 
-- 应用启动、安装、构建、发布和健康检查不得自动建库、建 schema、建表、改表、执行迁移、写入种子或清理/修复业务数据。数据库结构和初始化数据由 DBA/数据库变更流程执行，输入脚本见 `docs/database/`。
+- 仅[受控入口](../startup.md)可对已确认的 PostgreSQL 专库执行审核后的版本化修订。禁止自动建库。业务请求、健康检查、安装、构建、打包和默认测试不执行迁移。Oracle 与外管仍由 DBA 负责。
 - 本地服务必须使用目录自带脚本 `bash service.sh start local` / `bash service.sh stop`。禁止直接用 `uvicorn`、`kill`、`pkill` 或 `killall` 管理项目服务；测试框架为临时端口拉起的隔离子进程属于例外。
 - 依赖安装、清理、构建和发布必须使用 `bash service.sh install`、`bash service.sh clean`、`bash service.sh build`、`scripts/release.py`，不得绕过安装记录校验。发布目标必须显式指定，未经授权不得连接生产数据库或外部运行目录。
 - 涉及删除、终止进程、数据库写入、发布覆盖或远程操作时，先说明影响范围、回滚方案和验证方式；没有明确授权时只做只读检查或源码修改。
@@ -70,7 +70,7 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 实现约束：
 - 保持 API -> AppState -> Repository/Service -> Database 分层；src/app/bootstrap/ 是唯一 Composition Root，不在路由中创建数据库连接。
 - 使用统一错误模型和既有配置分组，不另建第二套方案。
-- 同时兼容 PostgreSQL 与 Oracle；不要加入自动建表、启动迁移、启动种子或数据库修复逻辑。
+- 同时兼容 PostgreSQL 与 Oracle；业务代码不得执行结构变更、启动种子或自动数据修复。
 - 行为变化先补测试，再做最小实现；不删除测试或放宽校验制造通过。
 - 本任务未明确包含外部交付项目时，不修改 Docker、安装、服务器运行文件或数据库对象；本地服务启停只能使用自带脚本。
 
@@ -84,7 +84,7 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 ```text
 使用本项目的通用主提示词执行。新增接口 {模块名}，先查找现有端到端参考实现，只复用工程模式，不复制示例业务语义。
 
-先定义请求、响应和统一错误契约并补测试；再实现 Service/Repository 数据访问（复杂查询走 SQL Mapper）；最后确认 OpenAPI 与测试一致。数据库对象由外部流程提供，不生成迁移。
+先定义请求、响应和统一错误契约并补测试；再实现 Service/Repository 数据访问（复杂查询走 SQL Mapper）；最后确认 OpenAPI 与测试一致。新版 PostgreSQL 新增对象同步独立业务修订、清单、授权与兼容范围。Oracle 保留独立 DBA 输入。
 
 验收标准：{接口、权限、数据和测试条件}。
 ```

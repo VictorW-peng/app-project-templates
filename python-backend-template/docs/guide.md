@@ -57,8 +57,7 @@ DATABASE__URL=oracle+oracledb://appuser:replace-me@localhost:1521/?service_name=
 DATABASE__SCHEMA=appuser
 ```
 
-Oracle 用户和 tablespace 由 DBA 预先创建。框架不包含数据库结构迁移功能，数据库对象
-及其变更由外部 DBA/SQL 交付流程负责。密码、Token、
+新版 PostgreSQL 由[受控入口](startup.md)执行审阅后的修订。Oracle 用户、tablespace 和结构变更仍由外部 DBA/SQL 流程负责。密码、Token、
 钱包和真实数据库连接不得提交。
 
 系统管理依赖的表、索引、软删除约定和 PostgreSQL/Oracle 差异见

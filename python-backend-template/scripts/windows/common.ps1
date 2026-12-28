@@ -57,6 +57,7 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
     $info.Arguments = (@($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' ')
     $info.WorkingDirectory = $script:Root
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+    foreach ($item in @('FIRST_ADMIN_FILE','DATABASE_MIGRATION_CREDENTIAL_FILE')) { $info.EnvironmentVariables.Remove($item) }
     $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
     $process = New-Object Diagnostics.Process
     $process.StartInfo = $info
@@ -85,6 +86,7 @@ function Import-DataEnv([string]$Path, [switch]$Required) {
         if ($line -match '^\s*(#|$)') { continue }
         if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { throw 'Invalid configuration assignment.' }
         $key = $Matches[1]; $value = $Matches[2].Trim()
+        if ($key -in @('FIRST_ADMIN_FILE','DATABASE_MIGRATION_CREDENTIAL_FILE')) { throw 'One-time file pointers cannot be stored in environment files.' }
         if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
             $value = $value.Substring(1, $value.Length - 2)
         }

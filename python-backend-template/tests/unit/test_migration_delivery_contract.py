@@ -12,6 +12,11 @@ def test_backend_artifact_carries_only_reviewed_migration_tooling() -> None:
     assert (startup / "project-meta.sql").is_file()
     assert len(list((startup / "framework/versions").glob("*.py"))) >= 3
     assert "src/app/db/startup" in build
+    assert "startup.json" in build and "docs/startup.md" in build
+    ignore = (BACKEND_ROOT / ".dockerignore").read_text(encoding="utf-8")
+    for extension in ("sql", "json"):
+        assert f"!src/app/db/startup/**/*.{extension}" in ignore
+    assert (startup / "business/plan.json").is_file()
     assert not (BACKEND_ROOT / "alembic.ini").exists()
     assert not (BACKEND_ROOT / "migrations").exists()
     assert not (BACKEND_ROOT / "scripts" / "migrate.py").exists()

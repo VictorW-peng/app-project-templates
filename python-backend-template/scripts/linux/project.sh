@@ -14,6 +14,7 @@ record_dependencies() {
 
 python_ready() {
   [[ ! -L "$VENV" && -x "$PYTHON" ]] || fail "Run bash service.sh install first."
+  "$PYTHON" -B -c 'import sys; sys.exit(sys.version_info[:2] != (3,13))' || fail "Select Python 3.13.x."
   local name
   for name in "${DEPENDENCY_INPUTS[@]}"; do
     cmp -s -- "$name" "$VENV/.installed-$name" ||
@@ -110,6 +111,7 @@ project_build() {
 
 project_package() {
   local base="${PYTHON_BIN:-python3.13}"
+  "$base" -B -c 'import sys; sys.exit(sys.version_info[:2] != (3,13))' || fail "Select Python 3.13.x."
   "$base" scripts/check_dependency_lock.py --project "$ROOT"
   assemble_backend "$1" "$base"
 }

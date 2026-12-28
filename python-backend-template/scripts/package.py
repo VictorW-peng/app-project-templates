@@ -3,13 +3,17 @@
 import argparse
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def assemble(output: Path, environment: str, mode: str, uv: str) -> None:
+    if sys.version_info[:2] != (3, 13):
+        raise ValueError("Select Python 3.13.x.")
     files = [
+        "startup.json", "docs/startup.md",
         "pyproject.toml", "uv.lock", "README.md", f".env.{environment}",
         "service.sh", "scripts/start.sh", "scripts/check_dependency_lock.py",
         "scripts/check_config.py", "scripts/linux/service.sh", "scripts/linux/project.sh",

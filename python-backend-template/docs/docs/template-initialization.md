@@ -7,7 +7,7 @@
 | 分类 | 内容 | 目标项目处理 |
 | --- | --- | --- |
 | 模板专用 | `docs/docs/template-initialization.md`、`tests-template/` | 不复制 |
-| 必须保留 | `.gitattributes`、`.gitignore`、`src/`、`scripts/`、`deploy/`、`tests/`、`docs/guide.md`、`docs/docs/development.md`、`docs/database/`、`docs/standards/`、`pyproject.toml`、`uv.lock`、三份 `.env.<环境>`、启停构建脚本 | 完整复制 |
+| 必须保留 | `startup.json`、`docs/startup.md`、 `.gitattributes`、`.gitignore`、`src/`、`scripts/`、`deploy/`、`tests/`、`docs/guide.md`、`docs/docs/development.md`、`docs/database/`、`docs/standards/`、`pyproject.toml`、`uv.lock`、三份 `.env.<环境>`、启停构建脚本 | 完整复制 |
 | 必须改写 | `AGENTS.md`、`README.md`、`docs/README.md`、`docs/docs/README.md` 中的项目身份说明 | 以模板为基础改成真实项目事实 |
 | 目标重建 | `docs/docs/STATUS.md` | 目标项目从自己的实际结果开始记录，不复制模板状态内容 |
 | 外部系统 | 外部镜像、运行目录与数据库实例 | 不复制；任务明确要求时单独关联 |
@@ -29,7 +29,7 @@
 .gitignore
 AGENTS.md                 初始化后改写
 README.md                 初始化后改写
-docs/guide.md、docs/delivery.md、docs/STATUS.md
+docs/guide.md、docs/delivery.md、docs/STATUS.md、docs/startup.md
 docs/development.md       目标项目 AI 持续开发指南
 docs/README.md            改写为目标项目文档索引，去掉模板专属入口
 docs/database/            DBA 输入，保持只读边界
@@ -38,7 +38,7 @@ docs/docs/                改写索引与开发指南；STATUS 由目标重建
 src/、scripts/、tests/、deploy/
 pyproject.toml、uv.lock
 .env.local、.env.test、.env.production
-service.sh、service.ps1、Dockerfile、.dockerignore、compose.yaml、template.json、build.env
+service.sh、service.ps1、Dockerfile、.dockerignore、compose.yaml、template.json、startup.json、build.env
 standards/                按上述范围从公共库复制并改写索引
 ```
 

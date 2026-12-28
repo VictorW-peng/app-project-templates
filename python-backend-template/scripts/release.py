@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
 NAME = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
-COMMON = ("service.sh", ".env.production", "template.json", "application.json")
+COMMON = ("startup.json", "service.sh", ".env.production", "template.json", "application.json")
 INPUTS = (
     *COMMON,
     "Dockerfile",
@@ -27,6 +27,7 @@ INPUTS = (
     "uv.lock",
     "src",
     "README.md",
+    "docs/startup.md",
     "build.env",
     "scripts/start.sh",
     "scripts/check_config.py",
@@ -260,6 +261,9 @@ def release_application(args):
         release["RELEASE_IMAGE"] = image
         stage = work / "compose"
         stage.mkdir()
+        review = stage / "dba-review"
+        shutil.copytree(root / "src/app/db/startup", review / "src/app/db/startup")
+        shutil.copyfile(root / "docs/startup.md", review / "README.md")
         for name in ("compose.yaml", "deploy.sh"):
             shutil.copyfile(root / "deploy/compose" / name, stage / name)
         (stage / "release.env").write_text(

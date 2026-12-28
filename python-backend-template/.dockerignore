@@ -4,6 +4,8 @@
 !.env.production
 !src/**/*.py
 !src/app/sql/**/*.sql
+!src/app/db/startup/**/*.sql
+!src/app/db/startup/**/*.json
 !scripts/start.sh
 !deploy/development/container.sh
 !scripts/check_dependency_lock.py
