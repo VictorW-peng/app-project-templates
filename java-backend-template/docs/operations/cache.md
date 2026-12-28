@@ -3,8 +3,8 @@
 在后端运行环境选择一个值，使用项目脚本重启生效：
 
 ```dotenv
-# 缓存后端；默认 redis，可改为 database。
-CACHE_TYPE=redis
+# 新应用 local 默认 database。test 和 production 保留 redis，存量环境不自动切换。
+CACHE_TYPE=database
 ```
 
 | 设置 | 运行依赖 | 多实例共享 |

@@ -1,4 +1,6 @@
 app:
+  cache:
+    type: ${CACHE_TYPE:database}
   session:
     web-origins: ${AUTH_WEB_ORIGINS:http://127.0.0.1:15010,http://localhost:15010}
 

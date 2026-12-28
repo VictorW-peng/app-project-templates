@@ -1,0 +1,57 @@
+"""Exercise public service commands with only the tracked configuration."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class StartupTests(unittest.TestCase):
+    def test_local_default_and_explicit_redis(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("service.ps1", "service.sh", ".env.local", "pom.xml"):
+                shutil.copy(ROOT / name, root / name)
+            shutil.copytree(ROOT / "scripts", root / "scripts")
+            (root / ".env.private").write_text("TOKEN_SECRET=fixture\nDATABASE_PASSWORD=fixture\n")
+            (root / ".env.local.local").write_text("CACHE_TYPE=database\n")
+            command = (["pwsh", "-NoProfile", "-File", "service.ps1"] if os.name == "nt"
+                       else ["bash", "service.sh"])
+            env = {k: v for k, v in os.environ.items()
+                   if k.upper() in {"OS", "JAVA_HOME", "PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME",
+                                    "USERPROFILE", "PATHEXT", "PROGRAMFILES", "LOCALAPPDATA"}}
+
+            def check(expected, **values):
+                result = subprocess.run([*command, "check", "local"], cwd=root, env=env | values,
+                                        capture_output=True, text=True, errors="replace", timeout=45)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertNotIn("fixture", result.stdout + result.stderr)
+                self.assertFalse((root / ".runtime").exists())
+                return result.stdout + result.stderr
+
+            check(0)
+            self.assertIn("REDIS_PASSWORD", check(1, CACHE_TYPE="redis"))
+            check(0, CACHE_TYPE="redis", REDIS_PASSWORD="fixture")
+            check(1, DATABASE_MIGRATION_MODE="unknown")
+            check(1, AGENT_BRIDGE_ENABLED="true")
+            check(1, XJ_ENTRY_ENABLED="true")
+            (root / ".env.local.local").unlink()
+            check(0)
+
+    def test_declaration(self):
+        spec = json.loads((ROOT / "startup.json").read_text(encoding="utf-8"))
+        self.assertEqual(spec["template"], "java-backend")
+        self.assertIn("prepare", spec["actions"])
+        inputs = {item["key"]: item for item in spec["inputs"]}
+        self.assertEqual(inputs["REDIS_PASSWORD"]["when"]["cache"], ["redis"])
+        self.assertNotIn("public", inputs["TOKEN_SECRET"]["sources"]["native"])
+        self.assertEqual(inputs["TOKEN_SECRET"]["generate"], "token")
+        self.assertIn("CACHE_TYPE=database", (ROOT / ".env.local").read_text(encoding="utf-8"))
+        for environment in ("test", "production"):
+            defaults = (ROOT / f".env.{environment}").read_text(encoding="utf-8")
+            self.assertIn("CACHE_TYPE=redis", defaults)
+            self.assertNotIn("DATABASE_MIGRATION_MODE=auto", defaults)

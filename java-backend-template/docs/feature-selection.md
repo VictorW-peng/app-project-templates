@@ -8,7 +8,7 @@
 
 | 选项 | 给用户的选择与说明 | 当前实现边界 |
 | --- | --- | --- |
-| 缓存后端 | Redis / PostgreSQL 数据库缓存 / 待定。已有 Redis 或状态访问较频繁时优先保留 Redis；希望减少组件的小型项目可评估数据库缓存。状态存储必须保留。 | `CACHE_TYPE=redis\|database`；应用默认 redis。数据库方案需 DBA 预备缓存表，真实并发与容量验证仍待补；切换需所有实例一致并让用户重新登录。 |
+| 缓存后端 | Redis / PostgreSQL 数据库缓存 / 待定。已有 Redis 或状态访问较频繁时优先保留 Redis；希望减少组件的小型项目可评估数据库缓存。状态存储必须保留。 | `CACHE_TYPE=redis\|database`；新项目 local 默认 database，test 和 production 保留 redis，已有配置不变。数据库方案需 DBA 预备缓存表，真实并发与容量验证仍待补；切换需所有实例一致并让用户重新登录。 |
 | Oracle 扩展库 | 需要 / 不需要 / 待定。只在业务访问 Oracle 时启用；独立连接池和凭据，基座主库仍为 PostgreSQL。 | `ORACLE_ENABLED` 默认 false；Oracle 驱动仍在依赖中，不启用连接不等于驱动已从包中排除。 |
 | Python 能力服务 | 需要 / 不需要 / 待定。Java 需要调用 AI、解析、算法等 Python 内部接口时选用；需要独立 Python 环境和服务维护。无相关业务时建议不启用。 | `PYTHON_SERVICE_ENABLED` 应用默认 false，三份标准 .env 均置 false；接入兼容外部 worker 时在目标环境显式置 true 并注入地址与令牌，Java 构建不打包 Python。 |
 

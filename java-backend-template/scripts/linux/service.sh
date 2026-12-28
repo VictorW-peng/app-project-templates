@@ -8,12 +8,15 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 
 read_config() {
   local path="$1" line key value
+  local -A seen=()
   [[ -f "$path" && ! -L "$path" ]] || fail "Missing or linked config: $path"
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
     [[ "$line" =~ ^(export[[:space:]]+)?([A-Z][A-Z0-9_]*)=(.*)$ ]] || fail "Invalid assignment in $path"
     key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
+    [[ ! -v "seen[$key]" ]] || fail "Duplicate configuration key: $key"
+    seen[$key]=1
     case "$key" in
       PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
         fail "Reserved configuration key: $key" ;;

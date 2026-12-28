@@ -24,6 +24,28 @@ validate_runtime() {
     [[ "$SERVER_ADDRESS" == 127.0.0.1 || ( "$ENVIRONMENT" == production && "$SERVER_ADDRESS" == 0.0.0.0 ) ]] \
       || fail "Invalid SERVER_ADDRESS."
   fi
+  required_value PROJECT_ID
+  case "${DATABASE_MIGRATION_MODE-validate}" in
+    auto|validate|disabled) ;;
+    *) fail "Invalid DATABASE_MIGRATION_MODE." ;;
+  esac
+  case "${AGENT_BRIDGE_ENABLED-false}" in
+    true) required_value AGENT_BRIDGE_APP_ID; required_value AGENT_BRIDGE_TOKEN ;;
+    false) ;;
+    *) fail "Invalid AGENT_BRIDGE_ENABLED." ;;
+  esac
+  case "${XJ_ENTRY_ENABLED-false}" in
+    true)
+      [[ "${AUTH_LOGIN_MODE-}" == xinjing ]] || fail "Invalid AUTH_LOGIN_MODE."
+      required_value XJ_PUBLIC_KEY_FILE
+      required_value XJ_KID
+      required_value XJ_AUDIENCE
+      required_value XJ_RESOURCE_CODE
+      [[ -f "$XJ_PUBLIC_KEY_FILE" && -r "$XJ_PUBLIC_KEY_FILE" ]] || fail "Invalid XJ_PUBLIC_KEY_FILE."
+      if [[ "${XJ_FIRST_VISIT-}" == base_role ]]; then required_value XJ_BASE_ROLE_KEY; fi ;;
+    false) ;;
+    *) fail "Invalid XJ_ENTRY_ENABLED." ;;
+  esac
   required_value DATABASE_URL
   [[ "$DATABASE_URL" == jdbc:postgresql://* ]] || fail "A PostgreSQL JDBC URL is required."
   required_value DATABASE_USERNAME

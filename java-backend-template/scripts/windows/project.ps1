@@ -47,7 +47,7 @@ function Assert-Setting([string]$Name) {
         throw "Supply $Name at runtime."
     }
 }
-function Assert-BackendConfiguration([string]$Environment) {
+function Assert-BackendConfiguration([string]$Environment, [switch]$ReadOnly) {
     Import-JavaEnvironment $Environment
     if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
     if (-not $env:SERVER_ADDRESS) { $env:SERVER_ADDRESS = '127.0.0.1' }
@@ -67,6 +67,19 @@ function Assert-BackendConfiguration([string]$Environment) {
         Assert-Setting PYTHON_SERVICE_BASE_URL
         Assert-Setting PYTHON_SERVICE_INTERNAL_TOKEN
     } elseif ($env:PYTHON_SERVICE_ENABLED -ne 'false') { throw 'Invalid PYTHON_SERVICE_ENABLED.' }
+    Assert-Setting PROJECT_ID
+    if ($null -ne $env:DATABASE_MIGRATION_MODE -and $env:DATABASE_MIGRATION_MODE -cnotin @('auto','validate','disabled')) { throw 'Invalid DATABASE_MIGRATION_MODE.' }
+    if ($env:AGENT_BRIDGE_ENABLED -eq 'true') {
+        Assert-Setting AGENT_BRIDGE_APP_ID
+        Assert-Setting AGENT_BRIDGE_TOKEN
+    } elseif ($env:AGENT_BRIDGE_ENABLED -ne 'false') { throw 'Invalid AGENT_BRIDGE_ENABLED.' }
+    if ($env:XJ_ENTRY_ENABLED -eq 'true') {
+        if ($env:AUTH_LOGIN_MODE -ne 'xinjing') { throw 'Invalid AUTH_LOGIN_MODE.' }
+        foreach ($key in @('XJ_PUBLIC_KEY_FILE','XJ_KID','XJ_AUDIENCE','XJ_RESOURCE_CODE')) { Assert-Setting $key }
+        if (-not (Test-Path -LiteralPath $env:XJ_PUBLIC_KEY_FILE -PathType Leaf)) { throw 'Invalid XJ_PUBLIC_KEY_FILE.' }
+        if ($env:XJ_FIRST_VISIT -eq 'base_role') { Assert-Setting XJ_BASE_ROLE_KEY }
+    } elseif ($env:XJ_ENTRY_ENABLED -ne 'false') { throw 'Invalid XJ_ENTRY_ENABLED.' }
+    if ($ReadOnly) { return }
     if (-not $env:APP_UPLOAD_DIR) { $env:APP_UPLOAD_DIR = './.runtime/uploads' }
     $directory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($env:APP_UPLOAD_DIR)
     $null = [IO.Directory]::CreateDirectory($directory)
@@ -84,6 +97,10 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
     Get-MavenTools
     $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {
+        'check' {
+            Assert-BackendConfiguration $Environment -ReadOnly
+            Write-Output 'Configuration and toolchain checked. Database and external resources not contacted.'
+        }
         'install' { Invoke-Maven @('--update-snapshots', 'dependency:go-offline') }
         'verify' {
             foreach ($path in @('app-system/src/main/resources/mapper', 'app-core/src/main/resources/cache', 'app-business/src/main/resources/mapper')) {

@@ -18,7 +18,7 @@
 
 ## 独立网页的本地登录
 
-本批只装配 React + Java。按[新环境 DBA 输入](database/README.md)预置首管及权限。部署方在受控环境提供账号和 BCrypt 散列。仅使用 PostgreSQL 时显式设置 `CACHE_TYPE=database`，同时为每个应用和环境分配独立 `CACHE_KEY_PREFIX` 和运行时 `TOKEN_SECRET`。签名使用密钥的 UTF-8 字节，部署方提供高熵随机密钥，轮换会使既有登录失效。
+本批只装配 React + Java。按[新环境 DBA 输入](database/README.md)预置首管及权限。部署方在受控环境提供账号和 BCrypt 散列。新项目 local 默认 `CACHE_TYPE=database`，显式选择 Redis 需提供连接和密码，同时为每个应用和环境分配独立 `CACHE_KEY_PREFIX` 和运行时 `TOKEN_SECRET`。签名使用密钥的 UTF-8 字节，部署方提供高熵随机密钥，轮换会使既有登录失效。
 
 |配置|派生检查|
 |---|---|
@@ -28,7 +28,7 @@
 |AUTH_COOKIE_PERSISTENT|默认 true，网页 Cookie 在固定期限内保留。共享终端可关闭，省略 Max-Age 与 Expires，交接仍须主动退出。|
 |TOKEN_EXPIRE_MINUTES|正整数，默认 4320 分钟，仅影响新登录。Cookie 与 Bearer 均不续期。|
 
-派生时同步更新 `app.name`（接口标题）与 `spring.application.name`（应用标识）。在改名后的工程执行 `./service.ps1 verify` 或 `bash service.sh verify`，由 SystemOpenApiTest 真实导出 `app-server/target/openapi/system.json`。核对 `info.title` 与 `components.securitySchemes.Cookie.name`，再将导出作为前端 `OPENAPI_SOURCE`，禁止手改快照。
+首次登录使用随项目交付的接口快照，无需手工导出。契约维护时同步更新 `app.name`（接口标题）与 `spring.application.name`（应用标识）。在改名后的工程执行 `./service.ps1 verify` 或 `bash service.sh verify`，由 SystemOpenApiTest 真实导出 `app-server/target/openapi/system.json`。核对 `info.title` 与 `components.securitySchemes.Cookie.name`，再将导出作为前端 `OPENAPI_SOURCE`，禁止手改快照。
 
 代理保留 Origin、X-App-Client、Cookie、Set-Cookie、Authorization 和 X-Request-ID，禁止日志记录凭据与原始正文。生产网页全程 HTTPS，Cookie 强制 Secure。只允许可信代理设置转发头。验收时核对普通成员访问、直接撤权、退出、停用再启用、固定到期及审计。仅对新环境生效，回退应停用此组合，保留数据交 DBA，禁止回用旧缓存空间。
 
