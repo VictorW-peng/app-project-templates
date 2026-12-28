@@ -149,7 +149,11 @@ class TemplateContractTests(unittest.TestCase):
     def test_database_boundary_and_startup_contract_stay_documented(self) -> None:
         agents = (TEMPLATE_ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
-        self.assertIn("禁止自动建库、建 schema、建表", agents)
+        for requirement in ("禁止自动建库", "PostgreSQL", "Alembic", "生产默认", "Oracle", "不写库"):
+            self.assertIn(requirement, agents)
+        guide = (TEMPLATE_ROOT / "docs/docs/template-initialization.md").read_text(encoding="utf-8")
+        self.assertIn("版本化修订", guide)
+        self.assertIn("不得自动接管", guide)
         self.assertIn("bash service.sh start local", agents)
         self.assertIn("bash service.sh stop", agents)
         self.assertIn(".venv-windows", agents)

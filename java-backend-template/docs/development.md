@@ -41,7 +41,7 @@ app-business 已完成父 POM 的 modules/dependencyManagement 注册与 server 
 1. **Controller**：只处理路由、访问级别、Request DTO 校验、身份上下文、操作日志和 Response VO/统一响应。业务默认 `@PreAuthorize`；仅登录与匿名接口按[后端接口开发标准](api.md)明确标注理由。新代码不用已有基座 Controller 的字段注入或 Domain 直传作为模板。
 2. **Assembler**：显式映射允许输入与输出的字段。审计人、组织范围、状态、秘密及服务端生成值从可信上下文或 Service 取得；不做反射式全字段复制。
 3. **Service**：承载业务校验、状态迁移、权限相关数据范围、事务与幂等。使用 Spring 管理的 Bean，通过 public 方法调用；Controller 不写 SQL、不持有事务，Mapper 不承担业务规则。
-4. **Mapper/XML**：Mapper 接口与 XML namespace 一一对应，SQL 参数绑定，不拼接任意客户端字段；只使用目标数据库方言。PostgreSQL 主库、Oracle 扩展库各有独立 Mapper/XML，分页用 PageHelper；数据库结构和种子仅提供 DBA 输入。
+4. **Mapper/XML**：Mapper 接口与 XML namespace 一一对应，SQL 参数绑定，不拼接任意客户端字段；只使用目标数据库方言。PostgreSQL 主库、Oracle 扩展库各有独立 Mapper/XML，分页用 PageHelper；PostgreSQL 版本化修订须附 DBA 审核材料，Oracle 仅提供 DBA 输入。
 5. **响应与错误**：复用 `AjaxResult`、`TableDataInfo`、全局异常处理及稳定 `errorCode`，不新增第二套响应包装或业务专属 `@RestControllerAdvice`。Springdoc 是 API 契约事实源，接口变化后同步快照与契约测试。
 
 ### 当前仓库的参考样板：认证链路

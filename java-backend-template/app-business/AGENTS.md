@@ -9,7 +9,7 @@
 - 基座模块依赖默认只有 `app-common`；HTTP/OpenAPI 依赖已由本模块声明并继承父工程版本。确需基座能力时说明原因后依赖 `app-system` 并调用其 Service。禁止依赖 `app-core`、`app-server` 或让基础模块反向依赖 business。
 - Mapper XML 位于 `src/main/resources/mapper/business/<domain>/`，namespace 与接口一致。复用现有 Mapper、类型别名和资源扫描，不新增全量扫描或启动类。
 - 持久化 Service 明确声明数据源：PostgreSQL 使用 `@DataSource(DataSourceType.MASTER)`，Oracle 使用 `ORACLE`；实现类或 public 方法经 Spring 代理调用。事务位于 Service；活跃事务内禁止跨库，细节遵循 [多数据源规范](../docs/operations/datasources.md)。
-- PostgreSQL/Oracle 使用各自独立 Mapper/XML，分页复用 PageHelper。数据库结构、索引、权限种子仅写入 `../docs/database/` 供 DBA 审核，应用/测试/脚本不执行 DDL、迁移或种子。
+- PostgreSQL/Oracle 使用各自独立 Mapper/XML，分页复用 PageHelper。新版 PostgreSQL 业务修订独立维护版本、权限和框架依赖，仅由工程受控迁移入口执行。Oracle 和已有手工 SQL 沿 DBA 流程。业务请求、安装和默认测试不得执行 DDL 或种子。
 - 错误枚举在领域 `error` 包实现公共 `ErrorCode`；敏感信息不进入错误消息、日志或响应。不得复用 Domain 作为任意可写请求对象。
 - 接口默认 `/business/<resource>`，权限码 `business:<resource>:<action>`；权限种子与 `@PreAuthorize` 保持一致。
 - Controller/权限、Service/Mapper/Assembler 测试均位于本模块 `src/test/java/com/app/business/<domain>/`。server 仅保留基座通用装配检查，不承载具体业务测试。不要写占位测试或用 H2 代替真实数据库方言验证。
