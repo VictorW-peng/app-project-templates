@@ -8,7 +8,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
 from app.db.startup.permissions import FRAMEWORK, check_metadata, check_role, tables
-from app.db.startup.target import HERE, require, unique
+from app.db.startup.target import HERE, check_columns, require, unique
 
 
 @dataclass(frozen=True)
@@ -111,6 +111,8 @@ def current(conn, target, streams, runtime):
         if target.domain["migration_role"] != runtime:
             tables(conn, runtime, plan.permissions(revision), set())
     require(expected == identities(o for o in target.objects if o["schema_name"] == "app"), "history")
+    if versions["framework"]:
+        check_columns(conn, "app", target.objects)
     return versions
 
 

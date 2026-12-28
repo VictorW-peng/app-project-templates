@@ -216,6 +216,7 @@ final class Migration
         for (DbObject o : t.objects)
             if (o.schema_name().equals(t.schema)) actual.add(new Item(o.kind(),o.object_name(),o.parent_name()));
         require(actual.equals(expected),"history");
+        if (framework>0) checkColumns(c,t.schema,false);
         return states;
     }
 

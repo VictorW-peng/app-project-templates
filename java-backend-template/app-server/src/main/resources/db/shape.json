@@ -1,0 +1,328 @@
+{
+  "metadataObjects": [
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_database_id_key",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_database_name_check",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_environment_check",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_format_version_check",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_instance_id_check",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_pkey",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_project_id_check",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "database_owner_singleton_check",
+      "parent_name": "database_owner"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_check",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_check1",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_check2",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_database_id_fkey",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_domain_id_check",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_domain_id_key",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_engine_check",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_pkey",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_schema_name_check",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_domain_service_id_check",
+      "parent_name": "managed_domain"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_object_check",
+      "parent_name": "managed_object"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_object_kind_check",
+      "parent_name": "managed_object"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_object_object_name_check",
+      "parent_name": "managed_object"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_object_pkey",
+      "parent_name": "managed_object"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "managed_object_schema_name_stream_id_fkey",
+      "parent_name": "managed_object"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_baseline_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_history_schema_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_history_schema_history_table_key",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_history_table_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_pkey",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_requires_framework_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_revision_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_schema_name_fkey",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_state_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_stream_id_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "constraint",
+      "object_name": "revision_stream_target_check",
+      "parent_name": "revision_stream"
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "function",
+      "object_name": "approve_domain",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "function",
+      "object_name": "begin_stream",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "function",
+      "object_name": "finish_stream",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "database_owner_database_id_key",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "database_owner_pkey",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "managed_domain_domain_id_key",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "managed_domain_pkey",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "managed_object_pkey",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "one_session_owner",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "revision_stream_history_schema_history_table_key",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "index",
+      "object_name": "revision_stream_pkey",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "table",
+      "object_name": "database_owner",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "table",
+      "object_name": "managed_domain",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "table",
+      "object_name": "managed_object",
+      "parent_name": ""
+    },
+    {
+      "schema_name": "project_meta",
+      "kind": "table",
+      "object_name": "revision_stream",
+      "parent_name": ""
+    }
+  ],
+  "metadata": {
+    "database_owner": "singleton boolean NOT NULL DEFAULT, format_version smallint NOT NULL DEFAULT, project_id text NOT NULL, environment text NOT NULL, instance_id text NOT NULL, database_name text NOT NULL, database_id uuid NOT NULL, created_at timestamp with time zone NOT NULL DEFAULT",
+    "managed_domain": "schema_name text NOT NULL, database_id uuid NOT NULL, service_id text NOT NULL, domain_id text NOT NULL, engine text NOT NULL, migration_role name NOT NULL, runtime_role name NOT NULL, approved_at timestamp with time zone NOT NULL DEFAULT",
+    "managed_object": "schema_name text NOT NULL, stream_id text NOT NULL, object_name text NOT NULL, kind text NOT NULL, parent_name text NOT NULL DEFAULT",
+    "revision_stream": "schema_name text NOT NULL, stream_id text NOT NULL, history_schema text NOT NULL, history_table text NOT NULL, baseline text NOT NULL, revision text, target text NOT NULL, requires_framework text, state text NOT NULL"
+  },
+  "framework": {
+    "sys_cache_entry": "namespace character varying(129) NOT NULL, cache_key character varying(512) NOT NULL, cache_value text NOT NULL, expires_at timestamp with time zone",
+    "sys_config": "config_id integer NOT NULL IDENTITY, config_name character varying(100) DEFAULT, config_key character varying(100) NOT NULL, config_value character varying(500) DEFAULT, config_type character(1) DEFAULT, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
+    "sys_dept": "dept_id bigint NOT NULL IDENTITY, parent_id bigint DEFAULT, ancestors character varying(50) DEFAULT, dept_name character varying(30) DEFAULT, order_num integer DEFAULT, leader character varying(20), phone character varying(11), email character varying(50), status character(1) DEFAULT, del_flag character(1) DEFAULT, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone",
+    "sys_dict_data": "dict_code bigint NOT NULL IDENTITY, dict_sort integer DEFAULT, dict_label character varying(100) DEFAULT, dict_value character varying(100) DEFAULT, dict_type character varying(100) DEFAULT, css_class character varying(100), list_class character varying(100), is_default character(1) DEFAULT, status character(1) DEFAULT, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
+    "sys_dict_type": "dict_id bigint NOT NULL IDENTITY, dict_name character varying(100) DEFAULT, dict_type character varying(100) NOT NULL, status character(1) DEFAULT, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
+    "sys_logininfor": "info_id bigint NOT NULL IDENTITY, user_name character varying(50) DEFAULT, ipaddr character varying(128) DEFAULT, login_location character varying(255) DEFAULT, browser character varying(50) DEFAULT, os character varying(50) DEFAULT, status character(1) DEFAULT, msg character varying(255) DEFAULT, login_time timestamp without time zone",
+    "sys_menu": "menu_id bigint NOT NULL IDENTITY, menu_name character varying(50) NOT NULL, parent_id bigint DEFAULT, order_num integer DEFAULT, path character varying(200) DEFAULT, component character varying(255), query character varying(255), route_name character varying(50) DEFAULT, is_frame integer DEFAULT, is_cache integer DEFAULT, menu_type character(1) DEFAULT, visible character(1) DEFAULT, status character(1) DEFAULT, perms character varying(100), icon character varying(100) DEFAULT, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500) DEFAULT",
+    "sys_oper_log": "oper_id bigint NOT NULL IDENTITY, title character varying(50) DEFAULT, business_type integer DEFAULT, method character varying(200) DEFAULT, request_method character varying(10) DEFAULT, operator_type integer DEFAULT, oper_name character varying(50) DEFAULT, dept_name character varying(50) DEFAULT, oper_url character varying(255) DEFAULT, oper_ip character varying(128) DEFAULT, oper_location character varying(255) DEFAULT, oper_param character varying(2000) DEFAULT, json_result character varying(2000) DEFAULT, status integer DEFAULT, error_msg character varying(2000) DEFAULT, oper_time timestamp without time zone, cost_time bigint DEFAULT",
+    "sys_post": "post_id bigint NOT NULL IDENTITY, post_code character varying(64) NOT NULL, post_name character varying(50) NOT NULL, post_sort integer NOT NULL, status character(1) NOT NULL, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
+    "sys_role": "role_id bigint NOT NULL IDENTITY, role_name character varying(30) NOT NULL, role_key character varying(100) NOT NULL, role_sort integer NOT NULL, data_scope character(1) DEFAULT, menu_check_strictly boolean DEFAULT, dept_check_strictly boolean DEFAULT, status character(1) NOT NULL, del_flag character(1) DEFAULT, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
+    "sys_role_dept": "role_id bigint NOT NULL, dept_id bigint NOT NULL",
+    "sys_role_menu": "role_id bigint NOT NULL, menu_id bigint NOT NULL",
+    "sys_user": "user_id bigint NOT NULL IDENTITY, dept_id bigint, user_name character varying(30) NOT NULL, nick_name character varying(30) NOT NULL, user_type character varying(2) DEFAULT, email character varying(50) DEFAULT, phonenumber character varying(11) DEFAULT, sex character(1) DEFAULT, avatar character varying(255) DEFAULT, password character varying(100) NOT NULL, session_version bigint NOT NULL DEFAULT, status character(1) DEFAULT, del_flag character(1) DEFAULT, login_ip character varying(128) DEFAULT, login_date timestamp without time zone, pwd_update_date timestamp without time zone, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
+    "sys_user_post": "user_id bigint NOT NULL, post_id bigint NOT NULL",
+    "sys_user_role": "user_id bigint NOT NULL, role_id bigint NOT NULL",
+    "sys_xinjing_identity": "id bigint NOT NULL IDENTITY, issuer character varying(32) NOT NULL, subject text NOT NULL, first_seen_at timestamp with time zone NOT NULL DEFAULT, member_id bigint"
+  }
+}

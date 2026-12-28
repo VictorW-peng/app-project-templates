@@ -11,6 +11,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -138,6 +140,11 @@ final class DatabaseTarget
             registered = false;
             return;
         }
+        var shape = JSON.readTree(resource("shape.json"));
+        var metadata = objects.stream().filter(o -> o.schema_name.equals("project_meta")).toList();
+        require(metadata.size()==shape.get("metadataObjects").size() && new HashSet<>(metadata).equals(
+            Set.of(JSON.treeToValue(shape.get("metadataObjects"), DbObject[].class))),"target");
+        checkColumns(c,"project_meta",true);
         require(exists(c,"""
             SELECT FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname='database_owner' AND c.relkind='r'
@@ -157,13 +164,33 @@ final class DatabaseTarget
             (schema_name<>? OR service_id<>'java-backend' OR domain_id<>'application' OR engine<>'flyway'))
             """,schema,schema), "target");
         registered = exists(c,"SELECT FROM project_meta.managed_domain WHERE schema_name=?", schema);
-        for (DbObject object : objects)
+        var approved = new HashSet<String>();
+        approved.add("project_meta");
+        try (var q = c.createStatement(); var rows = q.executeQuery("""
+            SELECT schema_name FROM project_meta.managed_domain
+            UNION SELECT history_schema FROM project_meta.revision_stream
+            """))
         {
-            if (object.schema_name.equals("project_meta")) continue;
-            require(exists(c,"""
-                SELECT FROM project_meta.managed_domain WHERE schema_name=?
-                UNION ALL SELECT FROM project_meta.revision_stream WHERE history_schema=?
-                """,object.schema_name,object.schema_name), "target");
+            while (rows.next()) approved.add(rows.getString(1));
+        }
+        require(objects.stream().allMatch(o -> approved.contains(o.schema_name)), "target");
+    }
+
+    static void checkColumns(Connection c, String namespace, boolean metadata) throws Exception
+    {
+        var expected = JSON.readTree(resource("shape.json")).get(metadata ? "metadata" : "framework");
+        var columns = new HashMap<String,String>();
+        try (var q = query(c,resource("columns.sql"),namespace); var rows = q.executeQuery())
+        {
+            while (rows.next()) columns.put(rows.getString(1),rows.getString(2));
+        }
+        var names = expected.fieldNames();
+        while (names.hasNext())
+        {
+            String table = names.next();
+            // The catalog comparison independently enforces exactly which tables exist at this level.
+            if (metadata || columns.containsKey(table))
+                require(expected.get(table).asText().equals(columns.get(table)),"history");
         }
     }
 

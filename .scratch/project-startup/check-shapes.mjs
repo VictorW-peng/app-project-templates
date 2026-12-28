@@ -1,0 +1,30 @@
+// Offline schema evidence from the reviewed DDL alone. No credentials or running cluster.
+import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+const { PGlite } = await import(pathToFileURL(resolve(process.argv[2])).href)
+for (const [root, schema, scripts] of [
+  ['java-backend-template/app-server/src/main/resources/db/', 'public', ['framework/V1__application.sql', 'framework/V2__xinjing.sql', 'framework/V3__agent_permission.sql']],
+  ['python-backend-template/src/app/db/startup/', 'app', ['001.sql','002.sql','003.sql']],
+]) {
+  const db = new PGlite()
+  const read = name => readFile(root + name, 'utf8')
+  try {
+    await db.exec(await read('project-meta.sql'))
+    const metadataObjects = (await db.query(await read('inventory.sql'))).rows
+    if (schema === 'app') await db.exec('CREATE SCHEMA app')
+    for (const name of scripts) {
+      await db.exec('BEGIN;\n' + (await read(name)).replace('${appSchema}', schema) + '\nCOMMIT;')
+    }
+    async function columns(namespace) {
+      const query = (await read('columns.sql')).replace('?', '$1')
+      const { rows } = await db.query(query, [namespace])
+      return Object.fromEntries(rows.map(x => [x.table_name,x.columns]))
+    }
+    const shape = { metadataObjects, metadata:await columns('project_meta'), framework:await columns(schema) }
+    const data = JSON.stringify(shape, null, 2) + '\n'
+    if (process.argv[3] === '--write') await writeFile(root+'shape.json', data)
+    else if (data !== (await read('shape.json')).replaceAll('\r\n', '\n')) throw Error('Review DDL shape changes')
+    console.log(schema, metadataObjects.length, Object.keys(shape.framework).length)
+  } finally { await db.close() }
+}

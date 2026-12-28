@@ -36,6 +36,6 @@ DATABASE_TARGET_FILE 是私有目标文件。首次非交互部署由提供方�
 
 仅审阅。不要把单个 SQL 文件直接导入目标。真实执行经同版 db-migrate 或受控 auto，按实际成功起点只应用其后的已审版本。固定库锁 (1095782476,1) 串行复核，首管另取 (1095782476,2)。不同连接双向核验随机锁。project-meta.sql 初次建立受管域，approve_domain 固定迁移与运行登录，begin_stream 和 finish_stream 记录授权目标与实际完成状态。其他域追加须事先批准，不跨域代写。运行账号无 DDL 和登记写权，历史只读，审计不得改写。新增表逐个列出允许操作，禁止默认全表授权。每次升级同时审查对象清单、角色权限、依赖与回退条件。
 
-Java 17 用 Flyway 11.14.1 核心及 PostgreSQL 模块，Apache License 2.0，两份 JAR 合计约 0.75 MiB，离线缓存需同时预置。dba-review 从同版框架与业务资源导出，原生发布另比对 JAR 内实际内容。主库实际 schema 代入 appSchema。空库到 1 为应用表、缓存、基础权限和序列，1 到 2 为芯境，2 到 3 为助手可分配权限。检查 framework/V*.sql、objects-*.json、Privileges.java 和 runtime-role.sql。Flyway 分别写 java_framework_history 和 java_business_history 的 flyway_schema_history，已完成前缀可按原计划恢复。业务目录 app-business/src/main/resources/db/business 内 plan.json 初始为空，新版按连续整数版本填写 script、objects、grants、framework。脚本名如 V1__orders.sql。
+Java 17 用 Flyway 11.14.1 核心及 PostgreSQL 模块，Apache License 2.0，两份 JAR 合计约 0.75 MiB，离线缓存需同时预置。dba-review 从同版框架与业务资源导出，原生发布另比对 JAR 内实际内容。主库实际 schema 代入 appSchema。空库到 1 为应用表、缓存、基础权限和序列，1 到 2 为芯境，2 到 3 为助手可分配权限。检查 framework/V*.sql、shape.json、objects-*.json、Privileges.java 和 runtime-role.sql。Flyway 分别写 java_framework_history 和 java_business_history 的 flyway_schema_history，已完成前缀可按原计划恢复。业务目录 app-business/src/main/resources/db/business 内 plan.json 初始为空，新版按连续整数版本填写 script、objects、grants、framework。脚本名如 V1__orders.sql。
 
 业务计划为数组，每项 objects 是该版本完整对象清单，按框架清单的 kind、object_name、parent_name 格式列出包括约束与索引在内的所有对象。grants 按表名列出逗号分隔的大写 DML 动作，framework 列出允许的非空框架版本字符串，业务需要与当前及计划版本兼容。先在派生测试库演练，再随下一版交付。框架更新不得覆盖已有业务计划和修订。空业务流不创建虚假历史。

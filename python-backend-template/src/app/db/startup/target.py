@@ -35,6 +35,21 @@ def read_json(path: Path) -> dict:
     return result
 
 
+def check_columns(conn, namespace, objects):
+    shape = json.loads((HERE / "shape.json").read_text(encoding="utf-8"))
+    metadata = namespace == "project_meta"
+    if metadata:
+        actual = [o for o in objects if o["schema_name"] == namespace]
+        require(sorted(tuple(sorted(o.items())) for o in actual)
+                == sorted(tuple(sorted(o.items())) for o in shape["metadataObjects"]))
+    sql = (HERE / "columns.sql").read_text().replace("?", ":schema")
+    rows = dict(conn.execute(text(sql), dict(schema=namespace)).tuples().all())
+    expected = shape["metadata" if metadata else "framework"]
+    for name, definition in expected.items():
+        if metadata or name in rows:
+            require(rows.get(name) == definition, "history")
+
+
 @dataclass(frozen=True)
 class Target:
     file: Path
@@ -85,6 +100,7 @@ def inspect(conn: Connection, environment: str) -> Target:
     if not conn.scalar(text("SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname='project_meta'")):
         require(not objects and not (binding and "database_id" in binding))
     else:
+        check_columns(conn, "project_meta", objects)
         require(conn.scalar(text("""
             SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname IN
