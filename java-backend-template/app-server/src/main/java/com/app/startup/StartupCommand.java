@@ -10,6 +10,19 @@ public final class StartupCommand
     {
         try (var c = DatabaseTarget.connect())
         {
+            if ("db-migrate".equals(action))
+            {
+                Migration.deploy(c);
+                System.out.println("Migration finished and runtime privileges verified.");
+                return 0;
+            }
+            if ("prepare".equals(action) && "disabled".equals(System.getenv("DATABASE_MIGRATION_MODE")))
+            {
+                c.setReadOnly(true);
+                DatabaseTarget.require(FirstAdmin.ready(c,FirstAdmin.channel()), "admin");
+                System.out.println("External database management. Version not verified.");
+                return 0;
+            }
             if ("admin-init".equals(action) || "prepare".equals(action))
             {
                 if ("prepare".equals(action)) Migration.prepare(c);
@@ -31,7 +44,7 @@ public final class StartupCommand
                     System.out.println("External database management. Version not verified.");
                 else if ("production".equals(System.getenv("APP_ENV")))
                 {
-                    DatabaseTarget.require(!"auto".equals(System.getenv("DATABASE_MIGRATION_MODE")), "permission");
+                    DatabaseTarget.require("validate".equals(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")), "permission");
                     c.setReadOnly(true);
                     new DatabaseTarget(c).validate(c);
                 }
@@ -51,7 +64,8 @@ public final class StartupCommand
             else if ("db-validate".equals(action))
             {
                 target.validate(c);
-                System.out.println("Database validated.");
+                System.out.println(FirstAdmin.ready(c,FirstAdmin.channel()) ? "Database and administrator ready."
+                    : "Database validated. Administrator pending. Run admin-init.");
             }
             else return 2;
             return 0;

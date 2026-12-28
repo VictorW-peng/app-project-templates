@@ -14,9 +14,9 @@
 
 ## 最近验证
 
-- 2026-12-28，Windows 独立临时专库从空库 prepare、受控首管重跑、登录、me、退出及旧会话拒绝通过。另验结构已就绪后用 admin-init 恢复。未验证真实芯境、Redis 和生产双身份。
+- 2026-12-28，Windows 独立临时专库从空库 prepare、受控首管重跑、登录、me、退出及旧会话拒绝通过。另验结构已就绪后用 admin-init 恢复。Windows local 下以生产分权方式实测 db-migrate 和运行账号登录，派生业务升级只读拒绝旧版、升级后原首管保留、业务新增表按清单授权。真实芯境、Redis、Linux 生产未验。
 
-- 2026-12-28，Windows JDK 17，Flyway 11.14.1 在 PostgreSQL 17 专库完成三版首迁与重跑，只读检查历史、角色和待开通状态。首管与生产启动仍待验证。
+- 2026-12-28，Windows JDK 17，Flyway 11.14.1 在 PostgreSQL 17 专库完成三版首迁与重跑，只读检查历史、角色和待开通状态。Linux 生产启动待验证。
 
 - 2026-12-28，Windows 隔离副本构建后，对 PostgreSQL 17 专库执行 db-inspect 和 db-validate。空库检查成功，版本校验拒绝，两次均未创建对象。
 

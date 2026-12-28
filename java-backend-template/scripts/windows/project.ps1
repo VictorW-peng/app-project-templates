@@ -97,7 +97,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
     Get-MavenTools
     $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {
-        { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-validate') } {
+        { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-migrate','db-validate') } {
             Import-JavaEnvironment $Environment
             if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
             if ($Action -eq 'prepare') { Invoke-Maven @('-Dmaven.test.skip=true', 'package') }

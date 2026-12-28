@@ -20,6 +20,7 @@ def run():
     parser.add_argument("credentials", type=Path)
     parser.add_argument("action")
     parser.add_argument("result", type=int)
+    parser.add_argument("--migration-file", type=Path)
     parser.add_argument("--runtime", action="store_true")
     parser.add_argument("--bind", action="store_true")
     parser.add_argument("--login", action="store_true")
@@ -35,6 +36,12 @@ def run():
     project = "test-startup"
     target = args.directory.resolve() / ".runtime" / "targets" / (args.credentials.stem + ".json")
     env.update(PROJECT_ID=project, DATABASE_TARGET_FILE=str(target))
+    if args.runtime:
+        env["DATABASE_MIGRATION_MODE"] = "validate"
+    if args.migration_file:
+        assert args.runtime
+        env["DATABASE_MIGRATION_CREDENTIAL_FILE"] = str(args.migration_file.resolve())
+        env["DATABASE_MIGRATION_MODE"] = "validate"
     if java:
         env.update(DATABASE_URL=f"jdbc:postgresql://{host}:{port}/{db}", DATABASE_USERNAME=role["username"],
                    DATABASE_PASSWORD=role["password"], TOKEN_SECRET=os.urandom(32).hex())
@@ -75,11 +82,25 @@ def run():
             result = subprocess.run([*command, args.action, "local"], cwd=args.directory, env=env,
                                     capture_output=True, timeout=300)
             assert password.encode() not in result.stdout + result.stderr
+        assert config["migration"]["password"].encode() not in result.stdout + result.stderr
         assert role["password"].encode() not in result.stdout + result.stderr
+        if b"Database action blocked" in result.stdout + result.stderr:
+            for code in (b"permission", b"config", b"execution", b"history", b"target", b"admin"):
+                if b"(" + code + b")" in result.stdout + result.stderr:
+                    print("Blocked:", code.decode())
         if args.action in {"db-inspect", "db-validate"} or args.result != 0:
             assert state() == before, "unexpected schema change"
         print(name, args.action, "exit", result.returncode, "objects", len(before), "->", len(state()))
         assert result.returncode == args.result
+        if args.runtime and args.result == 0 and args.action == "db-migrate":
+            schema = "public" if java else "app"
+            audit = "sys_oper_log" if java else "sys_access_audit"
+            assert not conn.execute("SELECT has_database_privilege(current_database(),'CREATE')").fetchone()[0]
+            assert not conn.execute("SELECT has_schema_privilege(%s, 'CREATE')", (schema,)).fetchone()[0]
+            assert conn.execute("SELECT has_table_privilege(%s,'INSERT')", (schema+"."+audit,)).fetchone()[0]
+            assert not conn.execute("SELECT has_table_privilege(%s,'UPDATE,DELETE,TRUNCATE')", (schema+"."+audit,)).fetchone()[0]
+            assert not conn.execute("SELECT has_table_privilege('project_meta.managed_domain','UPDATE,INSERT,DELETE')").fetchone()[0]
+            print("Runtime DDL, audit and metadata permissions OK")
         if not args.login:
             return
         assert args.action == "prepare"

@@ -19,8 +19,6 @@ import org.springframework.jdbc.datasource.AbstractDataSource;
 final class Migration
 {
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final String HISTORY = "java_framework_history";
-    private static final String VERSION = "3";
     record Item(String kind, String object_name, String parent_name) {}
 
     static void execute(Connection c, String sql, Object... params) throws SQLException
@@ -47,7 +45,7 @@ final class Migration
     {
         long first = RANDOM.nextLong() & Long.MAX_VALUE;
         long second = RANDOM.nextLong() & Long.MAX_VALUE;
-        require(first != second, "target");
+        require(first != 0 && second != 0 && first != second, "target");
         long pidA = Long.parseLong(scalar(a,"SELECT pg_backend_pid()"));
         long pidB = Long.parseLong(scalar(b,"SELECT pg_backend_pid()"));
         require(exists(a,"SELECT 1 WHERE pg_try_advisory_lock(?)", first), "target");
@@ -61,6 +59,8 @@ final class Migration
             finally { execute(b,"SELECT pg_advisory_unlock(?)", second); }
         }
         finally { execute(a,"SELECT pg_advisory_unlock(?)", first); }
+        require(pidA==Long.parseLong(scalar(a,"SELECT pg_backend_pid()"))
+            && pidB==Long.parseLong(scalar(b,"SELECT pg_backend_pid()")), "target");
         require(!observed(b,pidA,first) && !observed(a,pidB,second), "target");
     }
 
@@ -121,112 +121,185 @@ final class Migration
         if (target.id != null)
             require(exists(c,"SELECT FROM project_meta.database_owner WHERE instance_id=?",approved.instance_id()),"target");
         UUID id = target.id == null ? UUID.randomUUID() : target.id;
-        migrate(c,target,approved,id);
+        migrate(c,target,approved,id,scalar(c,"SELECT session_user"),null);
         persist(target,approved,id);
         new DatabaseTarget(c).validate(c);
     }
 
-    static int history(Connection c, DatabaseTarget t) throws Exception
+    record Login(String jdbc_url, String username, String password)
     {
-        int level = 0;
-        if (exists(c,"SELECT 1 WHERE to_regclass('java_framework_history.flyway_schema_history') IS NOT NULL"))
+        Connection open() throws SQLException
         {
-            try (var q = c.createStatement(); var rows = q.executeQuery("""
-                SELECT version,success,script FROM java_framework_history.flyway_schema_history
-                WHERE installed_rank > 0 ORDER BY installed_rank
-                """))
-            {
-                var scripts = List.of("V1__application.sql","V2__xinjing.sql","V3__agent_permission.sql");
-                while (rows.next())
-                {
-                    require(level < scripts.size() && scripts.get(level).equals(rows.getString(3))
-                        && rows.getBoolean(2) && Integer.toString(++level).equals(rows.getString(1)), "history");
-                }
-            }
+            endpoint(jdbc_url);
+            require(!username.isBlank() && !password.isBlank(), "config");
+            return java.sql.DriverManager.getConnection(jdbc_url,username,password);
         }
-        Set<Item> actual = new HashSet<>();
-        for (DbObject obj : t.objects)
+
+        static Login read() throws Exception
         {
-            if (obj.schema_name().equals(t.schema)) actual.add(new Item(obj.kind(),obj.object_name(),obj.parent_name()));
+            var file = Path.of(required("DATABASE_MIGRATION_CREDENTIAL_FILE")).toAbsolutePath().normalize();
+            for (Path p=file; p!=null; p=p.getParent()) require(!Files.isSymbolicLink(p),"permission");
+            require(Files.isRegularFile(file) && Files.size(file)<=65536,"permission");
+            if (Files.getFileStore(file).supportsFileAttributeView("posix"))
+                require(Files.getPosixFilePermissions(file).stream().allMatch(p -> p.name().startsWith("OWNER_")),"permission");
+            return JSON.readValue(file.toFile(),Login.class);
         }
-        Set<Item> expected = level == 0 ? Set.of() :
-            Set.of(JSON.readValue(resource("objects-"+Math.min(level,2)+".json"),Item[].class));
-        require(actual.equals(expected), "history");
-        return level;
     }
 
-    private static void migrate(Connection c, DatabaseTarget t, Binding approval, UUID id) throws Exception
+    static void deploy(Connection runtime) throws Exception
     {
-        int level = history(c,t);
-        boolean pending = false;
+        require(Set.of("auto","validate").contains(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")),"permission");
+        runtime.setReadOnly(true);
+        var pre = new DatabaseTarget(runtime);
+        require(pre.binding!=null && pre.binding.dedicated(),"target");
+        String role = scalar(runtime,"SELECT session_user");
+        Login login = Login.read();
+        try (var c = login.open())
+        {
+            String owner = scalar(c,"SELECT session_user");
+            require(!role.equals(owner) && login.username.equals(owner),"permission");
+            sameDatabase(runtime,c);
+            lock(c);
+            sameDatabase(runtime,c);
+            var t = new DatabaseTarget(c,login.jdbc_url);
+            var checked = new DatabaseTarget(runtime);
+            require(t.schema.equals(checked.schema) && t.binding.equals(pre.binding) && t.binding.equals(checked.binding)
+                && java.util.Objects.equals(t.id,checked.id) && pre.route.equals(checked.route),"target");
+            Privileges.role(c,role,owner,t.environment);
+            UUID id = t.id==null ? UUID.randomUUID() : t.id;
+            migrate(c,t,t.binding,id,role,login);
+            sameDatabase(runtime,c);
+            persist(t,t.binding,id);
+            new DatabaseTarget(runtime).validate(runtime);
+        }
+    }
+
+    static java.util.Map<Stream,Stream.State> inspect(Connection c, DatabaseTarget t, String role, String owner) throws Exception
+    {
+        var plans = Stream.plans();
+        var states = new java.util.LinkedHashMap<Stream,Stream.State>();
         if (t.registered)
         {
-            require(exists(c,"SELECT FROM project_meta.managed_domain WHERE schema_name=? AND migration_role=session_user",
-                t.schema), "permission");
-            try (var q = query(c,"SELECT * FROM project_meta.revision_stream WHERE schema_name=? AND stream_id='framework'",t.schema);
-                 var row = q.executeQuery())
-            {
-                if (row.next())
-                {
-                    require(HISTORY.equals(row.getString("history_schema"))
-                        && "flyway_schema_history".equals(row.getString("history_table")), "history");
-                    pending = "preparing".equals(row.getString("state"));
-                    if (pending) require(VERSION.equals(row.getString("target")), "history");
-                    else require(Integer.toString(level).equals(row.getString("revision")), "history");
-                }
-                else require(level == 0, "history");
-            }
+            require(exists(c,"""
+                SELECT FROM project_meta.managed_domain WHERE schema_name=? AND migration_role::text=?
+                 AND runtime_role::text=?
+                """,t.schema,owner,role),"permission");
+            require(!exists(c,"SELECT FROM project_meta.revision_stream WHERE schema_name=? AND stream_id NOT IN ('framework',?)",
+                t.schema,plans.get(plans.size()-1).name()),"history");
         }
-        else require(level == 0, "history");
-        if (level == 3 && !pending) return;
-        c.setAutoCommit(false);
-        try
+        Set<Item> expected = new HashSet<>();
+        int framework = 0;
+        for (var plan : plans)
         {
-            if (t.id == null)
+            var state = plan.inspect(c,t);
+            states.put(plan,state);
+            if (plan.name().equals("framework")) framework=state.level();
+            else
             {
-                try (var statement = c.createStatement()) { statement.execute(resource("project-meta.sql")); }
-                execute(c,"""
-                    INSERT INTO project_meta.database_owner(project_id,environment,instance_id,database_name,database_id)
-                    VALUES (?,?,?,current_database(),?)
-                    """,t.project,t.environment,approval.instance_id(),id);
+                if (state.level()>0) require(plan.at(state.level()).framework().contains(Integer.toString(framework)),"history");
+                for (int i=Math.max(1,state.level()); i<=plan.head(); i++)
+                    require(plan.at(i).framework().contains(Integer.toString(plans.get(0).head())),"history");
             }
-            if (!t.registered)
-                execute(c,"SELECT project_meta.approve_domain(?,'java-backend','application','flyway',session_user::text,session_user::text)",t.schema);
-            if (!pending)
-            {
-                if (level == 0) execute(c,"CREATE SCHEMA java_framework_history");
-                execute(c,"""
-                    SELECT project_meta.begin_stream(?,'framework','java_framework_history','flyway_schema_history',
-                       '1',?, '3',NULL,?::jsonb)
-                    """,t.schema,level == 0 ? null : Integer.toString(level),resource("objects-2.json"));
-            }
-            c.commit();
+            expected.addAll(plan.objects(state.level()));
+            if (!owner.equals(role)) plan.permissions(c,t.schema,role,state.origin(),state.origin(),false);
+            Set<Item> history = new HashSet<>();
+            for (DbObject o : t.objects)
+                if (o.schema_name().equals(plan.history())) history.add(new Item(o.kind(),o.object_name(),o.parent_name()));
+            require((state.level()==0 && history.isEmpty()) || history.equals(Set.of(
+                new Item("table","flyway_schema_history",""),new Item("index","flyway_schema_history_pk",""),
+                new Item("index","flyway_schema_history_s_idx",""),
+                new Item("constraint","flyway_schema_history_pk","flyway_schema_history"))),"history");
         }
-        catch (Exception error) { c.rollback(); throw error; }
-        finally { c.setAutoCommit(true); }
-        var source = new AbstractDataSource()
+        Set<Item> actual = new HashSet<>();
+        for (DbObject o : t.objects)
+            if (o.schema_name().equals(t.schema)) actual.add(new Item(o.kind(),o.object_name(),o.parent_name()));
+        require(actual.equals(expected),"history");
+        return states;
+    }
+
+    static void validate(Connection c, DatabaseTarget t) throws Exception
+    {
+        String role = scalar(c,"SELECT session_user");
+        String owner = scalar(c,"SELECT migration_role FROM project_meta.managed_domain WHERE schema_name=?",t.schema);
+        Privileges.role(c,role,owner,t.environment);
+        if (!role.equals(owner))
+            for (String table : List.of("database_owner","managed_domain","revision_stream","managed_object"))
+                Privileges.table(c,role,"project_meta",table,"SELECT",false);
+        inspect(c,t,role,owner).forEach((plan,state) ->
+            require(state.level()==plan.head() && !state.pending(),"history"));
+    }
+
+    private static void migrate(Connection c, DatabaseTarget t, Binding approval, UUID id, String role, Login login) throws Exception
+    {
+        String owner = scalar(c,"SELECT session_user");
+        var states = inspect(c,t,role,owner);
+        for (var entry : states.entrySet())
         {
-            @Override public Connection getConnection() throws SQLException
+            Stream plan = entry.getKey();
+            Stream.State state = entry.getValue();
+            if (state.level()==plan.head() && !state.pending()) continue;
+            c.setAutoCommit(false);
+            try
             {
-                Connection physical = connect();
-                try
+                if (t.id == null)
                 {
-                    sameDatabase(c,physical);
-                    require(t.schema.equals(scalar(physical,"SELECT current_schema()")), "target");
-                    return physical;
+                    try (var statement = c.createStatement()) { statement.execute(resource("project-meta.sql")); }
+                    execute(c,"""
+                        INSERT INTO project_meta.database_owner(project_id,environment,instance_id,database_name,database_id)
+                        VALUES (?,?,?,current_database(),?)
+                        """,t.project,t.environment,approval.instance_id(),id);
                 }
-                catch (RuntimeException | SQLException error) { physical.close(); throw error; }
+                if (!t.registered)
+                    execute(c,"SELECT project_meta.approve_domain(?,'java-backend','application','flyway',session_user::text,?)",t.schema,role);
+                if (!state.pending())
+                {
+                    if (state.level()==0) execute(c,"CREATE SCHEMA "+plan.history());
+                    var deps = plan.dependencies(t.schema,plan.head());
+                    execute(c,"""
+                        SELECT project_meta.begin_stream(?,?,?,'flyway_schema_history','1',?,?,?,?::jsonb)
+                        """,t.schema,plan.name(),plan.history(),state.level()==0 ? null : Integer.toString(state.level()),
+                        Integer.toString(plan.head()),deps==null ? null : JSON.writeValueAsString(deps),
+                        JSON.writeValueAsString(plan.objects(plan.head())));
+                }
+                c.commit();
             }
-            @Override public Connection getConnection(String username, String password) throws SQLException
+            catch (Exception error) { c.rollback(); throw error; }
+            finally { c.setAutoCommit(true); }
+            String schema=t.schema;
+            var source = new AbstractDataSource()
             {
-                throw new SQLException("Explicit connection overrides are prohibited");
+                @Override public Connection getConnection() throws SQLException
+                {
+                    Connection physical = login==null ? connect() : login.open();
+                    try
+                    {
+                        sameDatabase(c,physical);
+                        require(schema.equals(scalar(physical,"SELECT current_schema()"))
+                            && owner.equals(scalar(physical,"SELECT session_user")), "target");
+                        return physical;
+                    }
+                    catch (RuntimeException | SQLException error) { physical.close(); throw error; }
+                }
+                @Override public Connection getConnection(String username, String password) throws SQLException
+                {
+                    throw new SQLException("Explicit connection overrides are prohibited");
+                }
+            };
+            Flyway.configure().dataSource(source).defaultSchema(plan.history()).schemas(plan.history())
+                .locations("classpath:db/"+plan.name()).createSchemas(false).baselineOnMigrate(false)
+                .target(Integer.toString(plan.head())).cleanDisabled(true).outOfOrder(false).validateOnMigrate(true)
+                .placeholders(java.util.Map.of("appSchema",schema)).load().migrate();
+            t = new DatabaseTarget(c,t.url);
+            require(inspect(c,t,role,owner).get(plan).level()==plan.head(),"history");
+            c.setAutoCommit(false);
+            try
+            {
+                if (!role.equals(owner)) plan.permissions(c,schema,role,state.origin(),plan.head(),true);
+                execute(c,"SELECT project_meta.finish_stream(?,?,?)",schema,plan.name(),Integer.toString(plan.head()));
+                c.commit();
             }
-        };
-        Flyway.configure().dataSource(source).defaultSchema(HISTORY).schemas(HISTORY)
-            .locations("classpath:db/framework").createSchemas(false).baselineOnMigrate(false)
-            .cleanDisabled(true).outOfOrder(false).validateOnMigrate(true)
-            .placeholders(java.util.Map.of("appSchema",t.schema)).load().migrate();
-        require(history(c,new DatabaseTarget(c)) == 3, "history");
-        execute(c,"SELECT project_meta.finish_stream(?,'framework','3')",t.schema);
+            catch (Exception error) { c.rollback(); throw error; }
+            finally { c.setAutoCommit(true); }
+        }
     }
 }

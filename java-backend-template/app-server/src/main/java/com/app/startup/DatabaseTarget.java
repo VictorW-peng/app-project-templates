@@ -34,7 +34,7 @@ final class DatabaseTarget
     final String project = required("PROJECT_ID");
     final String environment = required("APP_ENV");
     final Path file = Path.of(required("DATABASE_TARGET_FILE")).toAbsolutePath().normalize();
-    final String url = required("DATABASE_URL");
+    final String url;
     final URI endpoint;
     final Binding binding;
     final String schema;
@@ -95,6 +95,12 @@ final class DatabaseTarget
 
     DatabaseTarget(Connection c) throws Exception
     {
+        this(c, required("DATABASE_URL"));
+    }
+
+    DatabaseTarget(Connection c, String url) throws Exception
+    {
+        this.url = url;
         endpoint = endpoint(url);
         require(project.matches("[a-z][a-z0-9]*(-[a-z0-9]+)*")
             && Set.of("local","test","production").contains(environment), "config");
@@ -164,15 +170,6 @@ final class DatabaseTarget
     void validate(Connection c) throws Exception
     {
         require(registered && binding != null && id.equals(binding.database_id), "target");
-        require(Migration.history(c,this) == 3,"history");
-        require(exists(c,"""
-            SELECT FROM project_meta.revision_stream WHERE schema_name=? AND stream_id='framework'
-            AND state='ready' AND revision='3' AND history_schema='java_framework_history'
-            AND history_table='flyway_schema_history'
-            """,schema), "history");
-        require(exists(c,"""
-            SELECT FROM java_framework_history.flyway_schema_history
-            WHERE version='3' AND success
-            """), "history");
+        Migration.validate(c,this);
     }
 }
