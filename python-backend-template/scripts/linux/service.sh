@@ -15,7 +15,7 @@ read_config() {
     [[ "$line" =~ ^(export[[:space:]]+)?([A-Z][A-Z0-9_]*)=(.*)$ ]] || fail "Invalid assignment in $path"
     key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
     case "$key" in
-      PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
+      FIRST_ADMIN_FILE|DATABASE_MIGRATION_CREDENTIAL_FILE|PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
         fail "Reserved configuration key: $key" ;;
     esac
     if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then value="${value:1:-1}"; fi

@@ -2,6 +2,12 @@
 import argparse
 import json
 import os
+import atexit
+import select
+import socket
+import socketserver
+import threading
+import tempfile
 from pathlib import Path
 import subprocess
 
@@ -10,6 +16,7 @@ from sqlalchemy.engine import URL
 parser = argparse.ArgumentParser()
 parser.add_argument("directory", type=Path)
 parser.add_argument("credentials", type=Path)
+parser.add_argument("--forward", action="store_true")
 args = parser.parse_args()
 config = json.loads(args.credentials.read_text())
 java = "java" in args.directory.name
@@ -26,6 +33,36 @@ if not target.exists():
                                              database_oid=config["database_oid"])]), file)
 env = {k:v for k,v in os.environ.items() if k.upper() in {
     "SYSTEMROOT","PATH","OS","TEMP","TMP","PATHEXT","JAVA_HOME","USERPROFILE","HOME"}}
+if args.forward:
+    assert host == "127.0.0.1"
+    upstream = (host, port)
+
+    class Relay(socketserver.BaseRequestHandler):
+        def handle(self):
+            with socket.create_connection(upstream, timeout=20) as server:
+                while True:
+                    readable, _, _ = select.select([self.request, server], [], [], 90)
+                    if not readable:
+                        return
+                    for sock in readable:
+                        data = sock.recv(65536)
+                        if not data:
+                            return
+                        (self.request if sock is server else server).sendall(data)
+
+    relay = socketserver.ThreadingTCPServer((host, 0), Relay)
+    relay.daemon_threads = True
+    threading.Thread(target=relay.serve_forever, daemon=True).start()
+    atexit.register(relay.server_close)
+    atexit.register(relay.shutdown)
+    port = relay.server_address[1]
+    binding = json.loads(target.read_text())
+    assert binding["database_id"]
+    binding["approved_routes"].append({**binding["approved_routes"][0], "port":port})
+    temporary = tempfile.TemporaryDirectory()
+    atexit.register(temporary.cleanup)
+    target = Path(temporary.name) / "approval.json"
+    target.write_text(json.dumps(binding))
 env.update(PROJECT_ID=project, DATABASE_TARGET_FILE=str(target), DATABASE_MIGRATION_MODE="auto")
 if java:
     env.update(APP_ENV="production",DATABASE_URL=f"jdbc:postgresql://{host}:{port}/{db}",
@@ -34,7 +71,7 @@ if java:
         return [str(Path(env["JAVA_HOME"])/"bin/java.exe"),"-jar","app-server/target/java-backend-template.jar","--startup-action="+action]
 else:
     url = URL.create("postgresql+psycopg", role["username"], role["password"], host, port, db)
-    env.update(APP__ENV="production", DATABASE__URL=url.render_as_string(hide_password=False), PYTHONPATH="src")
+    env.update(APP__ENV="production", AUTH__WEB_ORIGINS="https://app.invalid", DATABASE__URL=url.render_as_string(hide_password=False), PYTHONPATH="src")
     def command(action):
         return [str((args.directory/".venv-windows/Scripts/python.exe").resolve()),"-B","-m","app.bootstrap.database",action]
 

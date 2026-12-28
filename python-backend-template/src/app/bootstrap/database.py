@@ -16,9 +16,13 @@ def startup(engine, settings):
         mode = os.getenv("DATABASE_MIGRATION_MODE")
         if mode != "disabled":
             if settings.app.env == "production":
-                require(mode in (None, "validate"), "permission")
-                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-                inspect(conn, settings.app.env).validate(conn)
+                if mode == "auto":
+                    from app.db.startup.handoff import receive
+                    receive(conn, settings.app.env)
+                else:
+                    require(mode in (None, "validate"), "permission")
+                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                    inspect(conn, settings.app.env).validate(conn)
             else:
                 from app.db.startup.migration import prepare
                 prepare(conn, settings.app.env)
@@ -38,6 +42,15 @@ def run(action: str) -> None:
     engine = build_engine(settings.database)
     try:
         with engine.connect() as conn:
+            if action == "db-receive":
+                from app.db.startup.handoff import receive
+                receive(conn, settings.app.env)
+                return
+            if action == "db-handoff":
+                require(settings.app.env == "production" and os.getenv("DATABASE_MIGRATION_MODE") == "auto", "permission")
+                from app.db.startup.deploy import deploy
+                deploy(conn, settings.app.env, handoff=True)
+                return
             if action == "db-migrate":
                 require(os.getenv("DATABASE_MIGRATION_MODE") != "disabled", "permission")
                 from app.db.startup.deploy import deploy
@@ -76,7 +89,7 @@ def run(action: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "db-migrate", "prepare", "admin-init"}:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "db-migrate", "db-handoff", "db-receive", "prepare", "admin-init"}:
         sys.exit(2)
     try:
         run(sys.argv[1])

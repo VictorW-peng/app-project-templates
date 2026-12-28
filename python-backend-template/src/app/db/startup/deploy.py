@@ -53,7 +53,7 @@ def same_database(a, b):
             and pid_a == pid(a) and pid_b == pid(b))
 
 
-def deploy(runtime, environment):
+def deploy(runtime, environment, *, handoff=False):
     runtime.exec_driver_sql("SET TRANSACTION READ ONLY")
     pre = inspect(runtime, environment)
     require(pre.binding and pre.binding["dedicated"])
@@ -61,7 +61,7 @@ def deploy(runtime, environment):
     url = credential()
     engine = create_engine(url, poolclass=NullPool, connect_args=dict(connect_timeout=10), hide_parameters=True)
     try:
-        with engine.begin() as conn:
+        with engine.connect() as conn:
             same_database(conn, runtime)
             owner = conn.scalar(text("SELECT session_user"))
             require(owner == url.username and owner != role, "permission")
@@ -75,7 +75,12 @@ def deploy(runtime, environment):
             check_role(conn, owner, role, environment)
             dbid = migrate(conn, target, target.binding, role)
             same_database(conn, runtime)
-        persist(target, target.binding, dbid)
-        inspect(runtime, environment).validate(runtime)
+            conn.commit()
+            persist(target, target.binding, dbid)
+            actual = inspect(runtime, environment)
+            actual.validate(runtime)
+            if handoff:
+                from app.db.startup.handoff import offer
+                offer(conn, role, actual)
     finally:
         engine.dispose()
