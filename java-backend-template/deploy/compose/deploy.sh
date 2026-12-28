@@ -4,7 +4,7 @@ if [[ ${2:-} == --load && $# == 3 && "$3" != /* ]]; then set -- "$1" "$2" "$PWD/
 cd "$(dirname -- "$0")"
 ROOT="$(pwd -P)"
 fail() { echo "$*" >&2; exit 1; }
-usage() { fail "Usage: bash deploy.sh prepare (--pull | --load FILE) | check | activate"; }
+usage() { fail "Usage: bash deploy.sh prepare (--pull | --load FILE) | check | activate | activate-auto"; }
 [[ -r release.env ]] || fail 'Missing release.env'
 declare -A release=()
 while IFS='=' read -r key value || [[ -n "$key" ]]; do
@@ -53,6 +53,9 @@ check_release() {
      grep -E '^[[:space:]]*(export[[:space:]]+)?APP_ENV[[:space:]]*=' "$APP_ENV_FILE" | grep -Ev "=[[:space:]]*(['\"]?)production\\1[[:space:]]*$" >/dev/null; then
     fail 'Conflicting environment in production configuration.'
   fi
+  if grep -Eq '^[[:space:]]*(export[[:space:]]+)?(FIRST_ADMIN_FILE|DATABASE_MIGRATION_CREDENTIAL_FILE)[[:space:]]*=' "$APP_ENV_FILE"; then
+    fail 'Do not put one-time pointers in the runtime configuration.'
+  fi
   compose config --quiet || fail 'Invalid production Compose configuration.'
   compose run --rm --no-deps -T --pull never app check </dev/null >/dev/null 2>&1 ||
     fail 'Preflight failed. Check runtime settings, permissions and dependencies.'
@@ -69,6 +72,25 @@ case "${1:-}" in
       [[ "$loaded" == "Loaded image: $RELEASE_IMAGE" ]] || fail 'Unexpected archive image.'
     else usage; fi
     verify_image ;;
+  activate-auto)
+    [[ $# == 1 && "${DATABASE_MIGRATION_MODE-}" == auto ]] || usage
+    secret="${DATABASE_MIGRATION_CREDENTIAL_FILE:?Supply the migration credential path}"
+    unset DATABASE_MIGRATION_CREDENTIAL_FILE FIRST_ADMIN_FILE
+    [[ "$secret" == /* && -f "$secret" && ! -L "$secret" && "$secret" != *:* ]] || fail 'Require an absolute private credential path.'
+    check_release
+    real_secret=$(realpath -e "$secret")
+    target_dir=$(realpath -e "${DATABASE_TARGET_DIR:-$ROOT/.runtime/targets}")
+    [[ "$real_secret" != "$target_dir/"* ]] || fail 'Credential must be outside the runtime target mount.'
+    {
+      if compose run --rm --no-deps -T --pull never -e DATABASE_MIGRATION_MODE=auto \
+          -v "$target_dir:/app/.runtime/targets:rw" -v "$secret:/run/migration.json:ro" -e DATABASE_MIGRATION_CREDENTIAL_FILE=/run/migration.json \
+          app db-handoff </dev/null; then
+        printf 'done\n'
+      else
+        printf 'failed\n'
+        exit 1
+      fi
+    } | compose run --rm --no-deps --service-ports -T --pull never -e DATABASE_MIGRATION_MODE=auto app ;;
   check|activate)
     [[ $# == 1 ]] || usage
     check_release

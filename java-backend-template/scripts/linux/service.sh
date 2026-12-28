@@ -18,7 +18,7 @@ read_config() {
     [[ ! -v "seen[$key]" ]] || fail "Duplicate configuration key: $key"
     seen[$key]=1
     case "$key" in
-      PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
+      FIRST_ADMIN_FILE|DATABASE_MIGRATION_CREDENTIAL_FILE|PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
         fail "Reserved configuration key: $key" ;;
     esac
     if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then value="${value:1:-1}"; fi

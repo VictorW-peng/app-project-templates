@@ -23,7 +23,7 @@ ENVIRONMENT=local
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
-  run|start|restart|build|check|prepare|admin-init|db-inspect|db-prepare|db-migrate|db-validate)
+  run|start|restart|build|check|prepare|admin-init|db-inspect|db-prepare|db-handoff|db-migrate|db-validate)
     (( $# <= 1 )) || invalid
     if [[ "$ACTION" == build ]]; then
       ENVIRONMENT=production
@@ -43,7 +43,30 @@ if [[ "$ACTION" == logs ]]; then
   [[ ! -L "$RUNTIME" && ! -L "$CONTROL_LOG_FILE" && -f "$CONTROL_LOG_FILE" ]] || fail 'No regular service log.'
   exec tail -n 100 -f -- "$CONTROL_LOG_FILE"
 fi
-if [[ "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect || "$ACTION" == db-prepare || "$ACTION" == db-migrate || "$ACTION" == db-validate ]]; then
+# Production auto runs in the foreground under the deployment supervisor.
+# Read the pointer here and only export it to the short job.
+if [[ "$ACTION" == run && "$ENVIRONMENT" == production && -v DATABASE_MIGRATION_CREDENTIAL_FILE ]]; then
+  secret="$DATABASE_MIGRATION_CREDENTIAL_FILE"
+  unset DATABASE_MIGRATION_CREDENTIAL_FILE FIRST_ADMIN_FILE
+  load_env "$ROOT/.env.production"
+  [[ "${DATABASE_MIGRATION_MODE-validate}" == auto ]] || fail 'Credentials are only accepted by a migration job.'
+  [[ "$EUID" == 0 && -f "$secret" && ! -L "$secret" && "$secret" == /* ]] || fail 'Require a protected absolute credential file and privileged launcher.'
+  : "${SERVICE_MIGRATION_USER:?Set the short job OS user}" "${SERVICE_RUNTIME_USER:?Set the service OS user}"
+  [[ "$(id -u "$SERVICE_MIGRATION_USER")" != 0 && "$(id -u "$SERVICE_RUNTIME_USER")" != 0 ]] || fail 'Require non-root users.'
+  runuser -u "$SERVICE_MIGRATION_USER" -- test -r "$secret" || fail 'Job cannot read credential file.'
+  runuser -u "$SERVICE_RUNTIME_USER" -- test ! -r "$secret" || fail 'Runtime can read credential file.'
+  {
+    if DATABASE_MIGRATION_CREDENTIAL_FILE="$secret" runuser --preserve-environment -u "$SERVICE_MIGRATION_USER" -- bash service.sh db-handoff production; then
+      printf 'done\n'
+    else
+      printf 'failed\n'
+      exit 1
+    fi
+  } | runuser --preserve-environment -u "$SERVICE_RUNTIME_USER" -- bash service.sh run production
+  exit $?
+fi
+if [[ "$ACTION" == db-handoff && "$ENVIRONMENT" != production ]]; then invalid; fi
+if [[ "$ACTION" == db-handoff || "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect || "$ACTION" == db-prepare || "$ACTION" == db-migrate || "$ACTION" == db-validate ]]; then
   load_env "$ROOT/.env.$ENVIRONMENT"
   [[ "$APP_ENV" == "$ENVIRONMENT" ]] || fail "Conflicting APP_ENV."
   if [[ ! -f pom.xml ]]; then JAR=app.jar; fi

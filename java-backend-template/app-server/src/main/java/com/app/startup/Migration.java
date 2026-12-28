@@ -146,7 +146,7 @@ final class Migration
         }
     }
 
-    static void deploy(Connection runtime) throws Exception
+    static void deploy(Connection runtime, java.io.PrintStream channel) throws Exception
     {
         require(Set.of("auto","validate").contains(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")),"permission");
         runtime.setReadOnly(true);
@@ -170,7 +170,9 @@ final class Migration
             migrate(c,t,t.binding,id,role,login);
             sameDatabase(runtime,c);
             persist(t,t.binding,id);
-            new DatabaseTarget(runtime).validate(runtime);
+            var actual = new DatabaseTarget(runtime);
+            actual.validate(runtime);
+            if (channel!=null) Handoff.offer(c,role,actual,channel);
         }
     }
 

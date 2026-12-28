@@ -10,9 +10,23 @@ public final class StartupCommand
     {
         try (var c = DatabaseTarget.connect())
         {
+            if ("db-handoff".equals(action))
+            {
+                DatabaseTarget.require("production".equals(System.getenv("APP_ENV"))
+                    && "auto".equals(System.getenv("DATABASE_MIGRATION_MODE")), "permission");
+                var pipe = System.out;
+                System.setOut(System.err);
+                Migration.deploy(c,pipe);
+                return 0;
+            }
+            if ("db-receive".equals(action))
+            {
+                Handoff.receive(c);
+                return 0;
+            }
             if ("db-migrate".equals(action))
             {
-                Migration.deploy(c);
+                Migration.deploy(c,null);
                 System.out.println("Migration finished and runtime privileges verified.");
                 return 0;
             }
@@ -44,7 +58,8 @@ public final class StartupCommand
                     System.out.println("External database management. Version not verified.");
                 else if ("production".equals(System.getenv("APP_ENV")))
                 {
-                    DatabaseTarget.require("validate".equals(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")), "permission");
+                    if ("auto".equals(System.getenv("DATABASE_MIGRATION_MODE"))) Handoff.receive(c);
+                    else DatabaseTarget.require("validate".equals(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")), "permission");
                     c.setReadOnly(true);
                     new DatabaseTarget(c).validate(c);
                 }
