@@ -58,6 +58,14 @@ export const appModules: AppModule[] = import.meta.env.DEV
 
 独立页改用 `routes` 注册 `/chat`、`/chat/*`，两条都声明 `shell: false` 及 `permission: 'business:agent:use'`，再给 `nav` 增加同权的 `/chat` 链接。守卫在调用页面加载器之前检查权限。台账与助手授权独立，角色表单仅接受服务端目录中的确切业务码。目录缺项时保留既有授权并暂停编辑。
 
+## 首次启动与模型状态
+
+未安装助手或仅 API 时保留现有业务入口，不注册聊天组件。由初始化器装配界面后，当前会话仍由选定的会话服务提供。助手只有在打开界面、核验当前授权后才请求同源 `GET {prefix}/app`。侧栏不触发额外登录。独立权限 `business:agent:use` 不随追加默认授给普通用户。
+
+`model_configured` 仅描述服务端模型配置。为 false 时发送前提示未配置，缺失时提示无法核实，保留当前用户草稿并停用发送和重试。已获权请求若遇 503 `model_not_configured` 同样处理，复核后再决定是否放行。登录与工装查询仍按原权限工作。401、403 或换人须走身份清理，不能当作缺模型。模型地址、令牌、桥接令牌和数据库配置都不进入浏览器。
+
+本机原生桥接使用受控回环地址。Compose 需要容器可达且证书链受信的 HTTPS 服务，无法满足时使用本机原生回环。不要将宿主回环地址直接放入容器，不关闭证书校验。根路径与子路径均通过宿主运行时的 API 基址访问，代理保持在通用业务路由之前。
+
 ## 身份事件
 
 基座在登录、退出、切换账号、会话恢复失败时发布事件；模块在挂载时订阅：
@@ -87,4 +95,5 @@ Java 独立网页通过 `useCan` 获取当前权限。复核期间没有可用�
 | `tests/unit/module-registry.test.ts` | 目录 ↔ 注册表一一对应、id 唯一、nav 引用真实路由 |
 | `tests/contract/import-boundaries.test.mjs` | base/shared/app 不 import modules（含动态 import） |
 | `tests/contract/proxy-declarations.test.mjs` | devProxy 声明与 vite 规则一致、顺序正确 |
+| `tests/e2e/agent-drawer.spec.ts` | 普通宿主不预取聊天。派生侧栏覆盖模型状态、草稿、换人与重连 |
 | `build:budget` | 生产包不包含 devOnly 模块，总量不超过预算 |

@@ -27,12 +27,52 @@ if (drawer) {
   });
   const app = {
     viewer_key: 'mock-view',
+    model_configured: true,
     name: '助手',
     welcome: '请提问',
     suggestions: [],
     tools: [],
   };
   const viewerChanged = { status: 409, json: { code: 'viewer_changed', detail: '身份更换' } };
+
+  test('unconfigured model leaves the ledger usable and preserves a local draft', async ({
+    page,
+  }) => {
+    await installAuthApiMock(page, true);
+    let configured = false;
+    let posts = 0;
+    const notice = '模型尚未配置，暂时无法发送';
+    await page.route('**/api/agent/app', (route) =>
+      route.fulfill({ json: { ...app, model_configured: configured } }),
+    );
+    await page.route('**/api/agent/runs', (route) => {
+      posts++;
+      return route.fulfill({
+        status: 503,
+        json: { code: 'model_not_configured', detail: notice },
+      });
+    });
+    await page.goto(base + 'app');
+    await expect(page.getByText('定位夹具')).toBeVisible();
+    await page.getByRole('button', { name: '智能助手' }).click();
+    const box = page.getByRole('textbox', { name: '本轮问题' });
+    const send = page.getByRole('button', { name: '发送', exact: true });
+    await box.fill('稍后发送');
+    await expect(box).toHaveAccessibleDescription(notice);
+    await expect(send).toBeDisabled();
+    await box.press('Enter');
+    expect(posts).toBe(0);
+    configured = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(send).toBeEnabled();
+    await send.click();
+    await expect(box).toHaveAccessibleDescription(notice);
+    await expect(send).toBeDisabled();
+    await expect(box).toHaveValue('稍后发送');
+    expect(posts).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('定位夹具')).toBeVisible();
+  });
 
   async function holdNext(page: Page, url: string) {
     let release!: () => void;
