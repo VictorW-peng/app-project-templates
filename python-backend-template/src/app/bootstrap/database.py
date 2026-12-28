@@ -12,7 +12,7 @@ def healthy(engine, settings):
     try:
         with engine.connect() as conn:
             conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-            if os.getenv("DATABASE_MIGRATION_MODE") != "disabled":
+            if settings.database_migration_mode != "disabled":
                 inspect(conn, settings.app.env).validate(conn)
             return ready(conn, settings)
     except Exception:
@@ -22,10 +22,10 @@ def healthy(engine, settings):
 def startup(engine, settings):
     require(not any(key in os.environ for key in ("FIRST_ADMIN_FILE", "DATABASE_MIGRATION_CREDENTIAL_FILE")), "permission")
     if settings.database.dialect != "postgresql":
-        require(os.getenv("DATABASE_MIGRATION_MODE") in {None, "disabled", "validate"}, "oracle-dba")
+        require(settings.database_migration_mode in {None, "disabled", "validate"}, "oracle-dba")
         return
     with engine.connect() as conn:
-        mode = os.getenv("DATABASE_MIGRATION_MODE")
+        mode = settings.database_migration_mode
         if mode != "disabled":
             if settings.app.env == "production":
                 if mode == "auto":
@@ -47,11 +47,10 @@ def startup(engine, settings):
 def run(action: str) -> None:
     settings = get_settings()
     if settings.database.dialect != "postgresql" and action == "prepare":
-        require(os.getenv("DATABASE_MIGRATION_MODE") in {None, "disabled", "validate"}, "oracle-dba")
+        require(settings.database_migration_mode in {None, "disabled", "validate"}, "oracle-dba")
         print("Oracle uses the external DBA process. Version not verified.")
         return
     require(settings.database.dialect == "postgresql", "oracle-dba")
-    require(os.getenv("DATABASE_MIGRATION_MODE", "validate") in {"auto", "validate", "disabled"}, "config")
     engine = build_engine(settings.database)
     try:
         with engine.connect() as conn:
@@ -60,17 +59,17 @@ def run(action: str) -> None:
                 receive(conn, settings.app.env)
                 return
             if action == "db-handoff":
-                require(settings.app.env == "production" and os.getenv("DATABASE_MIGRATION_MODE") == "auto", "permission")
+                require(settings.app.env == "production" and settings.database_migration_mode == "auto", "permission")
                 from app.db.startup.deploy import deploy
                 deploy(conn, settings.app.env, handoff=True)
                 return
             if action == "db-migrate":
-                require(os.getenv("DATABASE_MIGRATION_MODE") != "disabled", "permission")
+                require(settings.database_migration_mode != "disabled", "permission")
                 from app.db.startup.deploy import deploy
                 deploy(conn, settings.app.env)
                 print("Migration finished and runtime privileges verified.")
                 return
-            if os.getenv("DATABASE_MIGRATION_MODE") == "disabled" and action != "db-validate":
+            if settings.database_migration_mode == "disabled" and action != "db-validate":
                 require(action == "prepare", "permission")
                 conn.exec_driver_sql("SET TRANSACTION READ ONLY")
                 require(ready(conn, settings), "admin")

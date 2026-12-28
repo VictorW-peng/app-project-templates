@@ -9,6 +9,7 @@ from uuid import uuid4
 from alembic import command
 from sqlalchemy import Connection, text
 
+from app.core.config import get_settings
 from app.db.startup.permissions import tables
 from app.db.startup.streams import current, plans
 from app.db.startup.target import HERE, Target, inspect, read_json, require
@@ -101,7 +102,8 @@ def prepare(conn: Connection, environment: str):
     pre = inspect(conn, environment)
     conn.rollback()
     approval = approve(pre)
-    mode = os.getenv("DATABASE_MIGRATION_MODE", "auto" if environment == "local" and approval["dedicated"] else "validate")
+    mode = get_settings().database_migration_mode or (
+        "auto" if environment == "local" and approval["dedicated"] else "validate")
     if mode == "validate":
         conn.exec_driver_sql("SET TRANSACTION READ ONLY")
         pre.validate(conn)

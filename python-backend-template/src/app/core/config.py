@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, EnvSettingsSource, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
 from app.db.dialect import DatabaseDialect, database_dialect
@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     )
 
     app: AppSettings
+    project_id: str = ""
+    database_target_file: str = ""
+    database_migration_mode: Literal["auto", "validate", "disabled"] | None = None
     auth: AuthSettings = Field(default_factory=AuthSettings)
     auth_login_mode: Literal["local", "xinjing"] = "local"
     xj_entry_enabled: bool = False
@@ -191,7 +194,36 @@ def get_settings() -> Settings:
         raise ValueError("APP__ENV must be local, test or production")
     defaults = Path(__file__).resolve().parents[3] / f".env.{environment}"
     files = (defaults, defaults.parent / ".env.private", defaults.parent / f".env.{environment}.local")
+    values = {}
     for path in files:
         if path.is_symlink():
             raise ValueError("Linked configuration is not supported")
-    return Settings(_env_file=files)
+        if not path.exists():
+            continue
+        seen = set()
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            match = re.fullmatch(r"(?:export\s+)?([A-Z][A-Z0-9_]*)=(.*)", line)
+            if not match:
+                raise ValueError("Invalid configuration assignment")
+            key, value = match.groups()
+            if key in seen or key in {"FIRST_ADMIN_FILE", "DATABASE_MIGRATION_CREDENTIAL_FILE"}:
+                raise ValueError("Duplicate or reserved configuration key")
+            seen.add(key)
+            if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+                value = value[1:-1]
+            values[key.lower()] = value
+    source = EnvSettingsSource(Settings)
+    source.env_vars = values | dict(source.env_vars)
+    settings = Settings(**source())
+    if not re.fullmatch("[a-z][a-z0-9]*(-[a-z0-9]+)*", settings.project_id):
+        raise ValueError("Invalid PROJECT_ID")
+    if settings.database.dialect == "postgresql":
+        name = settings.database_target_file
+        if (not name or name.strip() != name or "REPLACE_WITH_" in name or "\x00" in name
+                or not Path(name).name or Path(name).is_dir() or Path(name).is_symlink()):
+            raise ValueError("Invalid DATABASE_TARGET_FILE")
+    elif settings.database_migration_mode == "auto":
+        raise ValueError("Oracle requires the DBA workflow")
+    return settings

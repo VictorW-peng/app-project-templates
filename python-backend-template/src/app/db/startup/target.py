@@ -1,12 +1,12 @@
 """PostgreSQL target and catalog checks. No revision tool or DDL on this path."""
 from dataclasses import dataclass
 import json
-import os
 from pathlib import Path
-import re
 from uuid import UUID
 
 from sqlalchemy import Connection, text
+
+from app.core.config import get_settings
 
 HERE = Path(__file__).parent
 FIELDS = {"format", "project_id", "environment", "instance_id", "database_name",
@@ -71,10 +71,10 @@ class Target:
 
 
 def inspect(conn: Connection, environment: str) -> Target:
-    project = os.environ.get("PROJECT_ID", "")
-    require(re.fullmatch("[a-z][a-z0-9]*(-[a-z0-9]+)*", project), "config")
-    require(environment in ("local", "test", "production"), "config")
-    path = Path(os.environ["DATABASE_TARGET_FILE"]).absolute()
+    settings = get_settings()
+    require(environment == settings.app.env, "config")
+    project = settings.project_id
+    path = Path(settings.database_target_file).absolute()
     require(not any(p.is_symlink() or p.is_junction() for p in (path, *path.parents)))
     binding = read_json(path) if path.exists() else None
     url = conn.engine.url

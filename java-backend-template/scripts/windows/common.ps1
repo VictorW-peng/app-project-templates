@@ -76,6 +76,10 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
     } finally { $process.Dispose() }
 }
 
+# PowerShell 5.1 removes empty process values. Keep precedence independently.
+$script:LoadedKeys = @{}
+foreach ($key in [Environment]::GetEnvironmentVariables('Process').Keys) { $script:LoadedKeys[$key] = $true }
+
 function Import-DataEnv([string]$Path, [switch]$Required) {
     # Dotenv values are data. Never execute the contents as PowerShell or Bash.
     if (-not (Test-Path -LiteralPath $Path)) {
@@ -96,7 +100,11 @@ function Import-DataEnv([string]$Path, [switch]$Required) {
         if ($value.Contains('$(') -or $value.Contains('`') -or $value.Contains('${')) {
             throw 'Shell expressions are unsupported in Windows configuration; use literal values or process environment variables.'
         }
-        if ($null -eq [Environment]::GetEnvironmentVariable($key, 'Process')) {
+        if (-not $script:LoadedKeys.ContainsKey($key)) {
+            $script:LoadedKeys[$key] = $true
+            if ($value.Length -eq 0 -and $key -in @('PROJECT_ID','DATABASE_TARGET_FILE','DATABASE_MIGRATION_MODE','DATABASE_PASSWORD','DATABASE__URL')) {
+                throw "Empty configuration key: $key"
+            }
             [Environment]::SetEnvironmentVariable($key, $value, 'Process')
         }
     }

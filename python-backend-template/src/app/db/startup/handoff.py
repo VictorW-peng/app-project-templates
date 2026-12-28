@@ -6,6 +6,7 @@ import time
 
 from sqlalchemy import text
 
+from app.core.config import get_settings
 from app.db.startup.target import inspect, require
 
 RESPONSE = 1 << 61
@@ -35,7 +36,7 @@ def offer(job, role, target):
 
 def receive(runtime, environment):
     require(not sys.stdin.isatty() and environment == "production"
-            and os.getenv("DATABASE_MIGRATION_MODE") == "auto"
+            and get_settings().database_migration_mode == "auto"
             and "DATABASE_MIGRATION_CREDENTIAL_FILE" not in os.environ, "permission")
     line = sys.stdin.readline(256)
     require(line.startswith("handoff "), "permission")

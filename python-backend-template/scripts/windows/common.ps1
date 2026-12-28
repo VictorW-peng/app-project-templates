@@ -76,24 +76,35 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
     } finally { $process.Dispose() }
 }
 
+# PowerShell 5.1 removes empty process values. Keep precedence independently.
+$script:LoadedKeys = @{}
+foreach ($key in [Environment]::GetEnvironmentVariables('Process').Keys) { $script:LoadedKeys[$key] = $true }
+
 function Import-DataEnv([string]$Path, [switch]$Required) {
     # Dotenv values are data. Never execute the contents as PowerShell or Bash.
     if (-not (Test-Path -LiteralPath $Path)) {
         if ($Required) { throw 'Required configuration file is missing; prepare the documented local configuration.' }
         return
     }
+    $seen = @{}
     foreach ($line in [IO.File]::ReadAllLines($Path)) {
         if ($line -match '^\s*(#|$)') { continue }
         if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { throw 'Invalid configuration assignment.' }
         $key = $Matches[1]; $value = $Matches[2].Trim()
         if ($key -in @('FIRST_ADMIN_FILE','DATABASE_MIGRATION_CREDENTIAL_FILE')) { throw 'One-time file pointers cannot be stored in environment files.' }
+        if ($seen.ContainsKey($key)) { throw "Duplicate configuration key: $key" }
+        $seen[$key] = $true
         if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
             $value = $value.Substring(1, $value.Length - 2)
         }
-        if ($value.Contains('$(') -or $value.Contains('`') -or $value.Contains('${')) {
+        if ($value.Contains('$(') -or $value.Contains('`')) {
             throw 'Shell expressions are unsupported in Windows configuration; use literal values or process environment variables.'
         }
-        if ($null -eq [Environment]::GetEnvironmentVariable($key, 'Process')) {
+        if (-not $script:LoadedKeys.ContainsKey($key)) {
+            $script:LoadedKeys[$key] = $true
+            if ($value.Length -eq 0 -and $key -in @('PROJECT_ID','DATABASE_TARGET_FILE','DATABASE_MIGRATION_MODE','DATABASE_PASSWORD','DATABASE__URL')) {
+                throw "Empty configuration key: $key"
+            }
             [Environment]::SetEnvironmentVariable($key, $value, 'Process')
         }
     }
