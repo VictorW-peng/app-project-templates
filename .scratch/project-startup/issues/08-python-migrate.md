@@ -12,4 +12,4 @@ Blocked by: 06 Python 应用域检查与拒绝
 
 ## Comments
 
-2026-12-28 平台批准拆分。
+2026-12-28 Windows 隔离副本，依赖锁新增 Alembic 1.20.1、Mako、MarkupSafe。公开 db-prepare 先失败，实库首迁关系数 0→62，二次 62→62，db-validate 成功。复核 003、88 项清单、三角色、零成员、零助手授权。自审确认同事务迁移，不启动 HTTP。就绪门禁随 10，故障、并发和生产另验。

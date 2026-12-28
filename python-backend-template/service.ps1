@@ -5,7 +5,7 @@ if (-not $Action -or $Action -in @('help','-h','--help')) {
     Write-Output @'
 Usage: .\service.ps1 <action> [argument]
   install
-  db-inspect | db-validate [local|test]
+  db-inspect | db-prepare | db-validate [local|test]
   check | run | start | restart [local|test]
   stop | status | logs
   build [local|test|production]
@@ -20,7 +20,7 @@ switch ($Action) {
     'install' {
         if ($Option) { throw 'Unexpected install argument.' }
     }
-    { $_ -in @('db-inspect','db-validate','check','run','start','restart') } {
+    { $_ -in @('db-inspect','db-prepare','db-validate','check','run','start','restart') } {
         if ($Option -and $Option -notin @('local','test')) { throw 'Windows runtime supports local and test only.' }
         if ($Option) { $environmentName = $Option.ToLowerInvariant() }
     }

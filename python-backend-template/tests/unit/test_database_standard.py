@@ -135,11 +135,12 @@ def test_example_table_follows_database_naming_and_audit_baseline() -> None:
     ]
 
 
-def test_database_schema_management_is_external_to_the_backend() -> None:
+def test_legacy_dba_scripts_are_separate_from_postgresql_revisions() -> None:
     compatibility_standard = (
         BACKEND_ROOT / COMPATIBILITY_STANDARD_RELATIVE
     ).read_text(encoding="utf-8")
 
     assert not (BACKEND_ROOT / "migrations").exists()
     assert not (BACKEND_ROOT / "alembic.ini").exists()
-    assert "数据库结构由外部 DBA" in compatibility_standard
+    assert "Oracle 数据库结构由外部 DBA" in compatibility_standard
+    assert "Alembic" in compatibility_standard

@@ -11,7 +11,7 @@ WITH objects AS (
     SELECT p.tableoid,p.oid,p.pronamespace,p.proname,'function','' FROM pg_catalog.pg_proc p
     UNION ALL
     SELECT k.tableoid,k.oid,c.relnamespace,k.conname,'constraint',c.relname
-    FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid=k.conrelid
+    FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid=k.conrelid WHERE k.contype <> 'n'
     UNION ALL
     SELECT t.tableoid,t.oid,c.relnamespace,t.tgname,'trigger',c.relname
     FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid WHERE NOT t.tgisinternal

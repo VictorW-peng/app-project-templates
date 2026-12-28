@@ -14,6 +14,11 @@ def run(action: str) -> None:
     engine = build_engine(settings.database)
     try:
         with engine.connect() as conn:
+            if action == "db-prepare":
+                from app.db.startup.migration import prepare
+                prepare(conn, settings.app.env)
+                print("Database prepared. Verify the first administrator before starting.")
+                return
             conn.exec_driver_sql("SET TRANSACTION READ ONLY")
             target = inspect(conn, settings.app.env)
             if action == "db-inspect":
@@ -28,7 +33,7 @@ def run(action: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate"}:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare"}:
         sys.exit(2)
     try:
         run(sys.argv[1])

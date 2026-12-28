@@ -4,9 +4,14 @@ from pathlib import Path
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_backend_artifact_excludes_database_migration_tooling() -> None:
+def test_backend_artifact_carries_only_reviewed_migration_tooling() -> None:
     build = (BACKEND_ROOT / "scripts/package.py").read_text(encoding="utf-8")
 
+    startup = BACKEND_ROOT / "src/app/db/startup"
+    assert (startup / "framework/env.py").is_file()
+    assert (startup / "project-meta.sql").is_file()
+    assert len(list((startup / "framework/versions").glob("*.py"))) >= 3
+    assert "src/app/db/startup" in build
     assert not (BACKEND_ROOT / "alembic.ini").exists()
     assert not (BACKEND_ROOT / "migrations").exists()
     assert not (BACKEND_ROOT / "scripts" / "migrate.py").exists()
@@ -35,7 +40,7 @@ def test_database_initialization_inputs_are_documented_for_dba() -> None:
     ).read_text(encoding="utf-8")
 
 
-def test_application_startup_never_runs_database_migrations() -> None:
+def test_application_does_not_execute_dba_scripts_or_uncontrolled_migrations() -> None:
     starts = (
         BACKEND_ROOT / "service.sh",
         BACKEND_ROOT / "scripts/linux/project.sh",

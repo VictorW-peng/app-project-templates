@@ -101,7 +101,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Remove-Outputs $targets
             Write-Output 'Build/check outputs removed; configuration, virtual environment and runtime retained.'
         }
-        { $_ -in @('db-inspect','db-validate','check') } {
+        { $_ -in @('db-inspect','db-prepare','db-validate','check') } {
             $env:PYTHONDONTWRITEBYTECODE = '1'
             Assert-PythonReady
             Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
