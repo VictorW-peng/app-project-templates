@@ -1,3 +1,44 @@
+function Get-MavenInputs {
+    # Compare the exact public inputs used by this installation. Keep Windows state separate from Linux.
+    $lines = foreach ($name in @('pom.xml','app-common/pom.xml','app-core/pom.xml','app-system/pom.xml',
+                                 'app-business/pom.xml','app-server/pom.xml','.mvn/maven-settings.xml')) {
+        $file = Assert-SafePath (Join-Path $script:Root $name)
+        if (-not [IO.File]::Exists($file)) { throw 'Missing Maven build input.' }
+        $name + ':' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
+    }
+    return $lines -join "`n"
+}
+
+function Get-MavenReceipt {
+    $path = Assert-SafePath (Join-Path $script:Runtime 'maven-inputs')
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.LinkType -or $item.PSIsContainer)) { throw 'Refusing a linked Maven receipt.' }
+    return $path
+}
+
+function Save-MavenInputs([string]$Value) {
+    $path = Get-MavenReceipt
+    $tmp = Assert-SafePath (Join-Path $script:Runtime ([IO.Path]::GetRandomFileName()))
+    $stream = [IO.FileStream]::new($tmp, 'CreateNew', 'Write', 'None')
+    try {
+        try {
+            $bytes = $script:Utf8.GetBytes($Value)
+            $stream.Write($bytes,0,$bytes.Length)
+        } finally { $stream.Dispose() }
+        if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp,$path,[NullString]::Value) }
+        else { [IO.File]::Move($tmp,$path) }
+    } finally {
+        if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
+    }
+}
+
+function Assert-MavenInstalled {
+    $path = Get-MavenReceipt
+    if (-not [IO.File]::Exists($path) -or [IO.File]::ReadAllText($path) -cne (Get-MavenInputs)) {
+        throw 'Missing or outdated Maven inputs. Run service.ps1 install first.'
+    }
+}
+
 function Get-MavenTools {
     $mvn = Require-Tool 'mvn.cmd'
     $mavenHome = Split-Path -Parent (Split-Path -Parent $mvn)
@@ -78,6 +119,7 @@ function Assert-BackendConfiguration([string]$Environment, [switch]$ReadOnly) {
         if ($env:AUTH_LOGIN_MODE -ne 'xinjing') { throw 'Invalid AUTH_LOGIN_MODE.' }
         foreach ($key in @('XJ_PUBLIC_KEY_FILE','XJ_KID','XJ_AUDIENCE','XJ_RESOURCE_CODE')) { Assert-Setting $key }
         if (-not (Test-Path -LiteralPath $env:XJ_PUBLIC_KEY_FILE -PathType Leaf)) { throw 'Invalid XJ_PUBLIC_KEY_FILE.' }
+        if ($env:XJ_FIRST_VISIT -cnotin @('pending','prelinked','base_role')) { throw 'Invalid XJ_FIRST_VISIT.' }
         if ($env:XJ_FIRST_VISIT -eq 'base_role') { Assert-Setting XJ_BASE_ROLE_KEY }
     } elseif ($env:XJ_ENTRY_ENABLED -ne 'false') { throw 'Invalid XJ_ENTRY_ENABLED.' }
     if ($ReadOnly) { return }
@@ -107,10 +149,17 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             if ($LASTEXITCODE) { throw 'Database action failed.' }
         }
         'check' {
+            Assert-MavenInstalled
             Assert-BackendConfiguration $Environment -ReadOnly
             Write-Output 'Configuration and toolchain checked. Database and external resources not contacted.'
         }
-        'install' { Invoke-Maven @('--update-snapshots', 'dependency:go-offline') }
+        'install' {
+            $inputs = Get-MavenInputs
+            Save-MavenInputs 'installing'
+            Invoke-Maven @('--update-snapshots', 'dependency:go-offline')
+            if ($inputs -cne (Get-MavenInputs)) { throw 'Maven inputs changed during install. Repeat installation.' }
+            Save-MavenInputs $inputs
+        }
         'verify' {
             foreach ($path in @('app-system/src/main/resources/mapper', 'app-core/src/main/resources/cache', 'app-business/src/main/resources/mapper')) {
                 $files = @(Get-ChildItem -LiteralPath (Join-Path $script:Root $path) -File -Recurse -Filter '*.xml')

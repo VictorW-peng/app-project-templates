@@ -534,6 +534,43 @@
       "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
     },
     {
+      "key": "XJ_FIRST_VISIT",
+      "kind": "enum",
+      "sensitive": false,
+      "scope": "runtime",
+      "when": {
+        "login_mode": [
+          "xinjing"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private",
+          "private",
+          "public"
+        ],
+        "compose": [
+          "container_process",
+          "container_private",
+          "environment_private",
+          "private",
+          "public"
+        ],
+        "deployment": [
+          "runtime_injection"
+        ]
+      },
+      "purpose": "芯境首次访问策略",
+      "remedy": "选择已有首访策略，base_role 另须核准基础角色",
+      "choices": [
+        "pending",
+        "prelinked",
+        "base_role"
+      ]
+    },
+    {
       "key": "XJ_BASE_ROLE_KEY",
       "kind": "string",
       "sensitive": true,

@@ -44,6 +44,7 @@ validate_runtime() {
       required_value XJ_AUDIENCE
       required_value XJ_RESOURCE_CODE
       [[ -f "$XJ_PUBLIC_KEY_FILE" && -r "$XJ_PUBLIC_KEY_FILE" ]] || fail "Invalid XJ_PUBLIC_KEY_FILE."
+      [[ "${XJ_FIRST_VISIT-}" =~ ^(pending|prelinked|base_role)$ ]] || fail "Invalid XJ_FIRST_VISIT."
       if [[ "${XJ_FIRST_VISIT-}" == base_role ]]; then required_value XJ_BASE_ROLE_KEY; fi ;;
     false) ;;
     *) fail "Invalid XJ_ENTRY_ENABLED." ;;
