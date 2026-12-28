@@ -2,6 +2,28 @@
 
 2026-12-29，应用模板工作树 feat/project-startup。规格、设计和 18 张工单的批准记录在同目录。只记录本仓自测，不代表独立评审、正式发布或三仓验收。平台负责锁定三仓版本及后续联验。
 
+## 第 1 轮问题修复与实施人复测
+
+下面记录 0f41b97 之后的实施人复测。原始评审历史由平台保留，独立复核与关单仍由平台处理。涉及专库的用例只连接平台授权的临时 PostgreSQL 17.12，原始登录材料仅由测试进程读取。
+
+| 编号及工单 | 修正和实际复测 | 边界与取舍 |
+| --- | --- | --- |
+| R01 · 03、06、16 | 35450c2。新增用例先复现独立入口对未加引号的 `${x} #value` 二次解析。共用加载器验证四层优先级、显式空值、重复键、保留指针和 test 私有 auto。check-standalone.py 用隔离副本直调 check_config.py，缺项、非法项目名和重复键被拒，字面值通过。仅将真实运行连接放进程，项目和绑定走私有覆盖，直接执行 python -m app.bootstrap.database 的 db-inspect 和 db-validate 通过。 | 未启动生产 Web 镜像。Oracle 仍走独立流程。 |
+| R02 · 02、03 | 35450c2、6db0c24。check-overrides.py 在 Windows PowerShell 5.1 先复现两端上层空数据库值被旧值覆盖，修后两端 check 均拒绝，重复键、空项目和空目标文件也拒绝。正常配置通过。 | 进程键和已选文件键独立记录，避免 PowerShell 删除空环境变量后回退。 |
+| R03 · 11–14、18 | 41b8537。两套分权库在框架 3 或 003 加业务 1 或 001 起点，隔离副本增加框架列和业务新修订。仅升级框架、同号改依赖均拒绝，登记版本及对象不变。构造业务 SQL 失败，Java 两流保持 preparing，Python 回滚。修正未成功的测试修订后按同目标重跑，升至 4 或 004 和业务 2 或 002，再升业务 3 或 003。另验外部未升级流约束、实际 head 交接及错误 head 拒绝。 | 未采用同号放宽的建议，v1 的 begin_stream 禁止原号重写。兼容性变化必须新增业务修订，见 protocol-v1/README.md。按版本核对结构快照，已发布修订不改。 |
+| R04 · 11、12 | 41b8537。两端 PG 分权运行方实测既有表从读插到读插改再到只读，普通视图和物化视图可查询，显式序列 nextval 成功且 setval 拒绝。Java 菜单无增删改权，实际 UPDATE 被拒，空库首管登录后仍可分配角色、工装查询、撤权并立即验证 403。 | 仅显式列入的序列给直接 USAGE 或 USAGE,SELECT。标识列无需直接序列权。各受管序列核对不可重置。 |
+| R05 · 11、13、14 | 52d510b、41b8537。平台硬化空库的运行方 current_schema() 为空。修前 Java 首迁拒绝且对象为零，修后分权首迁通过。两个后端均实测异址同库、非 Web production 短任务交接、缺凭据、缺本次任务、目标版本不符和重放拒绝。两端在结束短任务前同步解锁。check-target-mode.py 在禁网 Python 3.13 临时容器内以不同非 root UID 实测写回、运行方只读和第三用户拒绝，运行方不能读任务文件。 | 脚本改用 runuser 默认切换用户环境，事先配专用组与 0640 核准文件。容器仅测 Python 文件隔离，Java POSIX 权限路径、Linux 双用户整套托管与切回 validate 重启仍缺实机证据。 |
+| R06 · 02、03、15、16 | 6db0c24。两端 Windows 临时专库经 service.ps1 -Json 对 check、db-inspect、db-validate、db-migrate、db-prepare、prepare、admin-init 逐一验证单行脱敏结果和初始化器 result.schema.json，含空库校验阻塞、首管 pending 和 ready。运行、登录、授权与撤权、退出及 stop 通过。PowerShell 5.1 另验 0、1、2。WSL 两套 service-contract.sh 用隔离替身验七项 --json 分派、噪声隔离及三种返回码。 | 无机器选项仍走真实终端。Linux 动作用替身验证分派，未连真实库。 |
+| R07 · 01、15、16 | 41b8537。清理 STATUS 过时条目，两份声明统一指向 docs/startup.md。Java 原生包实际还缺少此文件，已补复制。check-native-guide.py 在 WSL 组装临时原生 tar 并按声明读出同版说明与 V4 审阅输入。Python 重新构建 production index，核对说明、004.sql、objects-004.json。 | Java 复用 Windows 构建的 JAR，跳过 Linux 依赖下载和编译。未发布，WSL 缺 Git，正式标签夹具未跑。 |
+| R08 · 02、06、09、10 | 41b8537。Python 仅允许登记的额外历史 schema，含正反例。Java Windows 模拟 POM 变化，prepare、build、start 均在 Maven 调用前拒绝。旧版两端实测运行账号可插入成员 1 与角色 2 的关系，探测事务回滚。新增 4、004 约束后测试两个方向均触发 CheckViolation，完整对象清单在 PGlite 重建一致。 | 未采用改写原 SQL 的做法。历史数据冲突会阻塞升级，须受审处置。当前应用域只允许一种后端，额外历史域测试用只读目录替身，不伪造跨后端共存登记。 |
+| 跨仓换行 · 01、07、18 | 41b8537。平台复现 Windows 派生项目共享函数体为 CRLF。本仓旧测试库只读对照为 LF。仅在 Java 执行共享 project-meta.sql 前规范 CRLF，隔离副本模拟 Windows 检出。check-meta-source.py 确认构建 JAR 内资源仍为 CRLF，实际 db-prepare 从空库首迁和另一个生产短任务空库的三个 pg_proc.prosrc 均与受审 LF 正文逐字相同。 | 未改共享 DDL、旧 Flyway 修订或已有库。历史等价换行识别由 Agent 侧处理，最终跨仓追加由平台复验。 |
+
+两端在隔离副本复跑 Windows service.ps1 verify。Java 146 项含 6 跳过，无失败或错误，另跑 tests/ops/test_startup.py 2 通过，最终 JAR 与审阅资料逐件一致。Python 186 通过、18 跳过，模板 7 通过，ruff 与安装锁校验通过。Java 业务夹具还原后发现旧 Maven 输出保留测试脚本，已在本次隔离副本通过 service.ps1 clean 重新构建并核对 JAR。Python 配置字段白名单测试首次失败，补入三项通用配置名后复跑通过。
+
+复现升级时先在隔离副本使用 52d510b 的服务和 business-fixture.py，运行分权 db-migrate 和 admin-init，再用 check-upgrade.py 的 before 核对。每步恢复本版受管文件并保留旧业务脚本，按顺序运行 upgrade-fixture.py 的 unchanged、rewrite、fail、compatible、narrow，每步均重新构建并运行 db-migrate。前两步预期写前拒绝，第三步用 check-upgrade.py failed 核对，最后两步分别核对 after 和 narrow。夹具只用于一次性测试库，不能用于已有环境。
+
+三仓固定版本、真实 Agent 同库追加、模型与身份提供方、Redis、Oracle、完整生产托管和备份恢复证据由平台继续统筹。下表保留首次交审前的实际验证范围。
+
 ## 独立验证
 
 | 范围 | 验证层与结果 | 尚缺的证据 |
