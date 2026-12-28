@@ -96,7 +96,24 @@ final class Migration
             JSON.writeValue(tmp.toFile(), new Binding(1,t.project,t.environment,approved.instance_id(),t.database,
                 id,approved.dedicated(),approved.domains(),approved.approved_routes()));
             if (t.binding == null) Files.move(tmp,t.file);
-            else Files.move(tmp,t.file,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            else
+            {
+                var posix = java.nio.file.attribute.PosixFileAttributeView.class;
+                var view = Files.getFileAttributeView(t.file,posix,java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                if (view != null)
+                {
+                    var attrs = view.readAttributes();
+                    var rights = java.nio.file.attribute.PosixFilePermissions.fromString("rw-r-----");
+                    if (attrs.permissions().contains(java.nio.file.attribute.PosixFilePermission.GROUP_READ))
+                    {
+                        require(rights.containsAll(attrs.permissions()) && Files.getOwner(tmp).equals(attrs.owner()),"permission");
+                        var output = Files.getFileAttributeView(tmp,posix);
+                        output.setGroup(attrs.group());
+                        output.setPermissions(rights);
+                    }
+                }
+                Files.move(tmp,t.file,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         }
         finally { Files.deleteIfExists(tmp); }
     }
@@ -150,7 +167,7 @@ final class Migration
     {
         require(Set.of("auto","validate").contains(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")),"permission");
         runtime.setReadOnly(true);
-        var pre = new DatabaseTarget(runtime);
+        var pre = new DatabaseTarget(runtime, required("DATABASE_URL"),true);
         require(pre.binding!=null && pre.binding.dedicated(),"target");
         String role = scalar(runtime,"SELECT session_user");
         Login login = Login.read();
@@ -162,8 +179,8 @@ final class Migration
             lock(c);
             sameDatabase(runtime,c);
             var t = new DatabaseTarget(c,login.jdbc_url);
-            var checked = new DatabaseTarget(runtime);
-            require(t.schema.equals(checked.schema) && t.binding.equals(pre.binding) && t.binding.equals(checked.binding)
+            var checked = new DatabaseTarget(runtime,pre.url,true);
+            require((checked.schema==null || t.schema.equals(checked.schema)) && t.binding.equals(pre.binding) && t.binding.equals(checked.binding)
                 && java.util.Objects.equals(t.id,checked.id) && pre.route.equals(checked.route),"target");
             Privileges.role(c,role,owner,t.environment);
             UUID id = t.id==null ? UUID.randomUUID() : t.id;

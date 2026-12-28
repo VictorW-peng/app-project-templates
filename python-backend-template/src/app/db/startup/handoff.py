@@ -26,12 +26,15 @@ def held(conn, key, role):
 def offer(job, role, target):
     key = secrets.randbelow(RESPONSE - 1) + 1
     require(job.scalar(text("SELECT pg_try_advisory_lock(:key)"), dict(key=key)), "permission")
-    print(f'handoff python-backend {target.project} production {target.owner["database_id"]} 003 {key}', flush=True)
-    for _ in range(600):
-        if held(job, key + RESPONSE, role):
-            return
-        time.sleep(.1)
-    require(False, "permission")
+    try:
+        print(f'handoff python-backend {target.project} production {target.owner["database_id"]} 003 {key}', flush=True)
+        for _ in range(600):
+            if held(job, key + RESPONSE, role):
+                return
+            time.sleep(.1)
+        require(False, "permission")
+    finally:
+        require(job.scalar(text("SELECT pg_advisory_unlock(:key)"), dict(key=key)), "permission")
 
 
 def receive(runtime, environment):

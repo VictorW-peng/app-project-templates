@@ -40,6 +40,12 @@ def persist(target: Target, binding: dict, dbid: str) -> None:
             os.link(tmp, path)
         else:
             require(read_json(path) == target.binding)
+            if os.name == "posix":
+                previous = path.stat(follow_symlinks=False)
+                if previous.st_mode & 0o040:
+                    require(previous.st_uid == os.geteuid() and not previous.st_mode & 0o7137, "permission")
+                    os.chown(tmp, -1, previous.st_gid)
+                    tmp.chmod(0o640)
             os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)

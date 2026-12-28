@@ -27,14 +27,18 @@ final class Handoff
     {
         long key = new SecureRandom().nextLong(1, RESPONSE);
         require(exists(job,"SELECT WHERE pg_try_advisory_lock(?)",key),"permission");
-        channel.println("handoff java-backend "+target.project+" production "+target.id+" 3 "+key);
-        channel.flush();
-        for (int i=0; i<600; i++)
+        try
         {
-            if (held(job,key+RESPONSE,role)) return;
-            Thread.sleep(100);
+            channel.println("handoff java-backend "+target.project+" production "+target.id+" 3 "+key);
+            channel.flush();
+            for (int i=0; i<600; i++)
+            {
+                if (held(job,key+RESPONSE,role)) return;
+                Thread.sleep(100);
+            }
+            throw new IllegalStateException("permission");
         }
-        throw new IllegalStateException("permission");
+        finally { require(exists(job,"SELECT WHERE pg_advisory_unlock(?)",key),"permission"); }
     }
 
     static void receive(Connection runtime) throws Exception

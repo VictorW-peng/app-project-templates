@@ -56,13 +56,13 @@ if [[ "$ACTION" == run && "$ENVIRONMENT" == production && -v DATABASE_MIGRATION_
   runuser -u "$SERVICE_MIGRATION_USER" -- test -r "$secret" || fail 'Job cannot read credential file.'
   runuser -u "$SERVICE_RUNTIME_USER" -- test ! -r "$secret" || fail 'Runtime can read credential file.'
   {
-    if DATABASE_MIGRATION_CREDENTIAL_FILE="$secret" runuser --preserve-environment -u "$SERVICE_MIGRATION_USER" -- bash service.sh db-handoff production; then
+    if DATABASE_MIGRATION_CREDENTIAL_FILE="$secret" runuser -u "$SERVICE_MIGRATION_USER" -- bash service.sh db-handoff production; then
       printf 'done\n'
     else
       printf 'failed\n'
       exit 1
     fi
-  } | runuser --preserve-environment -u "$SERVICE_RUNTIME_USER" -- bash service.sh run production
+  } | runuser -u "$SERVICE_RUNTIME_USER" -- bash service.sh run production
   exit $?
 fi
 if [[ "$ACTION" == db-handoff && "$ENVIRONMENT" != production ]]; then invalid; fi

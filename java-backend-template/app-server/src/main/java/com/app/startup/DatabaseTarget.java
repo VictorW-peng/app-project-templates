@@ -102,6 +102,11 @@ final class DatabaseTarget
 
     DatabaseTarget(Connection c, String url) throws Exception
     {
+        this(c,url,false);
+    }
+
+    DatabaseTarget(Connection c, String url, boolean beforeGrants) throws Exception
+    {
         this.url = url;
         endpoint = endpoint(url);
         require(project.matches("[a-z][a-z0-9]*(-[a-z0-9]+)*")
@@ -116,9 +121,9 @@ final class DatabaseTarget
             require(row.next() && !row.getBoolean(6), "target");
             database = row.getString(1);
             schema = row.getString(2);
-            require(database.equals(endpoint.getPath().substring(1)) && schema != null
-                && schema.matches("[a-z][a-z0-9_]{0,62}") && !schema.startsWith("pg_")
-                && !Set.of("information_schema","project_meta","agentscope","agent_app","light_app").contains(schema), "target");
+            require(database.equals(endpoint.getPath().substring(1)) && ((beforeGrants && schema == null)
+                || (schema != null && schema.matches("[a-z][a-z0-9_]{0,62}") && !schema.startsWith("pg_")
+                && !Set.of("information_schema","project_meta","agentscope","agent_app","light_app").contains(schema))), "target");
             route = new Route(endpoint.getHost(), endpoint.getPort() < 0 ? 5432 : endpoint.getPort(),
                               row.getString(3), row.getInt(4), row.getLong(5));
         }
@@ -157,6 +162,12 @@ final class DatabaseTarget
             id = row.getObject("database_id", UUID.class);
             require(id != null && (binding == null || (binding.instance_id.equals(row.getString("instance_id"))
                 && (binding.database_id == null || id.equals(binding.database_id)))) && !row.next(), "target");
+        }
+        if (schema == null)
+        {
+            // The migration login validates the domain. Runtime must resolve it again after USAGE.
+            registered = false;
+            return;
         }
         require(!exists(c,"""
             SELECT FROM project_meta.managed_domain WHERE domain_id='light_app' OR

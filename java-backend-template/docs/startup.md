@@ -21,7 +21,7 @@ DATABASE_TARGET_FILE 是私有目标文件。首次非交互部署由提供方�
 {"format":1,"project_id":"sample","environment":"production","instance_id":"reviewed-host","database_name":"sample_prod","dedicated":true,"domains":["application"],"approved_routes":[{"host":"db.example.invalid","port":5432,"server_addr":"192.0.2.4","server_port":5432,"database_oid":10001}]}
 ```
 
-只有首次核准可缺 database_id。首次空库分配 UUID 并写回。迁移方需有私有目录写入权限，运行方只读核准后的目标。若分属不同操作系统用户，部署方须安全交付已绑定文件。后续生产升级使用既有绑定。失去绑定或与 project_meta 登记不符时停止，核准原路由、项目、实例和 UUID 后再恢复。不要删除登记重新开始。
+只有首次核准可缺 database_id。首次空库分配 UUID 并写回。迁移方需有私有目录写入权限，运行方只读核准后的目标。Linux 原生双用户首迁前由部署方设专用组，仅含迁移和运行两个用户。目标目录归迁移用户及该组，权限 0750，核准文件同属主和组，权限 0640。原子写回保留该组只读权限。迁移凭据另存于运行方不可进入的目录，权限 0600。禁止共享给其他用户。后续生产升级使用既有绑定。失去绑定或与 project_meta 登记不符时停止，核准原路由、项目、实例和 UUID 后再恢复。不要删除登记重新开始。
 
 ## 生产部署和回退
 
