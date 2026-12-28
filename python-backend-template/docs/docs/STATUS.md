@@ -8,7 +8,7 @@
 
 - 定位为纯后端源码模板：FastAPI 应用后端基座，与 react-frontend-template 组合构成完整 Web 应用，也可独立派生为业务后端服务。原全栈脚手架的前端部分已拆分，本模板不再包含任何前端内容。
 - [公共认证契约](../../../standards/auth-contract.md)下的四个操作为 login、me、logout、password。登录只接受账号和密码，网页签发同源 Cookie，API 返回 Bearer。默认固定 72 小时，逐次复核成员、会话版本和当前授权。保留健康检查、调度、local 运行时状态演示与可观测性。
-- 提供成员、角色与权限管理 9 项操作和只读工装台账。变更和成功审计共用事务。新环境由 DBA 按[双库输入](../database/README.md)准备结构和唯一首管。按[指南](../guide.md)配置并用 `--scope application` 导出 React 所需的 12 条路径和 14 个操作。
+- 提供成员、角色与权限管理 9 项操作和只读工装台账。变更和成功审计共用事务。专库用 prepare 完成结构与唯一首管，外管保留 [DBA 流程](../database/README.md)。按[指南](../guide.md)配置并用 `--scope application` 导出 React 所需的 12 条路径和 14 个操作。
 - 每次登录独立生成非凭据 UUIDv4 引用。[助手复核](../guide.md#按需接入助手)默认关闭，启用后仅开放内部解析、决定和在用工装查询，按原登录复核当前权限。网页与内部查询共用结构化台账。
 - 服务端口 15012；包名与服务名标识为 `python-backend-template`，指标命名空间 `python_react_template` 保持为派生时需替换的模板标识；示例数据库占位名为 `python_backend_template`（指南示例带 `_local` 后缀），2026-12-24 由 `app_service_platform` 改名，配置单测同步。
 - 不包含 Alembic 或自动建表；三份 `.env.<环境>` 只含可提交占位值，Windows 使用 `.venv-windows/`。
@@ -18,7 +18,7 @@
 
 ## 最近验证
 
-- 2026-12-28，Windows 专库首建与同版重启、历史和基础角色验证通过。Alembic 1.20.1 与两个依赖已纳入锁，准备升级前需重新安装。首管和生产仍待验。
+- 2026-12-28，Windows 专库首建与同版重启、历史和基础角色验证通过。Alembic 1.20.1 与两个依赖已纳入锁，准备升级前需重新安装。另一个专库实测 prepare、重试 admin-init、启动、登录、身份、退出与旧会话拒绝，生产和芯境联验待做。
 
 - 2026-12-28，Windows 隔离副本对 PostgreSQL 17 专库只读检查空库成功，校验因缺版本拒绝，未创建对象。
 

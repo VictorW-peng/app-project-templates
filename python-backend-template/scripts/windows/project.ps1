@@ -101,7 +101,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Remove-Outputs $targets
             Write-Output 'Build/check outputs removed; configuration, virtual environment and runtime retained.'
         }
-        { $_ -in @('db-inspect','db-prepare','db-validate','check') } {
+        { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-validate','check') } {
             $env:PYTHONDONTWRITEBYTECODE = '1'
             Assert-PythonReady
             Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
@@ -117,6 +117,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Write-Output 'Configuration and installation checked. External resources not contacted.'
         }
         'start' {
+            Remove-Item Env:FIRST_ADMIN_FILE, Env:DATABASE_MIGRATION_CREDENTIAL_FILE -ErrorAction SilentlyContinue
             Assert-PythonReady
             Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
             $details = (Invoke-Tool $script:Python @('scripts/check_config.py', $Environment) -Capture) -split "\r?\n"

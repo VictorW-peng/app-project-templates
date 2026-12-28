@@ -5,19 +5,55 @@ import sys
 from app.core.config import get_settings
 from app.db.session import build_engine
 from app.db.startup.target import Blocked, inspect, require
+from app.system.first_admin import enroll, ready
+
+
+def startup(engine, settings):
+    require(not any(key in os.environ for key in ("FIRST_ADMIN_FILE", "DATABASE_MIGRATION_CREDENTIAL_FILE")), "permission")
+    if settings.database.dialect != "postgresql":
+        return
+    with engine.connect() as conn:
+        mode = os.getenv("DATABASE_MIGRATION_MODE")
+        if mode != "disabled":
+            if settings.app.env == "production":
+                require(mode in (None, "validate"), "permission")
+                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                inspect(conn, settings.app.env).validate(conn)
+            else:
+                from app.db.startup.migration import prepare
+                prepare(conn, settings.app.env)
+        else:
+            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            print("External database management. Version not verified.")
+        require(ready(conn, settings), "admin")
 
 
 def run(action: str) -> None:
     settings = get_settings()
+    if settings.database.dialect != "postgresql" and action == "prepare":
+        print("Oracle uses the external DBA process. Version not verified.")
+        return
     require(settings.database.dialect == "postgresql", "oracle-dba")
     require(os.getenv("DATABASE_MIGRATION_MODE", "validate") in {"auto", "validate", "disabled"}, "config")
     engine = build_engine(settings.database)
     try:
         with engine.connect() as conn:
-            if action == "db-prepare":
+            if os.getenv("DATABASE_MIGRATION_MODE") == "disabled":
+                require(action == "prepare", "permission")
+                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                require(ready(conn, settings), "admin")
+                print("External database management. Version not verified.")
+                return
+            if action in {"prepare", "db-prepare"}:
                 from app.db.startup.migration import prepare
                 prepare(conn, settings.app.env)
-                print("Database prepared. Verify the first administrator before starting.")
+                conn.rollback()
+                if action == "db-prepare":
+                    print("Database prepared. Verify the first administrator before starting.")
+                    return
+            if action in {"prepare", "admin-init"}:
+                enroll(conn, settings)
+                print("First administrator and login channel verified.")
                 return
             conn.exec_driver_sql("SET TRANSACTION READ ONLY")
             target = inspect(conn, settings.app.env)
@@ -33,7 +69,7 @@ def run(action: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare"}:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "prepare", "admin-init"}:
         sys.exit(2)
     try:
         run(sys.argv[1])

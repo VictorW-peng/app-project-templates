@@ -11,4 +11,4 @@ Blocked by: 08 Python 专库首次迁移
 
 ## Comments
 
-2026-12-28 平台批准拆分。
+2026-12-28 平台批准拆分。Windows Python 3.13 隔离副本在真实空库从 prepare 到移除秘密后重跑 admin-init、start、登录、me、退出、旧会话失效、stop 均成功。自审核对授权通道与生命周期，外管只读并保留 Oracle 原路。芯境、并发及管理操作待联验。

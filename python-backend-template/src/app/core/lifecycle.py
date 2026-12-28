@@ -14,9 +14,17 @@ def build_lifespan(
     database_engine: Engine,
     *,
     scheduler_enabled: bool,
+    startup_settings=None,
 ):
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if startup_settings is not None:
+            from app.bootstrap.database import startup
+            try:
+                startup(database_engine, startup_settings)
+            except Exception:
+                database_engine.dispose()
+                raise RuntimeError("Database or first administrator unavailable. Run prepare or admin-init.") from None
         if scheduler_enabled:
             scheduler_engine.start()
         try:

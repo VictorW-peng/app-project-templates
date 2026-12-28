@@ -69,6 +69,7 @@ def create_app(
             scheduler_engine,
             database_engine,
             scheduler_enabled=resolved.scheduler.enabled,
+            startup_settings=resolved if settings is None else None,
         ),
     )
     management = Management(resolved_auth_service, agent_enabled=resolved.agent_bridge_enabled)
