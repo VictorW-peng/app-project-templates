@@ -6,6 +6,17 @@ public final class StartupCommand
 {
     private StartupCommand() {}
 
+    public static boolean healthy()
+    {
+        try (var c = DatabaseTarget.connect())
+        {
+            c.setReadOnly(true);
+            if (!"disabled".equals(System.getenv("DATABASE_MIGRATION_MODE"))) new DatabaseTarget(c).validate(c);
+            return FirstAdmin.ready(c, FirstAdmin.channel());
+        }
+        catch (Exception error) { return false; }
+    }
+
     public static int run(String action)
     {
         try (var c = DatabaseTarget.connect())

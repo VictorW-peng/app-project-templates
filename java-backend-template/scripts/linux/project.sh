@@ -18,6 +18,7 @@ project_build() { compile_jar; }
 project_package() {
   resolve_dependencies
   compile_jar
+  python3 scripts/review_startup.py "$1/dba-review" --jar "$JAR"
   cp -- "$JAR" "$1/app.jar"
   cp -- docs/operations/runtime.md "$1/README.md"
 }

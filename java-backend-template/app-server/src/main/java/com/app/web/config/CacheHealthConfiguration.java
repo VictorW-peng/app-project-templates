@@ -10,6 +10,12 @@ import com.app.common.core.cache.CacheService;
 public class CacheHealthConfiguration
 {
     @Bean
+    public HealthIndicator enrollmentHealthIndicator()
+    {
+        return () -> com.app.startup.StartupCommand.healthy() ? Health.up().build() : Health.down().build();
+    }
+
+    @Bean
     public HealthIndicator cacheHealthIndicator(CacheService cacheService)
     {
         return () -> {

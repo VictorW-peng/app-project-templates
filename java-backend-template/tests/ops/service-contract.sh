@@ -8,6 +8,8 @@ mkdir -p "$fixture/scripts/linux"
 cp service.sh "$fixture/"
 cp scripts/linux/service.sh "$fixture/scripts/linux/"
 cat > "$fixture/scripts/linux/project.sh" <<'PROJECT'
+validate_runtime() { echo "$VALUE"; }
+check_java() { :; }
 project_install() { echo "$ENVIRONMENT"; }
 project_prepare() { load_env "$ROOT/.env.$ENVIRONMENT"; echo "$VALUE"; }
 project_build() { echo "$ENVIRONMENT"; }
@@ -37,6 +39,7 @@ reject status test
 [[ "$(bash service.sh build test)" == test ]]
 printf '%s\n' 'VALUE=base' 'LITERAL=$(touch executed)' > .env.production
 echo 'VALUE=override' > .env.production.local
+echo fixture > app.jar
 [[ "$(env -u VALUE bash service.sh check production)" == override* ]]
 [[ "$(VALUE=process bash service.sh check production)" == process* ]]
 [[ ! -e executed ]]

@@ -116,7 +116,7 @@ management:
         liveness:
           include: livenessState
         readiness:
-          include: readinessState,db,cache
+          include: readinessState,db,cache,enrollment
       show-details: when-authorized
       show-components: when-authorized
   health:

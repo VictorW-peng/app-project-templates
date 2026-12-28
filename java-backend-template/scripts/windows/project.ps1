@@ -50,6 +50,7 @@ function Assert-Setting([string]$Name) {
 function Assert-BackendConfiguration([string]$Environment, [switch]$ReadOnly) {
     Import-JavaEnvironment $Environment
     if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
+    if ($env:PROJECT_ID -cnotmatch '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' -or !$env:DATABASE_TARGET_FILE) { throw 'Missing project or target file.' }
     if (-not $env:SERVER_ADDRESS) { $env:SERVER_ADDRESS = '127.0.0.1' }
     if ($env:SERVER_ADDRESS -ne '127.0.0.1') { throw 'Development scripts bind to 127.0.0.1.' }
     if ($env:SERVER_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:SERVER_PORT -gt 65535) { throw 'Invalid SERVER_PORT.' }

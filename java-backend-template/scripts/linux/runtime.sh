@@ -25,6 +25,8 @@ validate_runtime() {
       || fail "Invalid SERVER_ADDRESS."
   fi
   required_value PROJECT_ID
+  required_value DATABASE_TARGET_FILE
+  [[ "$PROJECT_ID" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || fail "Invalid PROJECT_ID."
   case "${DATABASE_MIGRATION_MODE-validate}" in
     auto|validate|disabled) ;;
     *) fail "Invalid DATABASE_MIGRATION_MODE." ;;

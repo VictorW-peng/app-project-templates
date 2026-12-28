@@ -2,6 +2,8 @@
 
 以下命令在本程序目录执行。Windows 原生入口见 [Windows 运维](../scripts/windows/README.md)。源码可独立复制。构建主机需要能取得基础镜像和项目配置的依赖，运行容器不在启动时安装依赖。
 
+新库与升级先读[首次启动与数据库交付](startup.md)。投递核准的 DATABASE_TARGET_DIR，生产由独立迁移或本次显式启动任务准备结构，再按需开通首管。离线包保留 startup.json 和 dba-review 以复核修订。
+
 ## 当前源码直接构建
 
 ```sh

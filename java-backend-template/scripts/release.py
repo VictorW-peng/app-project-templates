@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
 NAME = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
-COMMON = ("service.sh", ".env.production", "template.json", "application.json")
+COMMON = ("startup.json", "service.sh", ".env.production", "template.json", "application.json")
 INPUTS = (
     *COMMON,
     "Dockerfile",
@@ -26,6 +26,8 @@ INPUTS = (
     "pom.xml",
     ".mvn/maven-settings.xml",
     "docs/operations/runtime.md",
+    "docs/startup.md",
+    "scripts/review_startup.py",
     "app-common",
     "app-core",
     "app-business",
@@ -259,6 +261,7 @@ def release_application(args):
         release["RELEASE_IMAGE"] = image
         stage = work / "compose"
         stage.mkdir()
+        subprocess.run([sys.executable, "scripts/review_startup.py", str(stage / "dba-review")], cwd=root, check=True)
         for name in ("compose.yaml", "deploy.sh"):
             shutil.copyfile(root / "deploy/compose" / name, stage / name)
         (stage / "release.env").write_text(

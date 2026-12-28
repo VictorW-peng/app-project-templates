@@ -24,6 +24,7 @@ def run():
     parser.add_argument("--runtime", action="store_true")
     parser.add_argument("--bind", action="store_true")
     parser.add_argument("--login", action="store_true")
+    parser.add_argument("--management", action="store_true")
     args = parser.parse_args()
     config = json.loads(args.credentials.read_text(encoding="utf-8"))
     role = config["runtime" if args.runtime else "migration"]
@@ -119,6 +120,28 @@ def run():
                 assert auth.json()["user"]["id"] == 1
                 web.headers.update({"Authorization": "Bearer " + auth.json()["access_token"]})
                 assert web.get("me").status_code == 200
+                if args.management:
+                    origin = f"http://127.0.0.1:{web_port}/api"
+                    roles = origin + "/admin/roles"
+                    members = origin + "/admin/members"
+                    code = "business:example:query"
+                    def ok(response):
+                        assert response.status_code == 200, response.status_code
+                        return response.json()["data"]
+                    item = ok(web.post(roles, json=dict(name="Probe", key="reader", permissions=[code])))
+                    worker = dict(username="worker", password=secrets.token_urlsafe(16))
+                    ok(web.post(members, json=dict(**worker, display_name="Probe", role_ids=[item["id"]])))
+                    with httpx.Client(base_url=origin + "/", trust_env=False, timeout=30) as member:
+                        session = member.post("auth/login", json=worker)
+                        assert session.status_code == 200
+                        member.headers.update({"Authorization":"Bearer " + session.json()["access_token"]})
+                        assert member.get("business/example").status_code == 200
+                        assert member.get("admin/members").status_code == 403
+                        url = roles + "/" + str(item["id"]) + "/permissions"
+                        assert web.put(url, json=dict(permissions=[])).status_code == 200
+                        assert member.get("business/example").status_code == 403
+                        assert member.post("auth/logout").status_code == 204
+                    print("Grant, example, protected admin and immediate revocation OK")
                 assert web.post("logout").status_code == 204
                 assert web.get("me").status_code == 401
                 print("login, me, logout and session revocation OK", flush=True)
