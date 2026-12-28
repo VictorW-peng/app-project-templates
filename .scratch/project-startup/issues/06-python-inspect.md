@@ -12,4 +12,4 @@ Blocked by: 01 限定 PostgreSQL 变更例外、03 Python 3.13 与本机配置
 
 ## Comments
 
-2026-12-28 平台批准拆分。共享 DDL 定版后接入。
+2026-12-28 平台批准拆分。共享 DDL 与目录清单随包复制，受控命令只读主库。Windows 隔离副本 Ruff 通过，真实专库 db-inspect 从失败到成功，db-validate 对空库返回 1，前后对象为 0。自审核对 schema、角色映射和归属拒绝条件。其他组合、故障路径和 Oracle 运行待验。

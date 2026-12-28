@@ -101,12 +101,18 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Remove-Outputs $targets
             Write-Output 'Build/check outputs removed; configuration, virtual environment and runtime retained.'
         }
-        'check' {
+        { $_ -in @('db-inspect','db-validate','check') } {
             $env:PYTHONDONTWRITEBYTECODE = '1'
             Assert-PythonReady
             Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
             Import-DataEnv (Join-Path $script:Root '.env.private')
             Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
+            if ($env:APP__ENV -cne $Environment) { throw 'Conflicting APP__ENV.' }
+            if ($Action -ne 'check') {
+                & $script:Python -B -m app.bootstrap.database $Action
+                if ($LASTEXITCODE) { throw 'Database action failed.' }
+                return
+            }
             Invoke-Tool $script:Python @('scripts/check_config.py', $Environment)
             Write-Output 'Configuration and installation checked. External resources not contacted.'
         }

@@ -17,6 +17,7 @@ def assemble(output: Path, environment: str, mode: str, uv: str) -> None:
     sources = [ROOT / name for name in files]
     sources.extend((ROOT / "src").rglob("*.py"))
     sources.extend((ROOT / "src/app/sql").rglob("*.sql"))
+    sources.extend((ROOT / "src/app/db/startup").rglob("*.sql"))
     for source in sources:
         relative = source.relative_to(ROOT)
         if {"tests", "__pycache__"}.intersection(relative.parts):
