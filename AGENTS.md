@@ -14,6 +14,23 @@
 
 使用、派生流程和当前状态分别在各工程自己的 docs/ 维护。可复用的通用规范集中在根 [standards/](standards/README.md)；各项目自己的初始化契约、框架/业务规范与测试仍在项目内维护。仓库根不设总 docs/ 或统一状态记录。
 
+## Agent skills
+
+### Issue tracker
+
+使用仓库根目录 `.scratch/` 统一管理需求和任务。
+详见 [.agents/docs/issue-tracker.md](.agents/docs/issue-tracker.md)。
+
+### Triage labels
+
+使用五个标准任务分类标签。
+详见 [.agents/docs/triage-labels.md](.agents/docs/triage-labels.md)。
+
+### Domain docs
+
+采用多上下文模式，各工程独立维护领域术语和架构决策。
+详见 [.agents/docs/domain.md](.agents/docs/domain.md)。
+
 ## 共同约定
 
 - Windows 原生使用工程根 `service.ps1`，先读 `scripts/windows/README.md`。Linux 使用 `bash service.sh`。Windows 状态在 `.runtime/windows/`，Python 默认 `.venv-windows/`；验证记录区分操作系统。
