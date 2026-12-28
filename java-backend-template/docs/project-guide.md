@@ -18,7 +18,7 @@
 
 ## 独立网页的本地登录
 
-本批只装配 React + Java。按[新环境 DBA 输入](database/README.md)预置首管及权限。部署方在受控环境提供账号和 BCrypt 散列。新项目 local 默认 `CACHE_TYPE=database`，显式选择 Redis 需提供连接和密码，同时为每个应用和环境分配独立 `CACHE_KEY_PREFIX` 和运行时 `TOKEN_SECRET`。签名使用密钥的 UTF-8 字节，部署方提供高熵随机密钥，轮换会使既有登录失效。
+新版在准备好专库和账号后，先运行 `service.ps1 prepare local` 或 `bash service.sh prepare local`，核对脱敏目标并按需隐藏输入指定首管。中断后用 `admin-init local` 继续。非交互首管仅通过 `FIRST_ADMIN_FILE` 指向受保护的一次性 JSON，提供 username、display_name、password 和仅芯境时的 xinjing_subject。勿将该指针写入常规环境文件。旧版保留 [DBA 输入](database/README.md)。新项目 local 默认 `CACHE_TYPE=database`，显式选择 Redis 需提供连接和密码，同时为每个应用和环境分配独立 `CACHE_KEY_PREFIX` 和运行时 `TOKEN_SECRET`。签名使用密钥的 UTF-8 字节，部署方提供高熵随机密钥，轮换会使既有登录失效。
 
 |配置|派生检查|
 |---|---|

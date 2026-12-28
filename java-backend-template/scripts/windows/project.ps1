@@ -97,9 +97,10 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
     Get-MavenTools
     $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {
-        { $_ -in @('db-inspect','db-prepare','db-validate') } {
+        { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-validate') } {
             Import-JavaEnvironment $Environment
             if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
+            if ($Action -eq 'prepare') { Invoke-Maven @('-Dmaven.test.skip=true', 'package') }
             if (-not (Test-Path -LiteralPath $jar)) { throw 'Build the application JAR first.' }
             & $script:Java -jar $jar "--startup-action=$Action"
             if ($LASTEXITCODE) { throw 'Database action failed.' }
@@ -122,6 +123,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         }
         'start' {
             Assert-BackendConfiguration $Environment
+            Remove-Item Env:FIRST_ADMIN_FILE, Env:DATABASE_MIGRATION_CREDENTIAL_FILE -ErrorAction SilentlyContinue
             Invoke-Maven @('-Dmaven.test.skip=true', 'package')
             Start-OwnedService $script:Java @('-jar', (New-RunJar $jar), "--spring.profiles.active=$Environment") $env:SERVER_ADDRESS ([int]$env:SERVER_PORT) '/api/actuator/health/readiness' -Environment $Environment
         }

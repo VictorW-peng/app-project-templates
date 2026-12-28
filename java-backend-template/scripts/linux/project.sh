@@ -41,6 +41,7 @@ project_clean() { clean_outputs app-{server,common,core,system,business}/target;
 project_prepare() {
   load_env "$ROOT/.env.$ENVIRONMENT"
   validate_runtime
+  unset FIRST_ADMIN_FILE DATABASE_MIGRATION_CREDENTIAL_FILE
   check_java
   if [[ ! -f pom.xml ]]; then
     JAR=app.jar

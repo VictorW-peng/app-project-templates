@@ -18,6 +18,7 @@ public class AppApplication
         {
             System.exit(com.app.startup.StartupCommand.run(args[0].substring("--startup-action=".length())));
         }
+        if (com.app.startup.StartupCommand.run("start") != 0) System.exit(1);
         SpringApplication.run(AppApplication.class, args);
         System.out.println("(♥◠‿◠)ﾉﾞ  Java Backend Template 启动成功   ლ(´ڡ`ლ)ﾞ  \n" +
                 " .-------.       ____     __        \n" +

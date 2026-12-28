@@ -10,10 +10,34 @@ public final class StartupCommand
     {
         try (var c = DatabaseTarget.connect())
         {
+            if ("admin-init".equals(action) || "prepare".equals(action))
+            {
+                if ("prepare".equals(action)) Migration.prepare(c);
+                FirstAdmin.open(c);
+                System.out.println("First administrator and login channel verified.");
+                return 0;
+            }
             if ("db-prepare".equals(action))
             {
                 Migration.prepare(c);
                 System.out.println("Database prepared. Verify the first administrator before starting.");
+                return 0;
+            }
+            if ("start".equals(action))
+            {
+                DatabaseTarget.require(System.getenv("FIRST_ADMIN_FILE") == null
+                    && System.getenv("DATABASE_MIGRATION_CREDENTIAL_FILE") == null, "permission");
+                if ("disabled".equals(System.getenv("DATABASE_MIGRATION_MODE")))
+                    System.out.println("External database management. Version not verified.");
+                else if ("production".equals(System.getenv("APP_ENV")))
+                {
+                    DatabaseTarget.require(!"auto".equals(System.getenv("DATABASE_MIGRATION_MODE")), "permission");
+                    c.setReadOnly(true);
+                    new DatabaseTarget(c).validate(c);
+                }
+                else Migration.prepare(c);
+                c.setReadOnly(true);
+                DatabaseTarget.require(FirstAdmin.ready(c,FirstAdmin.channel()),"admin");
                 return 0;
             }
             c.setReadOnly(true);
@@ -37,7 +61,7 @@ public final class StartupCommand
             String code = error instanceof IllegalStateException && error.getMessage() != null &&
                 Set.of("config","target","history","permission","admin").contains(error.getMessage())
                 ? error.getMessage() : "execution";
-            System.err.println("Database action blocked (" + code + "). Verify configuration, target, grants and revision history.");
+            System.err.println("Database action blocked (" + code + "). Verify the approved target and history. For a pending administrator use admin-init.");
             return 1;
         }
     }

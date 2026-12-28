@@ -11,7 +11,7 @@ Usage: bash service.sh COMMAND
   install [production]
   run | start | restart [local|test|production]
   status | logs | stop
-  check | db-inspect | db-prepare | db-validate [local|test|production]
+  prepare | admin-init | check | db-inspect | db-prepare | db-validate [local|test|production]
   build [local|test|production]
   verify | clean
 EOF
@@ -23,7 +23,7 @@ ENVIRONMENT=local
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
-  run|start|restart|build|check|db-inspect|db-prepare|db-validate)
+  run|start|restart|build|check|prepare|admin-init|db-inspect|db-prepare|db-validate)
     (( $# <= 1 )) || invalid
     if [[ "$ACTION" == build ]]; then
       ENVIRONMENT=production
@@ -43,11 +43,12 @@ if [[ "$ACTION" == logs ]]; then
   [[ ! -L "$RUNTIME" && ! -L "$CONTROL_LOG_FILE" && -f "$CONTROL_LOG_FILE" ]] || fail 'No regular service log.'
   exec tail -n 100 -f -- "$CONTROL_LOG_FILE"
 fi
-if [[ "$ACTION" == db-inspect || "$ACTION" == db-prepare || "$ACTION" == db-validate ]]; then
+if [[ "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect || "$ACTION" == db-prepare || "$ACTION" == db-validate ]]; then
   load_env "$ROOT/.env.$ENVIRONMENT"
   [[ "$APP_ENV" == "$ENVIRONMENT" ]] || fail "Conflicting APP_ENV."
   if [[ ! -f pom.xml ]]; then JAR=app.jar; fi
   check_java
+  if [[ "$ACTION" == prepare && -f pom.xml && "$ENVIRONMENT" != production ]]; then compile_jar; fi
   exec java -jar "$JAR" "--startup-action=$ACTION"
 fi
 if [[ "$ACTION" == check ]]; then
