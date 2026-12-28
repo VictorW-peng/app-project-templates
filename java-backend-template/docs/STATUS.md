@@ -4,9 +4,9 @@
 
 ## 当前实现
 
-- [首次启动与生产交付](startup.md)提供独立迁移和显式 auto。2026-12-29 Windows 派生布局 verify 146 项，跳过 6 项，未失败。真实 PG17 本机验证角色授权、工装查询及撤权即时生效。JAR 内修订与 DBA 审阅导出一致。WSL 控制契约与 Compose 配置检查通过，发布夹具缺 Git 跳过。
+- [首次启动与生产交付](startup.md)提供独立迁移和显式 auto。2026-12-29 Windows 派生布局 verify 146 项，跳过 6 项，未失败。真实 PG17 验证分权首迁、框架 3 到 4 与业务流协同升级、中断续迁、菜单只读授权、工装查询及撤权即时生效。Windows CRLF 资源经 JAR 首迁写入的三个共享函数体与受审 LF 正文一致。JAR 内修订与 DBA 审阅导出一致。WSL 控制契约与 Compose 配置检查通过，发布夹具缺 Git 跳过。
 
-- Spring Boot 4 认证基座保留五个 Maven 模块、`/api/auth/*`、PostgreSQL 主库、可选 Oracle 和 Redis 或数据库缓存。DBA 独立负责结构与种子。
+- Spring Boot 4 认证基座保留五个 Maven 模块、`/api/auth/*`、PostgreSQL 主库、可选 Oracle 和 Redis 或数据库缓存。新版 PostgreSQL 使用受控 Flyway 修订，Oracle 和外管模式仍由 DBA 独立负责结构与种子。
 - 统一入口 `service.sh` 和 `service.ps1` 管理开发 JAR。Linux 支持生产检查和运行，交付 `app.jar`。Dockerfile 从父子 POM 和源码构建，容器使用 JRE 17、15011 端口和 `/app/data` 持久卷。
 - 三套环境各自选择 APP_ENV，认证配置分项读取。预检拒绝缺少必需凭据或未替换的占位值。就绪以 `/api/actuator/health/readiness` 为准。
 - 认证保留登录、当前用户、退出、改密。登录只收账号与密码。本地网页使用服务端 HttpOnly Cookie，API 使用 Bearer。默认 72 小时固定到期，每次鉴权按成员版本读取有效授权。退出只撤当前登录，停用全撤。
@@ -22,7 +22,7 @@
 
 - 2026-12-28，Windows 隔离副本构建后，对 PostgreSQL 17 专库执行 db-inspect 和 db-validate。空库检查成功，版本校验拒绝，两次均未创建对象。
 
-- 2026-12-28，Windows。新项目 local 默认 PostgreSQL 缓存。check 只核对配置与工具链。隔离脚本用例覆盖显式 Redis、私有覆盖、桥接和芯境缺项，启动声明通过两组名称派生校验。未验证真实登录。
+- 2026-12-28，Windows。新项目 local 默认 PostgreSQL 缓存。check 只核对配置与工具链。隔离脚本用例覆盖显式 Redis、私有覆盖、桥接和芯境缺项，启动声明通过两组名称派生校验。
 
 - 第六批开发 Compose 单独选择 [development 阶段](operations/runtime.md#镜像与验收)，默认构建仍为 production。WSL CentOS 10 通过 Linux 控制脚本、原生与容器配置契约，开发启动参数使用 Java 替身校验。未在本轮运行 Docker、JVM 或数据库。
 
@@ -37,4 +37,4 @@
 
 - 选装芯境还需平台核验数据库并发、首管通道、真实首跳与公钥部署、代理日志保护和跨站新标签页。
 - 选装助手还需核验 DBA 权限增量、应用与环境绑定、代理隔离、真实会话及跨服务运行和历史复核。
-- 平台在授权环境核对新库 DBA 输入、真实角色关联、事务并发与回滚、缓存故障、审计落账、同源代理和派生应用的浏览器行为。未验证本版 Linux 发布、容器镜像、真实启动或容量。
+- 平台在授权环境核对新库 DBA 输入、真实角色关联、事务并发与回滚、缓存故障、审计落账、同源代理和派生应用的浏览器行为。未验证本版 Linux 发布、完整容器镜像、生产托管启动或容量。

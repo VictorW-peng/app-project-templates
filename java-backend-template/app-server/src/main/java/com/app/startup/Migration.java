@@ -77,7 +77,7 @@ final class Migration
     {
         if (t.binding != null) return t.binding;
         Console console = System.console();
-        require(console != null && !"production".equals(t.environment), "target");
+        require(console != null && !"1".equals(System.getenv("STARTUP_MACHINE_RESULT")) && !"production".equals(t.environment), "target");
         String answer = console.readLine("Confirm dedicated database %s on %s:%d for %s (%s), schema %s. Type yes: ",
             t.database,t.route.server_addr(),t.route.server_port(),t.project,t.environment,t.schema);
         require("yes".equals(answer), "target");
@@ -215,8 +215,9 @@ final class Migration
             if (plan.name().equals("framework")) framework=state.level();
             else
             {
-                if (state.level()>0) require(plan.at(state.level()).framework().contains(Integer.toString(framework)),"history");
-                for (int i=Math.max(1,state.level()); i<=plan.head(); i++)
+                int original = states.get(plans.get(0)).origin();
+                if (state.origin()>0) require(plan.at(state.origin()).framework().contains(Integer.toString(original)),"history");
+                for (int i=Math.min(plan.head(),state.origin()+1); i<=plan.head(); i++)
                     require(plan.at(i).framework().contains(Integer.toString(plans.get(0).head())),"history");
             }
             expected.addAll(plan.objects(state.level()));
@@ -233,7 +234,30 @@ final class Migration
         for (DbObject o : t.objects)
             if (o.schema_name().equals(t.schema)) actual.add(new Item(o.kind(),o.object_name(),o.parent_name()));
         require(actual.equals(expected),"history");
-        if (framework>0) checkColumns(c,t.schema,false);
+        if (framework>0) checkColumns(c,t.schema,framework);
+        if (t.registered)
+        {
+            try (var q = query(c,"SELECT requires_framework FROM project_meta.revision_stream WHERE schema_name<>? AND requires_framework IS NOT NULL",t.schema);
+                 var rows = q.executeQuery())
+            {
+                while (rows.next())
+                {
+                    var deps = JSON.readValue(rows.getString(1),Stream.Dependency[].class);
+                    require(deps.length>0,"history");
+                    var keys = new HashSet<List<String>>();
+                    for (var dep : deps)
+                    {
+                        require(keys.add(List.of(dep.schema_name(),dep.stream_id())) && !dep.revisions().isEmpty()
+                            && dep.revisions().stream().noneMatch(String::isBlank)
+                            && new HashSet<>(dep.revisions()).size()==dep.revisions().size(),"history");
+                        if (!dep.schema_name().equals(t.schema)) continue;
+                        var plan = plans.stream().filter(p -> p.name().equals(dep.stream_id())).findFirst().orElseThrow();
+                        require(states.get(plan).origin()>0 && dep.revisions().contains(Integer.toString(states.get(plan).origin()))
+                            && dep.revisions().contains(Integer.toString(plan.head())),"history");
+                    }
+                }
+            }
+        }
         return states;
     }
 
@@ -253,24 +277,34 @@ final class Migration
     {
         String owner = scalar(c,"SELECT session_user");
         var states = inspect(c,t,role,owner);
-        for (var entry : states.entrySet())
+        states.entrySet().removeIf(e -> !e.getValue().pending() && e.getKey().head()==e.getValue().level());
+        if (states.isEmpty()) return;
+        // Register every participating target before Flyway commits any revision. A restart
+        // can then distinguish the original compatible pair from a partially executed plan.
+        boolean resume = states.values().stream().anyMatch(Stream.State::pending);
+        require(!resume || states.values().stream().allMatch(Stream.State::pending),"history");
+        c.setAutoCommit(false);
+        try
         {
-            Stream plan = entry.getKey();
-            Stream.State state = entry.getValue();
-            if (state.level()==plan.head() && !state.pending()) continue;
-            c.setAutoCommit(false);
-            try
+            if (t.id == null)
             {
-                if (t.id == null)
+                // Git may check out this shared v1 resource as CRLF. PostgreSQL preserves function
+                // bodies verbatim in pg_proc, so normalize only this input, never Flyway scripts.
+                try (var statement = c.createStatement())
                 {
-                    try (var statement = c.createStatement()) { statement.execute(resource("project-meta.sql")); }
-                    execute(c,"""
-                        INSERT INTO project_meta.database_owner(project_id,environment,instance_id,database_name,database_id)
-                        VALUES (?,?,?,current_database(),?)
-                        """,t.project,t.environment,approval.instance_id(),id);
+                    statement.execute(resource("project-meta.sql").replace("\r\n","\n"));
                 }
-                if (!t.registered)
-                    execute(c,"SELECT project_meta.approve_domain(?,'java-backend','application','flyway',session_user::text,?)",t.schema,role);
+                execute(c,"""
+                    INSERT INTO project_meta.database_owner(project_id,environment,instance_id,database_name,database_id)
+                    VALUES (?,?,?,current_database(),?)
+                    """,t.project,t.environment,approval.instance_id(),id);
+            }
+            if (!t.registered)
+                execute(c,"SELECT project_meta.approve_domain(?,'java-backend','application','flyway',session_user::text,?)",t.schema,role);
+            for (var entry : states.entrySet())
+            {
+                var plan = entry.getKey();
+                var state = entry.getValue();
                 if (!state.pending())
                 {
                     if (state.level()==0) execute(c,"CREATE SCHEMA "+plan.history());
@@ -281,11 +315,14 @@ final class Migration
                         Integer.toString(plan.head()),deps==null ? null : JSON.writeValueAsString(deps),
                         JSON.writeValueAsString(plan.objects(plan.head())));
                 }
-                c.commit();
             }
-            catch (Exception error) { c.rollback(); throw error; }
-            finally { c.setAutoCommit(true); }
-            String schema=t.schema;
+            c.commit();
+        }
+        catch (Exception error) { c.rollback(); throw error; }
+        finally { c.setAutoCommit(true); }
+        String schema=t.schema;
+        for (var plan : states.keySet())
+        {
             var source = new AbstractDataSource()
             {
                 @Override public Connection getConnection() throws SQLException
@@ -309,17 +346,21 @@ final class Migration
                 .locations("classpath:db/"+plan.name()).createSchemas(false).baselineOnMigrate(false)
                 .target(Integer.toString(plan.head())).cleanDisabled(true).outOfOrder(false).validateOnMigrate(true)
                 .placeholders(java.util.Map.of("appSchema",schema)).load().migrate();
-            t = new DatabaseTarget(c,t.url);
-            require(inspect(c,t,role,owner).get(plan).level()==plan.head(),"history");
-            c.setAutoCommit(false);
-            try
-            {
-                if (!role.equals(owner)) plan.permissions(c,schema,role,state.origin(),plan.head(),true);
-                execute(c,"SELECT project_meta.finish_stream(?,?,?)",schema,plan.name(),Integer.toString(plan.head()));
-                c.commit();
-            }
-            catch (Exception error) { c.rollback(); throw error; }
-            finally { c.setAutoCommit(true); }
         }
+        t = new DatabaseTarget(c,t.url);
+        inspect(c,t,role,owner).forEach((plan,state) -> require(state.level()==plan.head(),"history"));
+        c.setAutoCommit(false);
+        try
+        {
+            for (var entry : states.entrySet())
+            {
+                var plan = entry.getKey();
+                if (!role.equals(owner)) plan.permissions(c,schema,role,entry.getValue().origin(),plan.head(),true);
+                execute(c,"SELECT project_meta.finish_stream(?,?,?)",schema,plan.name(),Integer.toString(plan.head()));
+            }
+            c.commit();
+        }
+        catch (Exception error) { c.rollback(); throw error; }
+        finally { c.setAutoCommit(true); }
     }
 }

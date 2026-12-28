@@ -93,6 +93,7 @@ class ReleaseTests(unittest.TestCase):
                 with tarfile.open(bundle) as archive:
                     self.assertEqual(archive.extractfile("artifact").read(), b"production\n")
                     self.assertIn("service.sh", archive.getnames())
+                    self.assertEqual(archive.extractfile("docs/startup.md").read(), (root / "docs/startup.md").read_bytes())
                     self.assertNotIn("Dockerfile", archive.getnames())
 
     def test_sibling_changes_block_release(self):

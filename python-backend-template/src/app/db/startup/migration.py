@@ -18,7 +18,7 @@ from app.db.startup.target import HERE, Target, inspect, read_json, require
 def approve(target: Target) -> dict:
     if target.binding:
         return target.binding
-    require(sys.stdin.isatty() and target.environment != "production", "target")
+    require(sys.stdin.isatty() and os.getenv("STARTUP_MACHINE_RESULT") != "1" and target.environment != "production", "target")
     endpoint = f'{target.route["server_addr"]}:{target.route["server_port"]}'
     prompt = f"Confirm dedicated database {target.database} at {endpoint}, {target.project} ({target.environment}), app. Type yes: "
     require(input(prompt) == "yes")
@@ -59,7 +59,8 @@ def migrate(conn: Connection, target: Target, approval: dict, runtime: str) -> s
         plan.config(conn)
         if plan.name == "business":
             ordered = list(plan.releases)
-            for v in ordered[ordered.index(versions[plan.name]) if versions[plan.name] else 0:]:
+            start = ordered.index(versions[plan.name]) + 1 if versions[plan.name] else 0
+            for v in ordered[start:] or [plan.head]:
                 require(streams[0].head in plan.releases[v]["framework"], "history")
     if target.domain:
         require(target.domain["migration_role"] == role and target.domain["runtime_role"] == runtime, "permission")
@@ -95,7 +96,7 @@ def migrate(conn: Connection, target: Target, approval: dict, runtime: str) -> s
         require(conn.execute(text(f"SELECT version_num FROM app.{plan.history}")).scalar_one() == plan.head, "history")
         if role != runtime:
             grants = plan.permissions(plan.head)
-            tables(conn, runtime, grants, grants.keys() - plan.permissions(version).keys())
+            tables(conn, runtime, grants, plan.permissions(version))
         conn.execute(text("SELECT project_meta.finish_stream('app',:name,:head)"),
                      dict(name=plan.name, head=plan.head))
     require(current(conn, inspect(conn, target.environment), streams, runtime)

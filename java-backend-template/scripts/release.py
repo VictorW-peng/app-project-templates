@@ -140,6 +140,8 @@ def native_package(root, work, release):
     package.mkdir()
     for name in COMMON:
         shutil.copyfile(root / name, package / name)
+    (package / "docs").mkdir()
+    shutil.copyfile(root / "docs/startup.md", package / "docs/startup.md")
     shutil.copytree(root / "scripts/linux", package / "scripts/linux")
     shutil.copytree(root / "deploy/source", package / "deploy/source")
     subprocess.run(

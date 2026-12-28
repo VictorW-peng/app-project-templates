@@ -21,9 +21,11 @@ record Stream(String name, List<Revision> releases)
         var second = List.of(JSON.readValue(resource("objects-2.json"),Item[].class));
         var plans = new ArrayList<Stream>();
         plans.add(new Stream("framework",List.of(
-            new Revision("V1__application.sql",first,Privileges.FRAMEWORK,null),
-            new Revision("V2__xinjing.sql",second,Privileges.FRAMEWORK,null),
-            new Revision("V3__agent_permission.sql",second,Privileges.FRAMEWORK,null))));
+            new Revision("V1__application.sql",first,Privileges.LEGACY,null),
+            new Revision("V2__xinjing.sql",second,Privileges.LEGACY,null),
+            new Revision("V3__agent_permission.sql",second,Privileges.LEGACY,null),
+            new Revision("V4__reserved_admin.sql",List.of(JSON.readValue(resource("objects-4.json"),Item[].class)),
+                Privileges.FRAMEWORK,null))));
         var business = List.of(JSON.readValue(resource("business/plan.json"),Revision[].class));
         if (!business.isEmpty()) plans.add(new Stream("business",business));
         Set<Item> seen = new HashSet<>();
@@ -38,15 +40,24 @@ record Stream(String name, List<Revision> releases)
                 for (Item item : rev.objects)
                 {
                     require(!seen.contains(item) && item.object_name().matches("[a-z][a-z0-9_]{0,62}"),"history");
-                    if (item.kind().equals("table")) require(rev.grants.containsKey(item.object_name()),"permission");
+                    if (Privileges.managed(item)) Privileges.access(item.kind(),rev.grants.get(item.object_name()));
                 }
                 if (plan.name.equals("business"))
+                {
+                    require(rev.grants.keySet().stream().allMatch(key -> rev.objects.stream()
+                        .anyMatch(o -> Privileges.managed(o) && o.object_name().equals(key))),"permission");
                     require(!rev.framework.isEmpty() && rev.framework.size()==new HashSet<>(rev.framework).size()
                         && rev.framework.stream().allMatch(v -> v.matches("[1-9][0-9]*")), "history");
+                }
             }
             seen.addAll(plan.at(plan.head()).objects);
         }
         return plans;
+    }
+
+    static String heads() throws Exception
+    {
+        return plans().stream().map(p -> p.name()+"="+p.head()).collect(java.util.stream.Collectors.joining(","));
     }
 
     int head() { return releases.size(); }
@@ -116,9 +127,12 @@ record Stream(String name, List<Revision> releases)
         Privileges.table(c,role,history(),"flyway_schema_history","SELECT",grant && origin==0);
         for (Item item : objects(level))
         {
-            if (item.kind().equals("table"))
-                Privileges.table(c,role,schema,item.object_name(),at(level).grants.get(item.object_name()),
-                    grant && !objects(origin).contains(item));
+            if (!Privileges.managed(item)) continue;
+            String key = item.object_name();
+            var previous = objects(origin).contains(item)
+                ? Privileges.access(item.kind(),at(origin).grants.get(key)) : Set.<String>of();
+            Privileges.object(c,role,schema,key,item.kind(),Privileges.access(item.kind(),at(level).grants.get(key)),
+                grant ? previous : null);
         }
     }
 }

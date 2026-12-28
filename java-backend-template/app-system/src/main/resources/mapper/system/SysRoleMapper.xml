@@ -180,6 +180,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where rm.role_id in <include refid="ids"/> order by rm.role_id, m.menu_id
     </select>
     <select id="permissionId" resultType="Long">
-        select menu_id from sys_menu where status = '0' and menu_type = 'F' and perms = #{code} for share
+        select menu_id from sys_menu where status = '0' and menu_type = 'F' and perms = #{code}
     </select>
 </mapper>

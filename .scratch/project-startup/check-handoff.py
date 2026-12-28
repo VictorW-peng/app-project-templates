@@ -92,6 +92,9 @@ with subprocess.Popen(command("db-handoff"),cwd=args.directory,env=job_env,stdou
               [code for code in ("config","permission","history","execution","target","admin")
                if ("("+code+")").encode() in output[1]])
         raise AssertionError("No migration handoff")
+    fields = message.split()
+    assert fields[5] == (b"framework=4" if java else b"framework=004")
+    refused("db-receive",message.replace(fields[5],b"framework=wrong")+b"done\n")
     with subprocess.Popen(command("db-receive"),cwd=args.directory,env=env,stdin=subprocess.PIPE,
                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as app:
         app.stdin.write(message)

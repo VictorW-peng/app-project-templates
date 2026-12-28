@@ -29,7 +29,7 @@ final class Handoff
         require(exists(job,"SELECT WHERE pg_try_advisory_lock(?)",key),"permission");
         try
         {
-            channel.println("handoff java-backend "+target.project+" production "+target.id+" 3 "+key);
+            channel.println("handoff java-backend "+target.project+" production "+target.id+" "+Stream.heads()+" "+key);
             channel.flush();
             for (int i=0; i<600; i++)
             {
@@ -51,7 +51,7 @@ final class Handoff
         require(line!=null && line.startsWith("handoff "), "permission");
         var target = new DatabaseTarget(runtime);
         target.validate(runtime);
-        String prefix = "handoff java-backend "+target.project+" production "+target.id+" 3 ";
+        String prefix = "handoff java-backend "+target.project+" production "+target.id+" "+Stream.heads()+" ";
         require(line.startsWith(prefix),"permission");
         long key = Long.parseLong(line.substring(prefix.length()));
         String owner = scalar(runtime,"SELECT migration_role FROM project_meta.managed_domain WHERE schema_name=?",target.schema);

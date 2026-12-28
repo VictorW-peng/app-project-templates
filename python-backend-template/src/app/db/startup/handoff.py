@@ -7,6 +7,7 @@ import time
 from sqlalchemy import text
 
 from app.core.config import get_settings
+from app.db.startup.streams import heads
 from app.db.startup.target import inspect, require
 
 RESPONSE = 1 << 61
@@ -27,7 +28,7 @@ def offer(job, role, target):
     key = secrets.randbelow(RESPONSE - 1) + 1
     require(job.scalar(text("SELECT pg_try_advisory_lock(:key)"), dict(key=key)), "permission")
     try:
-        print(f'handoff python-backend {target.project} production {target.owner["database_id"]} 003 {key}', flush=True)
+        print(f'handoff python-backend {target.project} production {target.owner["database_id"]} {heads()} {key}', flush=True)
         for _ in range(600):
             if held(job, key + RESPONSE, role):
                 return
@@ -46,7 +47,7 @@ def receive(runtime, environment):
     runtime.exec_driver_sql("SET TRANSACTION READ ONLY")
     target = inspect(runtime, environment)
     target.validate(runtime)
-    prefix = f'handoff python-backend {target.project} production {target.owner["database_id"]} 003 '
+    prefix = f'handoff python-backend {target.project} production {target.owner["database_id"]} {heads()} '
     require(line.startswith(prefix), "permission")
     key = int(line.removeprefix(prefix))
     owner = target.domain["migration_role"]

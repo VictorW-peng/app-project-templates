@@ -788,7 +788,7 @@
       {
         "domain": "application",
         "from": "empty",
-        "to": "3"
+        "to": "4"
       }
     ],
     "privileges": [
@@ -800,7 +800,7 @@
     ],
     "timing": "启动前核对目标及版本，生产默认 validate",
     "rollback": "停止流量后按已审备份恢复，不自动降级",
-    "dba": "docs/database/README.md"
+    "dba": "docs/startup.md"
   },
   "upgrade": {
     "light_managed": [],

@@ -7,7 +7,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
-from app.db.startup.permissions import FRAMEWORK, check_metadata, check_role, tables
+from app.db.startup.permissions import FRAMEWORK, access, check_metadata, check_role, tables
 from app.db.startup.target import HERE, check_columns, require, unique
 
 
@@ -28,9 +28,14 @@ class Stream:
         if not revision:
             return {}
         grants = self.releases[revision]["grants"]
-        result = {item["object_name"]: grants[item["object_name"]] for item in self.objects(revision)
-                  if item["kind"] == "table"}
-        return {**result, self.history: "SELECT"}
+        result = {}
+        for item in self.objects(revision):
+            kind, name = item["kind"], item["object_name"]
+            if kind in {"table", "view", "materialized_view", "sequence"}:
+                result[name] = access(kind, grants.get(name))
+        if self.name == "business":
+            require(grants.keys() <= result.keys(), "permission")
+        return {**result, self.history: access("table", "SELECT")}
 
     def dependencies(self, revision):
         if self.name == "business":
@@ -53,6 +58,7 @@ def plans():
         "001": dict(objects=first, grants=FRAMEWORK),
         "002": dict(objects=second, grants=FRAMEWORK),
         "003": dict(objects=second, grants=FRAMEWORK),
+        "004": dict(objects=json.loads((HERE / "objects-004.json").read_text()), grants=FRAMEWORK),
     })]
     business = json.loads((HERE / "business/plan.json").read_text(), object_pairs_hook=unique)
     require(isinstance(business, list), "history")
@@ -67,7 +73,38 @@ def plans():
                     and all(type(v) is str and v.strip() for v in deps), "history")
             releases[version] = item
         streams.append(Stream("business", "alembic_business_version", releases))
+    for stream in streams:
+        for revision in stream.releases:
+            stream.permissions(revision)
     return streams
+
+
+def heads():
+    return ",".join(f"{plan.name}={plan.head}" for plan in plans())
+
+
+def check_dependents(conn, target, versions, streams):
+    if not target.domain:
+        return
+    # Other domains are not upgraded by this job. Their registered requirements remain binding.
+    planned = {s.name: s.head for s in streams}
+    for raw in conn.scalars(text("""
+        SELECT requires_framework FROM project_meta.revision_stream
+        WHERE schema_name <> 'app' AND requires_framework IS NOT NULL
+    """)):
+        deps = json.loads(raw, object_pairs_hook=unique)
+        require(isinstance(deps, list) and deps, "history")
+        seen = set()
+        for dep in deps:
+            require(set(dep) == {"schema_name", "stream_id", "revisions"}, "history")
+            key = (dep["schema_name"], dep["stream_id"])
+            values = dep["revisions"]
+            require(key not in seen and isinstance(values, list) and values
+                    and all(isinstance(v, str) and v.strip() for v in values)
+                    and len(values) == len(set(values)), "history")
+            seen.add(key)
+            if key[0] == "app":
+                require(versions.get(key[1]) in values and planned.get(key[1]) in values, "history")
 
 
 def identities(objects):
@@ -109,10 +146,11 @@ def current(conn, target, streams, runtime):
         key = plan.history + "_pkc"
         expected.update({("table", plan.history, ""), ("index", key, ""), ("constraint", key, plan.history)})
         if target.domain["migration_role"] != runtime:
-            tables(conn, runtime, plan.permissions(revision), set())
+            tables(conn, runtime, plan.permissions(revision))
     require(expected == identities(o for o in target.objects if o["schema_name"] == "app"), "history")
     if versions["framework"]:
-        check_columns(conn, "app", target.objects)
+        check_columns(conn, "app", target.objects, versions["framework"])
+    check_dependents(conn, target, versions, streams)
     return versions
 
 

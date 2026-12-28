@@ -59,6 +59,20 @@ class StartupTests(unittest.TestCase):
             original = pom.read_bytes()
             pom.write_bytes(original + b" ")
             check(1)
+            if os.name == "nt":
+                # Stop before Maven or any runtime action, including when check was skipped.
+                script = """
+                    $ErrorActionPreference='Stop'
+                    . ./scripts/windows/common.ps1
+                    . ./scripts/windows/project.ps1
+                    function Get-MavenTools { throw 'unexpected tool invocation' }
+                    foreach ($action in 'prepare','build','start') {
+                        try { Invoke-ProjectAction $action local http; exit 1 }
+                        catch { if ($_.Exception.Message -notlike 'Missing or outdated Maven inputs*') { throw } }
+                    }
+                    exit 0
+                """
+                subprocess.run(["powershell.exe","-NoProfile","-Command",script],env=env,cwd=root,check=True)
             pom.write_bytes(original)
             self.assertIn("REDIS_PASSWORD", check(1, CACHE_TYPE="redis"))
             check(0, CACHE_TYPE="redis", REDIS_PASSWORD="fixture")
@@ -83,6 +97,8 @@ class StartupTests(unittest.TestCase):
         spec = json.loads((ROOT / "startup.json").read_text(encoding="utf-8"))
         self.assertEqual(spec["template"], "java-backend")
         self.assertIn("prepare", spec["actions"])
+        self.assertEqual(spec["database"]["dba"], "docs/startup.md")
+        self.assertEqual(spec["database"]["revisions"][0]["to"], "4")
         inputs = {item["key"]: item for item in spec["inputs"]}
         self.assertEqual(inputs["XJ_FIRST_VISIT"]["choices"], ["pending","prelinked","base_role"])
         self.assertEqual(inputs["REDIS_PASSWORD"]["when"]["cache"], ["redis"])

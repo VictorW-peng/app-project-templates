@@ -35,7 +35,7 @@ def read_json(path: Path) -> dict:
     return result
 
 
-def check_columns(conn, namespace, objects):
+def check_columns(conn, namespace, objects, revision=None):
     shape = json.loads((HERE / "shape.json").read_text(encoding="utf-8"))
     metadata = namespace == "project_meta"
     if metadata:
@@ -44,10 +44,16 @@ def check_columns(conn, namespace, objects):
                 == sorted(tuple(sorted(o.items())) for o in shape["metadataObjects"]))
     sql = (HERE / "columns.sql").read_text().replace("?", ":schema")
     rows = dict(conn.execute(text(sql), dict(schema=namespace)).tuples().all())
-    expected = shape["metadata" if metadata else "framework"]
+    expected = shape["metadata"] if metadata else shape.get("frameworkRevisions", {}).get(revision, shape["framework"])
     for name, definition in expected.items():
         if metadata or name in rows:
             require(rows.get(name) == definition, "history")
+
+
+def check_schemas(conn, domains, objects):
+    histories = set(conn.scalars(text("SELECT history_schema FROM project_meta.revision_stream")))
+    approved = set(domains) | histories | {"project_meta"}
+    require(all(o["schema_name"] in approved for o in objects))
 
 
 @dataclass(frozen=True)
@@ -124,7 +130,7 @@ def inspect(conn: Connection, environment: str) -> Target:
         streams = {s["stream_id"]: dict(s) for s in conn.execute(
             text("SELECT * FROM project_meta.revision_stream WHERE schema_name='app'")).mappings()}
         require(set(streams) <= {"framework", "business"}, "history")
-        require(all(o["schema_name"] == "project_meta" or o["schema_name"] in domains for o in objects))
+        check_schemas(conn, domains, objects)
         if not streams:
             require(not any(o["schema_name"] == "app" for o in objects), "history")
     return Target(path, project, environment, db, route, binding, owner, domain, streams, objects)

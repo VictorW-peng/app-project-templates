@@ -21,6 +21,7 @@ def test_settings_expose_only_generic_groups() -> None:
 
     assert set(type(settings).model_fields) == {
         "app",
+        "project_id", "database_target_file", "database_migration_mode",
         "server",
         "database",
         "scheduler",

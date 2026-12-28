@@ -137,6 +137,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         Remove-Outputs @('app-server/target', 'app-core/target', 'app-common/target', 'app-system/target', 'app-business/target')
         return
     }
+    if ($Action -in @('prepare','build','start')) { Assert-MavenInstalled }
     Get-MavenTools
     $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {

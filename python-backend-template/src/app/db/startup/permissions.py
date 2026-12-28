@@ -30,16 +30,42 @@ def check_role(conn, owner, runtime, environment):
     """), dict(owner=owner)), "permission")
 
 
-def tables(conn, role, grants, new, schema="app"):
+def access(kind, value):
+    if kind == "sequence":
+        # Identity sequences need no direct privileges. Explicit sequences opt in.
+        require(value in (None, "USAGE", "USAGE,SELECT"), "permission")
+    elif kind == "table":
+        require(value and set(value.split(",")) <= {"SELECT", "INSERT", "UPDATE", "DELETE"}, "permission")
+    else:
+        require(value == "SELECT", "permission")
+    return kind, set(value.split(",")) if value else set()
+
+
+def tables(conn, role, grants, previous=None, schema="app"):
     quote = conn.dialect.identifier_preparer.quote_identifier
-    if new:
+    if previous == {}:
         conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA {quote(schema)} TO {quote(role)}")
-    for name, permissions in grants.items():
-        expected = set(permissions.split(","))
-        require(expected and expected <= {"SELECT", "INSERT", "UPDATE", "DELETE"}, "permission")
+    require(conn.scalar(text("SELECT has_schema_privilege(CAST(:role AS name), CAST(:schema AS text), 'USAGE')"),
+                        dict(role=role, schema=schema)), "permission")
+    for name, (kind, expected) in grants.items():
         table = f"{quote(schema)}.{quote(name)}"
-        if name in new:
-            conn.exec_driver_sql(f"GRANT {permissions} ON TABLE {table} TO {quote(role)}")
+        if previous is not None:
+            old_kind, prior = previous.get(name, (kind, set()))
+            require(kind == old_kind, "permission")
+            obj = "SEQUENCE" if kind == "sequence" else "TABLE"
+            if prior - expected:
+                ops = ",".join(sorted(prior - expected))
+                conn.exec_driver_sql(f"REVOKE {ops} ON {obj} {table} FROM {quote(role)}")
+            if expected - prior:
+                ops = ",".join(sorted(expected - prior))
+                conn.exec_driver_sql(f"GRANT {ops} ON {obj} {table} TO {quote(role)}")
+        if kind == "sequence":
+            for op, allowed in conn.execute(text("""
+                SELECT op,has_sequence_privilege(CAST(:role AS name),CAST(:table AS text),op)
+                FROM unnest(ARRAY['SELECT','USAGE','UPDATE']) AS op
+            """), dict(role=role, table=table)):
+                require(allowed == (op in expected), "permission")
+            continue
         rows = conn.execute(text("""
             SELECT op,has_table_privilege(CAST(:role AS name),CAST(:table AS text),op),
                 CASE WHEN op IN ('INSERT','UPDATE','SELECT','REFERENCES')
@@ -51,6 +77,6 @@ def tables(conn, role, grants, new, schema="app"):
 
 
 def check_metadata(conn, role):
-    tables(conn, role, {name: "SELECT" for name in (
+    tables(conn, role, {name: access("table", "SELECT") for name in (
         "managed_domain", "database_owner", "revision_stream", "managed_object"
-    )}, set(), "project_meta")
+    )}, schema="project_meta")

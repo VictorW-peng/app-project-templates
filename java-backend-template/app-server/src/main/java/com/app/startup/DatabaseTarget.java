@@ -149,7 +149,7 @@ final class DatabaseTarget
         var metadata = objects.stream().filter(o -> o.schema_name.equals("project_meta")).toList();
         require(metadata.size()==shape.get("metadataObjects").size() && new HashSet<>(metadata).equals(
             Set.of(JSON.treeToValue(shape.get("metadataObjects"), DbObject[].class))),"target");
-        checkColumns(c,"project_meta",true);
+        checkColumns(c,"project_meta",0);
         require(exists(c,"""
             SELECT FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname='database_owner' AND c.relkind='r'
@@ -187,9 +187,12 @@ final class DatabaseTarget
         require(objects.stream().allMatch(o -> approved.contains(o.schema_name)), "target");
     }
 
-    static void checkColumns(Connection c, String namespace, boolean metadata) throws Exception
+    static void checkColumns(Connection c, String namespace, int level) throws Exception
     {
-        var expected = JSON.readTree(resource("shape.json")).get(metadata ? "metadata" : "framework");
+        boolean metadata = level==0;
+        var shape = JSON.readTree(resource("shape.json"));
+        var snapshot = shape.path("frameworkRevisions").path(Integer.toString(level));
+        var expected = metadata ? shape.get("metadata") : snapshot.isMissingNode() ? shape.get("framework") : snapshot;
         var columns = new HashMap<String,String>();
         try (var q = query(c,resource("columns.sql"),namespace); var rows = q.executeQuery())
         {

@@ -14,7 +14,8 @@ folder = root / ("app-business/src/main/resources/db/business" if java else "src
 assert not json.loads((folder / "plan.json").read_text())
 name = "business_probe"
 objects = [dict(kind="table", object_name=name, parent_name="")]
-plan = [dict(objects=objects, grants={name:"SELECT,INSERT"}, framework=["3" if java else "003"])]
+head = json.loads((root / "startup.json").read_text(encoding="utf-8"))["database"]["revisions"][0]["to"]
+plan = [dict(objects=objects, grants={name:"SELECT,INSERT"}, framework=[head])]
 if java:
     script = "V1__business_probe.sql"
     plan[0]["script"] = script
@@ -33,6 +34,9 @@ down_revision = None
 def upgrade():
     op.get_bind().exec_driver_sql((Path(__file__).parents[1] / "001.sql").read_text())
 ''')
-with (folder / script).open("x", encoding="utf-8") as file:
-    file.write(sql)
+if (folder / script).exists():
+    assert (folder / script).read_text() == sql
+else:
+    with (folder / script).open("x", encoding="utf-8") as file:
+        file.write(sql)
 (folder / "plan.json").write_text(json.dumps(plan),encoding="utf-8")

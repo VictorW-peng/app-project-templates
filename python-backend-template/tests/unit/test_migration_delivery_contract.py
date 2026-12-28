@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 
@@ -10,7 +11,11 @@ def test_backend_artifact_carries_only_reviewed_migration_tooling() -> None:
     startup = BACKEND_ROOT / "src/app/db/startup"
     assert (startup / "framework/env.py").is_file()
     assert (startup / "project-meta.sql").is_file()
-    assert len(list((startup / "framework/versions").glob("*.py"))) >= 3
+    assert (startup / "004.sql").is_file()
+    spec = json.loads((BACKEND_ROOT / "startup.json").read_text(encoding="utf-8"))
+    assert spec["database"]["dba"] == "docs/startup.md"
+    assert spec["database"]["revisions"][0]["to"] == "004"
+    assert len(list((startup / "framework/versions").glob("*.py"))) >= 4
     assert "src/app/db/startup" in build
     assert "startup.json" in build and "docs/startup.md" in build
     ignore = (BACKEND_ROOT / ".dockerignore").read_text(encoding="utf-8")
