@@ -169,7 +169,10 @@ function inputs(environment: string, build: boolean): Record<string, string> {
     for (const line of data.split('\n')) {
       if (/^[ \t]*(#|$)/.test(line)) continue;
       const entry = /^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=(.*)$/.exec(line);
-      if (!entry || file.has(entry[1]) || ['APP_ENV', 'APP_ENV_FILE', 'FIRST_ADMIN_FILE'].includes(entry[1])) {
+      if (!entry || file.has(entry[1]) || [
+        'APP_ENV', 'APP_ENV_FILE', 'FIRST_ADMIN_FILE', 'FIRST_ADMIN_PASSWORD', 'DATABASE_URL',
+        'DATABASE__URL', 'POSTGRESQL_DATABASE_URL', 'DATABASE_MIGRATION_CREDENTIAL_FILE',
+      ].includes(entry[1])) {
         throw new Error('Invalid or duplicate configuration key.');
       }
       let value = entry[2].replace(/^[ \t]+|[ \t]+$/g, '');
@@ -181,10 +184,23 @@ function inputs(environment: string, build: boolean): Record<string, string> {
     }
   }
   const values: Record<string, string> = {};
-  for (const { key, defaults, empty_allowed } of schema.inputs) {
+  const inputs = build ? schema.inputs : [...schema.inputs, ...schema.business_inputs];
+  const context: Record<string, string> = {
+    environment, role: 'frontend', action: 'start',
+    target: process.env.APP_CONTAINER === '1' ? 'compose' : 'native',
+  };
+  for (const { key, defaults, empty_allowed, when, required, scope } of inputs) {
+    if (scope === 'first_admin') continue;
     const value = build && key !== 'PUBLIC_PATH'
       ? defaults[environment]
       : process.env[key] ?? file.get(key) ?? defaults[environment];
+    const active = Object.entries(when as Record<string, string[]>).every(
+      ([name, options]) => !Object.hasOwn(context, name) || options.includes(context[name]),
+    );
+    if (!build && value === undefined && active &&
+        (required === 'blocking' || (required === 'deferred' && environment === 'production'))) {
+      throw new Error('Missing ' + key);
+    }
     if (value === '' && !empty_allowed) throw new Error('Empty ' + key);
     if (value !== undefined) values[key] = value;
   }

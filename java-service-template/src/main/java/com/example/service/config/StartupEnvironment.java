@@ -42,7 +42,7 @@ public final class StartupEnvironment {
         for (String section : new String[]{"inputs", "business_inputs"}) {
             for (var input : data.path(section)) {
                 String key = input.path("key").asString();
-                if (RESERVED.contains(key)) continue;
+                if (RESERVED.contains(key) || "first_admin".equals(input.path("scope").asString())) continue;
                 String fallback = input.path("defaults").path(env).asString(null);
                 String value = process.getOrDefault(key, file.getOrDefault(key, fallback));
                 if (value == null) continue;
@@ -50,6 +50,34 @@ public final class StartupEnvironment {
                     throw new IllegalArgumentException(key);
                 }
                 result.put(key, value);
+            }
+        }
+        var context = Map.ofEntries(
+            Map.entry("environment", env), Map.entry("role", "backend"), Map.entry("session_owner", "none"),
+            Map.entry("target", "production".equals(env) ? "deployment" :
+                    "1".equals(process.get("APP_CONTAINER")) ? "compose" : "native"),
+            Map.entry("storage", result.getOrDefault("DATABASE_TYPE", "none")),
+            Map.entry("cache", result.getOrDefault("CACHE_TYPE", "database")),
+            Map.entry("login_mode", result.getOrDefault("AUTH_LOGIN_MODE", "local")),
+            Map.entry("bridge", result.getOrDefault("AGENT_BRIDGE_ENABLED", "false")),
+            Map.entry("light", "false"), Map.entry("action", "start"),
+            Map.entry("migration_mode", result.getOrDefault("DATABASE_MIGRATION_MODE", "validate")),
+            Map.entry("first_visit", result.getOrDefault("XJ_FIRST_VISIT", "pending")));
+        for (String section : new String[]{"inputs", "business_inputs"}) {
+            for (var input : data.path(section)) {
+                String key = input.path("key").asString();
+                if ("first_admin".equals(input.path("scope").asString()) || result.containsKey(key)) continue;
+                String level = input.path("required").asString();
+                if (!"blocking".equals(level) && !("production".equals(env) && "deferred".equals(level))) continue;
+                boolean active = true;
+                for (var condition : input.path("when").properties()) {
+                    boolean match = false;
+                    for (var option : condition.getValue()) {
+                        if (option.asString().equals(context.get(condition.getKey()))) match = true;
+                    }
+                    if (!match) active = false;
+                }
+                if (active) throw new IllegalArgumentException(key);
             }
         }
         if (!result.get("PROJECT_ID").matches("[a-z][a-z0-9]*(-[a-z0-9]+)*")
@@ -92,11 +120,29 @@ public final class StartupEnvironment {
         return value.replaceAll("^[ \\t]+|[ \\t]+$", "");
     }
 
+    // Only a classes directory identifies a source launch. Packaged JARs use their component cwd.
+    static Path componentRoot(Path cwd, Path classes) {
+        if (Files.exists(cwd.resolve("startup.json")) || !Files.isDirectory(classes)) return cwd;
+        Path candidate = classes;
+        for (int depth = 0; candidate != null && depth <= 2; depth++, candidate = candidate.getParent()) {
+            if (Files.isRegularFile(candidate.resolve("startup.json"))) return candidate;
+        }
+        return cwd;
+    }
+
+    private static Path componentRoot() throws Exception {
+        Path cwd = Path.of(".").toAbsolutePath().normalize();
+        var location = StartupEnvironment.class.getProtectionDomain().getCodeSource().getLocation();
+        return "file".equals(location.getProtocol()) ? componentRoot(cwd, Path.of(location.toURI())) : cwd;
+    }
+
     public static Map<String, String> load() {
         try {
-            return read(Path.of("."), System.getenv());
+            return read(componentRoot(), System.getenv());
         } catch (Exception e) {
-            throw new IllegalStateException("Check startup.json, APP_ENV and the selected environment file.");
+            String key = e.getMessage();
+            String reason = key != null && key.matches("[A-Z][A-Z0-9_]+") ? key : "startup.json and selected inputs";
+            throw new IllegalStateException("Check " + reason + " in the process or the selected environment file.");
         }
     }
 

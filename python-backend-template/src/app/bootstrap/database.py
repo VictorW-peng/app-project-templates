@@ -3,6 +3,7 @@ import os
 import sys
 
 from app.core.config import get_settings
+from app.core.environment import InputError
 from app.db.session import build_engine
 from app.db.startup.target import Blocked, inspect, require
 from app.system.first_admin import enroll, ready
@@ -114,6 +115,8 @@ if __name__ == "__main__":
         sys.exit(2)
     try:
         run(sys.argv[1])
+    except InputError as exc:
+        sys.exit(f"Check {exc} in the selected inputs.")
     except Blocked as exc:
         sys.exit(f"Database action blocked ({exc}). Check the approved target, history and grants.")
     except Exception:

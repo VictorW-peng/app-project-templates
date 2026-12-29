@@ -70,7 +70,12 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
             if ($output) { Write-Host $output.TrimEnd() }
             if ($errorText) { Write-Host $errorText.TrimEnd() }
         }
-        if ($process.ExitCode -ne 0) { throw "External tool failed (exit $($process.ExitCode))." }
+        if ($process.ExitCode -ne 0) {
+            if ($Capture -and $errorText -cmatch '(?:Check |Missing |Empty )([A-Z][A-Z0-9_]+)(?: in |[.\r\n])') {
+                throw "Check $($Matches[1]) in the selected inputs."
+            }
+            throw "External tool failed (exit $($process.ExitCode))."
+        }
         if ($Capture) { return $output.TrimEnd() }
     } finally { $process.Dispose() }
 }

@@ -13,6 +13,13 @@ RESERVED = {
 }
 
 
+class InputError(ValueError):
+    """Only declaration key names can leave the configuration boundary."""
+
+    def __init__(self, key: str):
+        super().__init__(key if re.fullmatch("[A-Z][A-Z0-9_]*", key) else "startup.json")
+
+
 def parse_env(text: str) -> dict[str, str]:
     text = text.replace("\r\n", "\n")
     if text.startswith("\ufeff") or "\r" in text or "\0" in text:
@@ -51,9 +58,10 @@ def load_environment() -> dict[str, str]:
             raise ValueError("APP_ENV_FILE")
         private = parse_env(path.read_bytes().decode("utf-8"))
     result = {"APP_ENV": env}
-    for item in declaration["inputs"] + declaration["business_inputs"]:
+    items = declaration["inputs"] + declaration["business_inputs"]
+    for item in items:
         key = item["key"]
-        if key in RESERVED:
+        if key in RESERVED or item["scope"] == "first_admin":
             continue
         default = item["defaults"].get(env)
         if "storage" in item["when"] and result.get("DATABASE_TYPE") not in item["when"]["storage"]:
@@ -62,13 +70,32 @@ def load_environment() -> dict[str, str]:
         if value is None:
             continue
         if not value and not item["empty_allowed"]:
-            raise ValueError(key)
+            raise InputError(key)
         if (key == "DATABASE_HOST" and env == "local"
                 and os.environ.get("APP_CONTAINER") == "1"
                 and key not in os.environ and key in private
                 and value in {"localhost", "127.0.0.1", "::1"}):
             value = "host.docker.internal"
         result[key] = value
+    context = {
+        "environment": env, "role": "backend", "session_owner": "backend", "light": "false",
+        "target": "deployment" if env == "production" else (
+            "compose" if os.getenv("APP_CONTAINER") == "1" else "native"),
+        "storage": result.get("DATABASE_TYPE", "none"),
+        "cache": result.get("CACHE_TYPE", "database"),
+        "bridge": result.get("AGENT_BRIDGE_ENABLED", "false"),
+        "login_mode": result.get("AUTH_LOGIN_MODE", "local"),
+        "first_visit": result.get("XJ_FIRST_VISIT", "pending"), "action": "start",
+        "migration_mode": result.get("DATABASE_MIGRATION_MODE", "validate"),
+    }
+    for item in items:
+        if item["scope"] == "first_admin" or item["key"] in result:
+            continue
+        required = item["required"] == "blocking" or (
+            env == "production" and item["required"] == "deferred"
+        )
+        if required and all(context[k] in options for k, options in item["when"].items()):
+            raise InputError(item["key"])
     if not re.fullmatch("[a-z][a-z0-9]*(-[a-z0-9]+)*", result["PROJECT_ID"]):
         raise ValueError("PROJECT_ID")
     return result

@@ -84,6 +84,36 @@ describe('module dev proxy declarations', () => {
     });
   }
 
+  it('applies business requirements only at runtime and resolves the selected public path', async (t) => {
+    const { loadConfigFromFile } = await import('vite');
+    const { default: fs } = await import('node:fs');
+    const original = fs.readFileSync;
+    const declaration = JSON.parse(original('startup.json', 'utf8'));
+    declaration.business_inputs.push({
+      ...declaration.inputs[0], key: 'BIZ_THEME', defaults: {}, required: 'blocking',
+      when: { environment: ['local'] }, empty_allowed: false,
+    });
+    t.mock.method(fs, 'readFileSync', (file, ...args) =>
+      file === join(process.cwd(), 'startup.json') ? JSON.stringify(declaration) : original(file, ...args),
+    );
+    const load = (command) => loadConfigFromFile({ command, mode: 'local' }, undefined, undefined, 'silent');
+    const originalEnv = process.env;
+    try {
+      process.env = { ...originalEnv, APP_ENV: 'local' };
+      delete process.env.BIZ_THEME;
+      delete process.env.PUBLIC_PATH;
+      delete process.env.APP_ENV_FILE;
+      await assert.rejects(load('serve'), /BIZ_THEME/);
+      await load('build');
+      process.env.BIZ_THEME = 'blue';
+      declaration.inputs.find((item) => item.key === 'PUBLIC_PATH').defaults.local = '/tools/';
+      const { config } = await load('serve');
+      assert.equal(config.base, '/tools/');
+    } finally {
+      process.env = originalEnv;
+    }
+  });
+
   it('rejects private files nested in public assets before serving or building', async (t) => {
     const { loadConfigFromFile } = await import('vite');
     const { default: fs } = await import('node:fs');

@@ -13,7 +13,10 @@ public class ServiceApplication {
             return;
         }
         var app = new SpringApplication(ServiceApplication.class);
-        app.setDefaultProperties(new java.util.HashMap<>(inputs));
+        var environment = new org.springframework.core.env.StandardEnvironment();
+        environment.getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
+                "startup", new java.util.HashMap<>(inputs)));
+        app.setEnvironment(environment);
         app.run(args);
     }
 }

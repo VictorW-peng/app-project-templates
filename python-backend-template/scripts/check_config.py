@@ -6,6 +6,7 @@ from pathlib import Path
 from sqlalchemy.engine import make_url
 
 from app.core.config import get_settings
+from app.core.environment import InputError
 from app.db.session import build_engine
 
 
@@ -26,6 +27,8 @@ def main() -> None:
             raise ValueError
         # Resolve the selected driver. SQLAlchemy opens connections lazily.
         build_engine(settings.database).dispose()
+    except InputError as error:
+        sys.exit(f"Check {error} in the selected inputs.")
     except (ValueError, ImportError, IndexError, OSError, KeyError):
         sys.exit("Check application environment, database configuration and driver.")
     print(settings.server.host)

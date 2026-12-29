@@ -26,10 +26,18 @@ settings=$(jq -c -n --rawfile data "$file" --slurpfile schema startup.json '
     ({}; ($line | index("=")) as $i |
       ($line[0:$i] | trim) as $k |
       if ($i == null or ($k | test("^[A-Z][A-Z0-9_]*$") | not) or has($k) or
-          ($k | IN("APP_ENV","APP_ENV_FILE","FIRST_ADMIN_FILE"))) then error("Invalid key")
+          ($k | IN("APP_ENV","APP_ENV_FILE","FIRST_ADMIN_FILE","FIRST_ADMIN_PASSWORD",
+            "DATABASE_MIGRATION_CREDENTIAL_FILE","DATABASE_URL","DATABASE__URL","POSTGRESQL_DATABASE_URL"))) then error("Invalid key")
       else .[$k] = ($line[$i+1:] | trim | unquote) end)) as $private |
-  reduce $schema[0].inputs[] as $item ({};
-    $item.key as $k | .[$k] = (env[$k] // $private[$k] // $item.defaults.production))
+  {environment:"production",target:"deployment",role:"frontend",action:"start"} as $context |
+  reduce (($schema[0].inputs + $schema[0].business_inputs)[] | select(.scope != "first_admin")) as $item ({};
+    $item.key as $k |
+    (env[$k] // $private[$k] // $item.defaults.production) as $v |
+    (all($item.when | to_entries[]; . as $c |
+      ($context[$c.key] == null or ($c.value | index($context[$c.key]) != null)))) as $active |
+    if (($v == "" and ($item.empty_allowed | not)) or
+        ($v == null and $active and ($item.required | IN("blocking","deferred"))))
+    then error("Check " + $k) else .[$k] = $v end)
 ') || fail 'Invalid configuration.'
 SERVER_HOST=$(printf %s "$settings" | jq -er .SERVER_HOST)
 SERVER_PORT=$(printf %s "$settings" | jq -er .SERVER_PORT)

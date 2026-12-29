@@ -3,6 +3,7 @@
 import argparse
 
 from service_app.config import Settings
+from service_app.environment import InputError
 
 
 def main() -> None:
@@ -13,6 +14,8 @@ def main() -> None:
     args = parser.parse_args()
     try:
         settings = Settings()
+    except InputError as error:
+        parser.exit(1, f"Check {error} in the selected inputs.\n")
     except (ValueError, OSError, KeyError):
         parser.exit(1, "Invalid service configuration.\n")
     if args.command == "listener":
