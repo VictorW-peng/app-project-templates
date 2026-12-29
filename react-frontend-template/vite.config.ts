@@ -194,7 +194,22 @@ function inputs(environment: string, build: boolean): Record<string, string> {
   return values;
 }
 
+// Vite serves and copies public/ verbatim, independently of server.fs.deny.
+function checkPublicAssets(directory: string) {
+  if (!fs.lstatSync(directory).isDirectory()) throw new Error('Private or linked public asset.');
+  for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (
+      item.isSymbolicLink() ||
+      /^\.env|^\.(?:startup|runtime|git)$|^first[-_]admin\.json$|\.(?:crt|pem|key|p12|pfx|jks|local)$/i.test(item.name)
+    ) {
+      throw new Error('Private or linked public asset.');
+    }
+    if (item.isDirectory()) checkPublicAssets(path.join(directory, item.name));
+  }
+}
+
 export default defineConfig(({ mode, command }) => {
+  checkPublicAssets(path.join(frontendRoot, 'public'));
   const environment = process.env.APP_ENV ?? (supportedEnvironments.has(mode) ? mode : 'local');
   if (!supportedEnvironments.has(environment)) throw new Error('Unsupported APP_ENV.');
   const values = inputs(environment, command === 'build');

@@ -4,7 +4,7 @@
 
 - 2026-12-29，隔离派生侧栏实测根路径及子路径的无模型提示、503、草稿保留、身份切换与重连，接口均模拟。基座与仅 API 组合不增加助手依赖，真实模型对话需平台联验。
 
-- 启动声明 v2。Vite 直接解析选定私有文件并限制浏览器输入。开发 runtime-config.json 携带三项身份头。2026-12-29 Windows verify、根路径和 /tools/ 生产构建、预算及测试标记扫描通过。Playwright /tools/ 导航、登录模拟与三头检查共 3 项通过。开发镜像使用 development 阶段和 UID 10001，默认生产阶段沿用 Nginx。容器内写入、Nginx 与镜像分层待 Linux 实测。
+- 启动声明 v2。Vite 直接解析选定私有文件并限制浏览器输入。开发 runtime-config.json 携带三项身份头。2026-12-29 Windows verify、根路径和 /tools/ 生产构建、预算及测试标记扫描通过。Playwright /tools/ 导航、登录模拟与三头检查共 3 项通过。Vite 加载时拒绝 public 下的私有文件和链接。开发镜像使用 development 阶段和 UID 10001，默认生产阶段沿用 Nginx。容器内写入、Nginx 与镜像分层待 Linux 实测。
 
 - React + Java 独立网页通过本地账号和密码登录，直接进入只读工装台账。用户菜单按权提供成员管理、角色与权限以及退出登录，返回业务前复核会话。常规启动先调 me，重新核验期间撤下权限并清空 Query。权限取自当前身份，登录后由服务端管理 HttpOnly Cookie。前端快照和类型来自 Java Springdoc 的 system 组。
 - 根目录 `service.sh` 和 `service.ps1` 统一管理安装、验证、构建、启停与清理。local/test 使用 Vite，Linux 原生生产与镜像共用 Nginx 模板。

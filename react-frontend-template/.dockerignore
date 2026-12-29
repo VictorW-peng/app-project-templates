@@ -38,3 +38,5 @@ public/**/.env*
 **/*.p12
 **/*.pfx
 **/*.jks
+**/*.crt
+**/*.local

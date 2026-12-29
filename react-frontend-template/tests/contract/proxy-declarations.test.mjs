@@ -84,6 +84,24 @@ describe('module dev proxy declarations', () => {
     });
   }
 
+  it('rejects private files nested in public assets before serving or building', async (t) => {
+    const { loadConfigFromFile } = await import('vite');
+    const { default: fs } = await import('node:fs');
+    const read = fs.readdirSync;
+    const folder = join(process.cwd(), 'public', 'integration');
+    const marker = read(process.cwd(), { withFileTypes: true }).find((file) => file.name === '.env.example');
+    assert.ok(marker);
+    t.mock.method(fs, 'readdirSync', (dir, options) => {
+      const files = read(dir, options);
+      if (dir === folder && options?.withFileTypes) files.push(marker);
+      return files;
+    });
+    for (const command of ['serve', 'build']) {
+      await assert.rejects(loadConfigFromFile({ command, mode: 'production' }, undefined, undefined, 'silent'),
+        /Private or linked public asset/);
+    }
+  });
+
   it('forwards only bounded first hops, strips the source and never logs a failed query', async (t) => {
     const { runnerImport } = await import('vite');
     const {
