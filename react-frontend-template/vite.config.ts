@@ -282,7 +282,11 @@ export default defineConfig(({ mode, command }) => {
     },
     server: {
       // The Windows controller exclusively owns control.lock while probing Vite.
-      watch: { ignored: ['**/.runtime/**'] },
+      watch: { ignored: ['**/.runtime/**', '**/.startup/**', '**/.env*'] },
+      fs: {
+        deny: ['.env*', '**/.env*', '**/.git/**', '**/.startup/**', '**/.runtime/**',
+          '**/*.{crt,pem,key,p12,pfx,jks}', '**/first-admin.json', '**/first_admin.json'],
+      },
       host: values.SERVER_HOST ?? '127.0.0.1',
       port,
       strictPort: true,

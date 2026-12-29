@@ -33,6 +33,7 @@ INPUTS = (
     "vite.config.ts",
     "src",
     "public",
+    "runtime-config/runtime-config.local.json",
     "runtime-config/runtime-config.production.json",
     "scripts/check-bundle-budget.mjs",
     "scripts/bundle-budget.mjs",

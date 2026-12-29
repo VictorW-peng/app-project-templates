@@ -69,6 +69,8 @@ describe('project scaffold shape', () => {
   it('builds from source and keeps Node and host settings out of the runtime layer', () => {
     const dockerfile = readFileSync(join(root, 'Dockerfile'), 'utf8');
     const [build, runtime] = dockerfile.split('FROM nginx:');
+    assert.match(build, /FROM sources AS development[\s\S]*USER 10001:10001[\s\S]*FROM sources AS build/);
+    assert.match(build, /chown -R 10001:10001 node_modules\/\.vite node_modules\/\.vite-temp/);
     assert.match(build, /COPY package.json package-lock.json \.npmrc/);
     assert.match(build, /npm ci[\s\S]+npm run build/);
     assert.match(runtime, /COPY --from=build \/app\/dist/);
@@ -111,7 +113,7 @@ describe('project scaffold shape', () => {
       'scripts/check-bundle-budget.mjs',
       'scripts/bundle-budget.mjs',
     ]);
-    checkInputs(beforeBuild, 'runtime-config/', ['runtime-config/runtime-config.production.json']);
+    checkInputs(beforeBuild, 'runtime-config/', ['runtime-config/runtime-config.local.json', 'runtime-config/runtime-config.production.json']);
     for (const dir of ['src/', 'public/']) {
       checkInputs(beforeBuild, dir, [dir]);
       assert.ok(context.includes('!' + dir + '**'));

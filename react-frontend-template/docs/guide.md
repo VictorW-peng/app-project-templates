@@ -161,3 +161,7 @@ python3 tests/contract/nginx-smoke.py frontend:orders /orders/
 
 基座明确不做：SSR、micro-frontends 编排、全局状态库、第二套路由、动态菜单、
 组织架构与多租户管理。需要 agent 能力时挂载 agent 对话模块（见宿主契约）。
+
+### 开发容器
+
+根开发组合选择 Dockerfile 的 development 阶段，显式传入 APP_ENV=local、公开 PUBLIC_PATH 与本服务代理目标。仅将本服务 .env.local 只读挂到 /run/config/local.env，由 APP_ENV_FILE 选择。Vite 以 UID 10001 运行，依赖预构建与临时配置仅写 node_modules/.vite 和 node_modules/.vite-temp。探针为公开路径下的 runtime-config.json。默认镜像仍为生产 Nginx，无 Node 工具链。
