@@ -17,3 +17,5 @@ Blocked by: None
 ## Comments
 
 离线执行 python -B .scratch/project-environment/check_contract.py PublicContract.test_protocol，先复现 v1 与 CRLF，再通过两后端独立副本、预期结构及 Git LF 校验。专库目录、函数、约束和双向追加待验。
+
+Windows 下在获准的 app_proto 隔离库运行 check_protocol.py。PostgreSQL 17 实测四种顺序均通过，50 项目录、四表列、三个 invoker 函数正文一致，版本 1、登录域冲突、未知服务、错误历史表及非法 ready 状态均被拒绝。每次回滚，最终复核零用户对象。仅为协议调用，真实服务组合仍待验。
