@@ -10,12 +10,12 @@ COPY public/ public/
 FROM sources AS development
 COPY runtime-config/runtime-config.local.json runtime-config/
 RUN mkdir -p node_modules/.vite node_modules/.vite-temp && chown -R 10001:10001 node_modules/.vite node_modules/.vite-temp
-ARG PUBLIC_PATH=/
-ENV HOME=/tmp APP_ENV=local SERVER_HOST=0.0.0.0 SERVER_PORT=15010 PUBLIC_PATH=$PUBLIC_PATH
+COPY scripts/check-dev.mjs scripts/
+ENV HOME=/tmp APP_ENV=local SERVER_HOST=0.0.0.0 SERVER_PORT=15010
 USER 10001:10001
 EXPOSE 15010
 HEALTHCHECK --interval=10s --timeout=4s --start-period=10s --retries=3 \
-    CMD node -e "const e=process.env; fetch('http://127.0.0.1:'+e.SERVER_PORT+e.PUBLIC_PATH.replace(/[/]?$/, '/')+'runtime-config.json').then(r=>process.exit(r.ok && r.headers.get('x-app-service')==='react-frontend' && r.headers.get('x-app-env')==='local' ? 0 : 1)).catch(()=>process.exit(1))"
+    CMD node scripts/check-dev.mjs --health
 CMD ["node", "node_modules/vite/bin/vite.js", "--strictPort"]
 
 FROM sources AS build

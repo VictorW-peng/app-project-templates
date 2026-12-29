@@ -32,6 +32,7 @@ class Delivery(unittest.TestCase):
                 with self.subTest(component=directory.name, location=folder.name):
                     service = app(folder)
                     self.assertNotIn("env_file", service)
+                    self.assertNotIn("APP_CONTAINER", service["environment"])
                     env = service["environment"]
                     self.assertEqual(env["APP_ENV"], "production")
                     self.assertEqual(env["DATABASE_TARGET_FILE"], "/app/.startup/targets/production.json")

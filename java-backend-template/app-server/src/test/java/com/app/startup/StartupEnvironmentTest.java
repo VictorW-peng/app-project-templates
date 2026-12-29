@@ -20,6 +20,12 @@ class StartupEnvironmentTest {
         assertFalse(input.get("APP_JDBC_URL").contains("literal"));
         process.put("DATABASE_HOST", "127.0.0.1");
         assertEquals("127.0.0.1", StartupEnvironment.read(root, process).get("DATABASE_HOST"));
+        process.remove("DATABASE_HOST");
+        process.putAll(Map.of("APP_ENV_FILE",".env.local", "AUTH_WEB_ORIGINS","https://example.invalid","CACHE_TYPE","database"));
+        for (String env : new String[]{"test","production"}) {
+            process.put("APP_ENV", env);
+            assertEquals("localhost", StartupEnvironment.read(root, process).get("DATABASE_HOST"));
+        }
         for (var bad : Map.of("DATABASE_HOST", "", "DATABASE_PORT", "1234?user=other",
                 "DATABASE_SSL_MODE", "verify-full", "CACHE_TYPE", "redis", "ORACLE_ENABLED", "true",
                 "APP_ENV_FILE", "missing", "SPRING_PROFILES_ACTIVE", "test").entrySet()) {

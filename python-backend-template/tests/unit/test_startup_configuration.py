@@ -52,6 +52,18 @@ def test_container_route_and_tls(tmp_path, monkeypatch):
             load()
 
 
+@pytest.mark.parametrize("env", ["test", "production"])
+def test_nonlocal_container_route(tmp_path, monkeypatch, env):
+    from app.core.environment import load_environment
+    selected = tmp_path / "external.env"
+    selected.write_text("DATABASE_HOST=127.0.0.1\nAUTH_WEB_ORIGINS=https://example.invalid\n")
+    monkeypatch.setenv("APP_ENV", env)
+    monkeypatch.setenv("APP_ENV_FILE", str(selected))
+    monkeypatch.setenv("APP_CONTAINER", "1")
+    monkeypatch.delenv("DATABASE_HOST", raising=False)
+    assert load_environment()["DATABASE_HOST"] == "127.0.0.1"
+
+
 def test_first_visit_override_requires_approved_role(tmp_path, monkeypatch):
     for key in ("AUTH_LOGIN_MODE", "XJ_ENTRY_ENABLED", "XJ_FIRST_VISIT", "XJ_BASE_ROLE_KEY"):
         monkeypatch.delenv(key, raising=False)

@@ -34,6 +34,7 @@ INPUTS = (
     "public",
     "runtime-config/runtime-config.local.json",
     "runtime-config/runtime-config.production.json",
+    "scripts/check-dev.mjs",
     "scripts/check-bundle-budget.mjs",
     "scripts/bundle-budget.mjs",
 )

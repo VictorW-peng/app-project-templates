@@ -63,7 +63,7 @@ def load_environment() -> dict[str, str]:
             continue
         if not value and not item["empty_allowed"]:
             raise ValueError(key)
-        if (key == "DATABASE_HOST" and env != "production"
+        if (key == "DATABASE_HOST" and env == "local"
                 and os.environ.get("APP_CONTAINER") == "1"
                 and key not in os.environ and key in private
                 and value in {"localhost", "127.0.0.1", "::1"}):

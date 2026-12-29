@@ -71,6 +71,9 @@ describe('project scaffold shape', () => {
     const [build, runtime] = dockerfile.split('FROM nginx:');
     assert.match(build, /FROM sources AS development[\s\S]*USER 10001:10001[\s\S]*FROM sources AS build/);
     assert.match(build, /chown -R 10001:10001 node_modules\/\.vite node_modules\/\.vite-temp/);
+    const dev = build.split('FROM sources AS development')[1].split('FROM sources AS build')[0];
+    assert.doesNotMatch(dev, /PUBLIC_PATH/);
+    assert.match(dev, /CMD node scripts\/check-dev.mjs --health/);
     assert.match(build, /COPY package.json package-lock.json \.npmrc/);
     assert.match(build, /npm ci[\s\S]+npm run build/);
     assert.match(runtime, /COPY --from=build \/app\/dist/);

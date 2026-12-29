@@ -50,7 +50,7 @@ public final class StartupEnvironment {
                 if (value.isEmpty() && !input.path("empty_allowed").asBoolean()) {
                     throw new IllegalArgumentException(key);
                 }
-                if ("DATABASE_HOST".equals(key) && !env.equals("production")
+                if ("DATABASE_HOST".equals(key) && env.equals("local")
                         && "1".equals(process.get("APP_CONTAINER")) && !process.containsKey(key)
                         && file.containsKey(key) && Set.of("localhost", "127.0.0.1", "::1").contains(value)) {
                     value = "host.docker.internal";
