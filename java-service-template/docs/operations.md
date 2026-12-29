@@ -17,7 +17,7 @@ bash service.sh run local
 
 ## 配置与健康
 
-进程变量优先，其次为同环境覆盖文件、`.env.private` 与 `.env.<环境>`。配置按数据读取，使用 `KEY=value`。禁止提交或打包私有覆盖。生产由受控进程变量或只读挂载注入，`SERVICE_ENV=production`，禁止通过 Spring 激活其他环境。默认 `SERVICE_LOG_LEVEL=info`、`SERVICE_PORT=15013`、`SERVICE_HOST=127.0.0.1`。生产容器监听 0.0.0.0，Compose 默认只映射到宿主机回环。
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 `GET /health` 返回 200 和 `{"status":"UP"}`。test 与 production 中示例和文档路径应返回 404。当前没有业务接口、认证组件、数据库或缓存。
 
@@ -34,3 +34,5 @@ bash service.sh run production
 镜像从两个固定版本的构建阶段组合 JDK 与 Maven，运行层只保留 JRE、探针、配置检查和 JAR。构建需要基础镜像、系统软件源及 Maven Central 可达。容器通过 `docker compose run --rm --no-deps app check` 检查配置和应用文件。
 
 切换旧项目之前，用原版本命令确认并停止原实例，保留旧目录和外置配置。升级失败时用所属新版本的 `stop` 停止新实例，切回旧目录和配置后重新启动并检查健康。外部流水线需同步更新命令。
+
+开发和测试的 /health 以 X-App-Project、X-App-Env、X-App-Service 标识项目、环境和模板，生产不发送。探针只用于匹配开发实例，不授予停服或业务权限。

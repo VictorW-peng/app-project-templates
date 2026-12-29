@@ -75,28 +75,6 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
     } finally { $process.Dispose() }
 }
 
-function Import-DataEnv([string]$Path, [switch]$Required) {
-    # Dotenv values are data. Never execute the contents as PowerShell or Bash.
-    if (-not (Test-Path -LiteralPath $Path)) {
-        if ($Required) { throw 'Required configuration file is missing; prepare the documented local configuration.' }
-        return
-    }
-    foreach ($line in [IO.File]::ReadAllLines($Path)) {
-        if ($line -match '^\s*(#|$)') { continue }
-        if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { throw 'Invalid configuration assignment.' }
-        $key = $Matches[1]; $value = $Matches[2].Trim()
-        if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
-            $value = $value.Substring(1, $value.Length - 2)
-        }
-        if ($value.Contains('$(') -or $value.Contains('`') -or $value.Contains('${')) {
-            throw 'Shell expressions are unsupported in Windows configuration; use literal values or process environment variables.'
-        }
-        if ($null -eq [Environment]::GetEnvironmentVariable($key, 'Process')) {
-            [Environment]::SetEnvironmentVariable($key, $value, 'Process')
-        }
-    }
-}
-
 function Read-State {
     $null = Assert-SafePath $script:StatePath
     if (-not (Test-Path -LiteralPath $script:StatePath)) { return $null }
@@ -312,8 +290,7 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
         if ($Action -eq 'status') { Show-ServiceStatus; return }
         if ($Action -in @('run','start','restart','cli')) {
             if ($Environment -notin @('local','test')) { throw 'Unsupported Windows runtime environment.' }
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
-            Import-DataEnv (Join-Path $script:Root '.env.private')
+            $env:APP_ENV = $Environment
             if ($Action -ne 'cli') { $Action = 'start' }
         }
         if ($Action -ne 'start') { Assert-Stopped }

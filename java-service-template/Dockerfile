@@ -17,7 +17,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 COPY scripts/linux/runtime.sh scripts/linux/container.sh ./
 COPY --from=builder /build/target/java-service-template.jar ./app.jar
-ENV SERVICE_ENV=production SERVICE_HOST=0.0.0.0 SERVICE_PORT=15013
+COPY startup.json ./
+ENV APP_ENV=production
 USER 10001:10001
 EXPOSE 15013
 HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=3 \

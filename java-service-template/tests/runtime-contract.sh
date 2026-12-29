@@ -8,7 +8,6 @@ check() {
     ENVIRONMENT=production
     source scripts/linux/service.sh
     source scripts/linux/runtime.sh
-    read_config .env.production
     validate_runtime
   '
 }
@@ -19,10 +18,8 @@ reject() {
   fi
 }
 check
-check SERVICE_HOST=0.0.0.0 SERVICE_PORT=15013
-reject SERVICE_ENV=local
-reject SERVICE_PORT=65536
-reject SERVER_PORT=8081
+check APP_ENV=production
+reject APP_ENV=local
 reject SPRING_PROFILES_ACTIVE=local
 reject SERVICE_LOG_LEVEL=invalid
 echo 'Java service production configuration checks passed.'

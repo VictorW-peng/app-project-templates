@@ -32,11 +32,11 @@ project_build() {
   [[ ! -L dist ]] || fail "Refusing linked dist."
   mkdir -p dist
   local output
-  for output in dist/app.jar "dist/.env.$ENVIRONMENT" dist/README.md; do
+  for output in dist/app.jar dist/startup.json dist/README.md; do
     [[ ! -L "$output" && ! -d "$output" ]] || fail "Unsafe build output."
   done
   project_package dist
-  cp -- ".env.$ENVIRONMENT" "dist/.env.$ENVIRONMENT"
+  cp -- startup.json dist/startup.json
 }
 
 project_verify() {
@@ -49,7 +49,6 @@ project_verify() {
 project_clean() { clean_outputs dist target; }
 
 project_prepare() {
-  load_env "$ROOT/.env.$ENVIRONMENT"
   validate_runtime
   check_java
   if [[ ! -f pom.xml ]]; then
@@ -61,6 +60,9 @@ project_prepare() {
     JAR="${JAR%/*}/run.jar"
   fi
   [[ -s "$JAR" && -r "$JAR" ]] || fail "Missing JAR. Run bash service.sh install production."
+  local listener
+  listener="$(java -jar "$ROOT/$JAR" --listener)" || fail "Invalid configuration."
+  read -r SERVICE_HOST SERVICE_PORT <<< "$listener"
   HEALTH_PATH=/health
-  COMMAND=(java -jar "$ROOT/$JAR" "--spring.profiles.active=$ENVIRONMENT")
+  COMMAND=(java -jar "$ROOT/$JAR")
 }

@@ -33,14 +33,6 @@ function New-RunJar([string]$Path) {
     [IO.File]::Copy($source, $destination, $true)
     return $destination
 }
-function Import-JavaEnvironment([string]$Environment) {
-    Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
-    Import-DataEnv (Join-Path $script:Root '.env.private')
-    Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
-    if (($env:SPRING_PROFILES_ACTIVE -and $env:SPRING_PROFILES_ACTIVE -cne $Environment) -or $env:SPRING_PROFILES_INCLUDE) {
-        throw 'Conflicting Spring environment.'
-    }
-}
 function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mode, [switch]$CheckRegistry) {
     if ($CheckRegistry) { throw '-CheckRegistry is only supported by frontend installation.' }
     if ($Action -eq 'clean') { Remove-Outputs @('dist', 'target'); return }
@@ -53,21 +45,17 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Invoke-Maven @('-Dmaven.test.skip=true', 'package')
             $dist = Assert-SafePath (Join-Path $script:Root 'dist')
             $null = [IO.Directory]::CreateDirectory($dist)
-            foreach ($name in @('app.jar', ".env.$Environment", 'README.md')) { $null = Assert-SafePath (Join-Path $dist $name) }
+            foreach ($name in @('app.jar', 'startup.json', 'README.md')) { $null = Assert-SafePath (Join-Path $dist $name) }
             [IO.File]::Copy((Join-Path $script:Root $jar), (Join-Path $dist 'app.jar'), $true)
-            [IO.File]::Copy((Join-Path $script:Root ".env.$Environment"), (Join-Path $dist ".env.$Environment"), $true)
+            [IO.File]::Copy((Join-Path $script:Root 'startup.json'), (Join-Path $dist 'startup.json'), $true)
             [IO.File]::Copy((Join-Path $script:Root 'docs/operations.md'), (Join-Path $dist 'README.md'), $true)
         }
         'start' {
-            Import-JavaEnvironment $Environment
-            if ($env:SERVICE_ENV -and $env:SERVICE_ENV -cne $Environment) { throw 'Conflicting SERVICE_ENV.' }
-            $env:SERVICE_ENV = $Environment
-            if ($env:SERVICE_HOST -ne '127.0.0.1') { throw 'Development scripts bind to 127.0.0.1.' }
-            if ($env:SERVICE_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:SERVICE_PORT -gt 65535) { throw 'Invalid SERVICE_PORT.' }
-            if (($env:SERVER_PORT -and $env:SERVER_PORT -ne $env:SERVICE_PORT) -or ($env:SERVER_ADDRESS -and $env:SERVER_ADDRESS -ne $env:SERVICE_HOST)) { throw 'Conflicting Spring listener.' }
-            if ($env:SERVICE_LOG_LEVEL -notmatch '^(info|warn|error|debug|trace|off)$') { throw 'Invalid SERVICE_LOG_LEVEL.' }
             Invoke-Maven @('-Dmaven.test.skip=true', 'package')
-            Start-OwnedService $script:Java @('-jar', (New-RunJar $jar), "--spring.profiles.active=$Environment") $env:SERVICE_HOST ([int]$env:SERVICE_PORT) '/health' -Environment $Environment
+            $runJar = New-RunJar $jar
+            $listener = Invoke-Tool $script:Java @('-jar', $runJar, '--listener') -Capture
+            if ($listener -notmatch '^([a-zA-Z0-9_.:-]+) ([0-9]+)$') { throw 'Invalid listener.' }
+            Start-OwnedService $script:Java @('-jar', $runJar) $Matches[1] ([int]$Matches[2]) '/health' -Environment $Environment
         }
         default { throw 'Unsupported action.' }
     }

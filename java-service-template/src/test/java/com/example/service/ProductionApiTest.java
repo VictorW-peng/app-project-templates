@@ -23,6 +23,7 @@ class ProductionApiTest {
             var response = client.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
                     HttpResponse.BodyHandlers.ofString());
+            assertThat(response.headers().firstValue("X-App-Project")).isEmpty();
             assertThat(response.statusCode()).isEqualTo(path.equals("/health") ? 200 : 404);
             assertThat(response.body()).isEqualTo(path.equals("/health")
                     ? "{\"status\":\"UP\"}" : "{\"errorCode\":\"NOT_FOUND\"}");

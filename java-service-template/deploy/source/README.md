@@ -2,9 +2,9 @@
 
 将每个版本解压到独立目录，在包含 service.sh 和 release.json 的目录执行命令。核对 release.json 中的应用、版本及模板来源。使用普通服务账户，确保该目录可创建 .runtime，具备 Bash、flock、setsid、ps、curl、awk 和 GNU 核心工具。
 
-使用 Java 17 运行 app.jar。默认端口 15013，探针 `/health`，仅在需要对外监听时设置 `SERVICE_HOST=0.0.0.0`。
+使用 Java 17 运行 app.jar。默认端口 15013，探针 `/health`，仅在需要对外监听时设置 `SERVER_HOST=0.0.0.0`。
 
-检查 .env.production 的非敏感默认值，通过进程环境注入实际配置。禁止把真实凭据写回交付包。先在新目录完成安装和预检。
+核对 startup.json 的生产默认值，使用进程注入或 APP_ENV_FILE 指向本服务独立的只读外部文件。禁止把真实凭据写回交付包。先在新目录完成安装和预检。
 
 ```bash
 bash service.sh install production

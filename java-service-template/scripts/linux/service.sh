@@ -6,31 +6,6 @@ CONTROL_LOG_FILE="$RUNTIME/service.log"
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
-read_config() {
-  local path="$1" line key value
-  [[ -f "$path" && ! -L "$path" ]] || fail "Missing or linked config: $path"
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    line="${line%$'\r'}"
-    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
-    [[ "$line" =~ ^(export[[:space:]]+)?([A-Z][A-Z0-9_]*)=(.*)$ ]] || fail "Invalid assignment in $path"
-    key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
-    case "$key" in
-      PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
-        fail "Reserved configuration key: $key" ;;
-    esac
-    if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then value="${value:1:-1}"; fi
-    if [[ ! -v "$key" ]]; then export "$key=$value"; fi
-  done < "$path"
-}
-
-load_env() {
-  if [[ "$1" == "$ROOT/.env.$ENVIRONMENT" ]]; then
-    if [[ -e "$1.local" ]]; then read_config "$1.local"; fi
-    if [[ -e "$ROOT/.env.private" ]]; then read_config "$ROOT/.env.private"; fi
-  fi
-  read_config "$1"
-}
-
 lock_runtime() {
   [[ "$(uname -s)" == Linux ]] || fail 'Use service.ps1 on Windows.'
   [[ ! -L "$RUNTIME" ]] || fail 'Linked runtime directory.'

@@ -1,11 +1,11 @@
 spring:
   application:
-    name: java-service-template
+    name: ${APP_NAME:java-service-template}
   profiles:
-    active: ${SERVICE_ENV:local}
+    active: ${APP_ENV:local}
 server:
-  address: ${SERVICE_HOST:127.0.0.1}
-  port: ${SERVICE_PORT:15013}
+  address: ${SERVER_HOST:127.0.0.1}
+  port: ${SERVER_PORT:15013}
   shutdown: graceful
   error:
     include-message: never

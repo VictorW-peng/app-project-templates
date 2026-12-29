@@ -24,6 +24,10 @@ class LocalApiTest {
 
     @Test
     void healthAndReference() throws Exception {
+        var headers = get("/health").headers();
+        assertThat(headers.firstValue("X-App-Project")).contains("java-service-template");
+        assertThat(headers.firstValue("X-App-Env")).contains("local");
+        assertThat(headers.firstValue("X-App-Service")).contains("java-service");
         assertThat(get("/health").body()).isEqualTo("{\"status\":\"UP\"}");
         var response = get("/api/example/greeting?name=Ada");
         assertThat(response.statusCode()).isEqualTo(200);
