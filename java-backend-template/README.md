@@ -10,3 +10,13 @@ Spring Boot 4 应用后端模板：基于 RuoYi 3.9.2 分层裁剪的认证基�
 - **文档入口**：[docs/README.md](docs/README.md)，含开发约定、接口与错误码、运维专题、DBA 输入、[当前状态](docs/STATUS.md)、[能力选配](docs/feature-selection.md)与[使用与派生指南](docs/project-guide.md)。
 
 自定义业务统一进入 `app-business` 开发；启动前注入获准的数据库、缓存和认证配置，详见[首次启动与数据库交付](docs/startup.md)、[运行说明](docs/operations/runtime.md)与[正式交付](docs/delivery.md)。
+
+## 独立源码首次运行
+
+在组件目录执行 `./service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。省略环境时默认 `local`。本机向导需要 Git、Python 3.13 和本工程原有工具链。Windows 从 PATH 查找 `python`，Linux 优先使用 `python3.13`，再尝试 `python3`。
+
+准备 IDE 时只需执行 `setup`。它按 `startup.json` 补齐私有文件 `.env.local`、`.env.test`、`.env.production` 并安装依赖，不连接数据库或启动服务。保留已有配置，仅为本地环境交互补值。非交互缺项时按提示补齐再重试。不要提交私有文件，也不要向向导传入首管或迁移凭据。
+
+也可直接执行 `start local`（后台）或 `run local`（前台）。独立 Git 检出缺少任一环境文件或存在 `.startup/setup-local.pending` 时会自动继续初始化。失败后修正问题，重试原命令。已装配的项目使用根入口。设置了 `APP_ENV_FILE` 时沿用外部配置，不能执行 `setup`。测试、生产及 `restart` 不触发向导。
+
+首次启动会调用已有的 `prepare local`。请先取得获准的开发专库和应用账号，按[首次启动说明](docs/startup.md)核对目标并完成首管开通。一次性文件只能交给指定的受控命令，完成后移除对应环境变量。

@@ -4,7 +4,9 @@
 
 保留 startup.json、.env.example、脚本、迁移资源和业务计划。PROJECT_ID 在同一项目内保持稳定。由环境提供方准备专库、受控路由和单个应用登录。禁止建库、创建角色、接管存量数据或改写已发布修订。Windows 使用服务目录下的 service.ps1，原生运行限 local 和 test。
 
-配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
+独立 Git 检出可先[准备本地配置](../README.md#独立源码首次运行)，或直接 `start local`。显式 `setup` 仅配置和安装，首次启动时才执行下述受控准备。已装配项目使用项目根入口。
+
+配置随 `startup.json` 声明，样例见 `.env.example`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 PostgreSQL 连接分开提供 DATABASE_TYPE、DATABASE_HOST、DATABASE_PORT、DATABASE_NAME、DATABASE_USERNAME、DATABASE_PASSWORD 和 DATABASE_SSL_MODE。口令按原值传入，无需 URL 编码。TLS 可选 disable、prefer、require、verify-ca、verify-full。两种验证模式还需提供容器或原生进程可读的 DATABASE_SSL_ROOT_CERT。
 

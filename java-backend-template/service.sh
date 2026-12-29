@@ -8,6 +8,7 @@ source scripts/linux/project.sh
 usage() {
   cat <<'EOF'
 Usage: bash service.sh COMMAND [ENVIRONMENT] [--json for short actions]
+  setup [local]  (standalone source checkout, Python 3.13)
   install [production]
   run | start | restart [local|test|production]
   status | logs | stop
@@ -51,6 +52,9 @@ ENVIRONMENT=${APP_ENV-local}
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
+  setup)
+    (( $# <= 1 )) || invalid
+    [[ "${1-local}" == local && "$ENVIRONMENT" == local && ! -v APP_ENV_FILE ]] || invalid ;;
   run|start|restart|build|check|prepare|admin-init|db-inspect|db-prepare|db-migrate|db-validate)
     (( $# <= 1 )) || invalid
     if [[ "$ACTION" == build ]]; then
@@ -67,6 +71,26 @@ case "$ACTION" in
   status|logs|stop|verify|clean) (( $# == 0 )) || invalid ;;
   *) invalid ;;
 esac
+
+# Installation re-enters this controller. Never hold its lock across the wizard.
+local_setup() {
+  [[ ! -v FIRST_ADMIN_FILE && ! -v FIRST_ADMIN_PASSWORD && ! -v DATABASE_MIGRATION_CREDENTIAL_FILE ]] ||
+    fail 'Unset one-time credentials before local setup.'
+  local interpreter=python3.13
+  command -v "$interpreter" >/dev/null || interpreter=python3
+  "$interpreter" -I -B -X utf8 scripts/setup_local.py "$1"
+}
+
+if [[ "$ACTION" == setup ]]; then
+  local_setup setup
+  exit 0
+fi
+if [[ ( "$ACTION" == start || "$ACTION" == run ) && "$ENVIRONMENT" == local &&
+      ! -v APP_ENV_FILE && -f scripts/setup_local.py && ( -e .git || -e ../.git ) &&
+      ! -e project-manifest.json && ! -e ../project-manifest.json && ! -e ../../project-manifest.json &&
+      ( ! -f .env.local || ! -f .env.test || ! -f .env.production || -e .startup/setup-local.pending ) ]]; then
+  local_setup launch
+fi
 
 if [[ "$ACTION" == logs ]]; then
   [[ ! -L "$RUNTIME" && ! -L "$CONTROL_LOG_FILE" && -f "$CONTROL_LOG_FILE" ]] || fail 'No regular service log.'

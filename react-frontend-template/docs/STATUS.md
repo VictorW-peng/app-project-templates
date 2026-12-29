@@ -16,6 +16,8 @@
 
 ## 最近验证
 
+- 2026-12-29，独立源码新增 `setup [local]`，首次 `start` 或 `run` 可在加锁前继续本地初始化。Windows PowerShell 5.1、PowerShell 7 和 Git Bash 的 `tests/ops/setup_launcher.py` 均通过，使用隔离副本、模拟引擎与控制器终点，覆盖失败阻断、成功续行和跳过条件。工程结构测试 6 项通过。本轮未在原生 Linux 验证，真实安装与启动由平台联验。
+
 - 2026-12-29，Windows verify 通过，控制器 21、Node 72、Vitest 161 项。无 build.env 默认构建和 /tools/ 生产构建通过，另验业务必填、仅文件选择 /tools/ 的 Vite 健康路径和 3 项 Playwright 模拟。Nginx 入口仅做语法与静态检查。
 
 - 2026-12-27，第六批容器验收。已在 Dockerfile 和 `.dockerignore` 中补齐 `scripts/bundle-budget.mjs`。Windows 离线镜像输入、预算与代理检查 25/25，`/tools/` 生产构建通过，脚本总量 794,626 B。已核对构建产物与 Nginx 启动脚本语法。实际镜像构建、只读配置挂载和健康检查待平台在 WSL 验证。

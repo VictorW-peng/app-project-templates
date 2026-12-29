@@ -22,10 +22,20 @@ FastAPI 应用后端源码模板，提供认证、业务分层、PostgreSQL/Orac
 ## 运行形态
 
 - 服务端口 15012（`SERVER_PORT`）；环境只有 local、test、production。
-- 配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
+- 配置随 `startup.json` 声明。手动配置可参照 `.env.example`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 - 分层固定为 `API -> AppState -> Repository/Service -> Database`，`src/app/bootstrap/` 是唯一 Composition Root。
-- 不包含 Alembic 或自动建表；数据库结构与种子由 DBA 按 [docs/database/README.md](docs/database/README.md) 审核执行。
+- 新版 PostgreSQL 专库由[受控准备入口](docs/startup.md)按策略应用已审核修订。Oracle 和既有 DBA 输入见[数据库说明](docs/database/README.md)。
 - 数据库代码遵循 [PostgreSQL 数据库使用规范 v1.1](../standards/database/postgresql-database-standard-v1.1.md) 与 [PostgreSQL 与 Oracle 数据库兼容标准](docs/standards/database-compatibility-standard.md)。
+
+## 独立源码首次运行
+
+在组件目录执行 `./service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。省略环境时默认 `local`。本机向导需要 Git、Python 3.13 和本工程原有工具链。Windows 从 PATH 查找 `python`，Linux 优先使用 `python3.13`，再尝试 `python3`。
+
+准备 IDE 时只需执行 `setup`。它按 `startup.json` 补齐私有文件 `.env.local`、`.env.test`、`.env.production` 并安装依赖，不连接数据库或启动服务。保留已有配置，仅为本地环境交互补值。非交互缺项时按提示补齐再重试。不要提交私有文件，也不要向向导传入首管或迁移凭据。
+
+也可直接执行 `start local`（后台）或 `run local`（前台）。独立 Git 检出缺少任一环境文件或存在 `.startup/setup-local.pending` 时会自动继续初始化。失败后修正问题，重试原命令。已装配的项目使用根入口。设置了 `APP_ENV_FILE` 时沿用外部配置，不能执行 `setup`。测试、生产及 `restart` 不触发向导。
+
+首次启动会调用已有的 `prepare local`。请先取得获准的开发专库和应用账号，按[首次启动说明](docs/startup.md)核对目标并完成首管开通。一次性文件只能交给指定的受控命令，完成后移除对应环境变量。
 
 ## 安装与运行
 
