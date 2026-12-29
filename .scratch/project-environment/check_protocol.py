@@ -37,6 +37,19 @@ def check(conn, backend, agent_first):
             conn.execute("ALTER TABLE project_meta.database_owner DROP CONSTRAINT database_owner_format_version_check")
             conn.execute("ALTER TABLE project_meta.database_owner ADD CONSTRAINT database_owner_format_version_check CHECK (format_version>0)")
             assert conn.execute(compare, ("project_meta", json.dumps(snapshot))).fetchall()
+        ownership = (DB / "ownership.sql").read_text()
+        functions = (DB / "functions.sql").read_text()
+        assert not conn.execute(ownership).fetchall()
+        assert len(conn.execute(functions).fetchall()) == 3
+        with conn.transaction(force_rollback=True):
+            conn.execute("GRANT SELECT (project_id) ON project_meta.database_owner TO PUBLIC")
+            assert conn.execute(ownership).fetchall()
+        with conn.transaction(force_rollback=True):
+            conn.execute("GRANT USAGE ON SCHEMA project_meta TO PUBLIC")
+            assert conn.execute(ownership).fetchall()
+        with conn.transaction(force_rollback=True):
+            conn.execute("ALTER FUNCTION project_meta.finish_stream(text,text,text) STRICT")
+            assert len(conn.execute(functions).fetchall()) == 2
         cols = (DB / 'columns.sql').read_text().replace('?', "'project_meta'")
         assert {r['table_name']: r['columns'] for r in conn.execute(cols)} == SHAPE['metadata']
         sources = dict(re.findall(r'CREATE FUNCTION project_meta\.(\w+)\(.*? AS \$body\$(.*?)\$body\$;', DDL, re.S))
