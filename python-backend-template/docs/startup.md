@@ -51,3 +51,9 @@ Python 3.13.x 使用 Alembic 1.20.1、Mako 1.4.3（均为 MIT）及 MarkupSafe 3
 业务计划为数组，每项 objects 是该版本完整对象清单，按框架清单的 kind、object_name、parent_name 格式列出包括约束与索引在内的所有对象。grants 按对象名列出大写操作，表用逗号分隔的 DML，视图与物化视图只用 SELECT。显式序列按需列 USAGE 或 USAGE,SELECT，标识列隐式序列默认不给权限。增量版本核对必需操作，不自动授予权限。framework 列出非空兼容版本，实际起点按原登记依赖检查，待执行和最终业务修订按目标框架检查。兼容性变化须新增修订，不得改写旧声明。框架变更列结构时，先将原结构存入 shape.json 的 frameworkRevisions 下各受影响的旧版本键，再更新 framework。旧数据存在保留号冲突时须经 DBA 审核处置，禁止自动修复。先在派生测试库演练，再随下一版交付。框架更新不得覆盖已有业务计划和修订。空业务流不创建虚假历史。
 
 reviewed.json 和 reviewed.sql 独立保存配套 Agent 84a0e92 已审核的 v2 结构。支持 agentscope 的 0004_sops、0005_voice_profiles 及 agent_app 的 0009_tool_confirmation、0010_embedded_mcp_service。追加前同时核对登记、目录定义、实际历史及依赖。升级对端时按新版本同步复审，禁止从目标库反向生成批准清单。
+
+## 同库 Agent 业务域
+
+在应用发布前独立审核并维护 `src/app/db/startup/agent-business.json`。默认空对象，只允许内置的 agentscope 和 agent_app。要允许额外业务域，在顶层以该域名为键，下一层以修订号为键。每个修订包含非空字符串 `baseline`、依赖的 agent_app 修订数组 `requires_framework`（无依赖用空数组）和 `objects`。后者来自业务方经审核的 structure.json 中该域该修订的完整定义数组，包含 Alembic 历史表、约束与索引。不得从运行目标反向生成批准内容。每个追加或升级均须重新审核。
+
+Infra 预建未登记的域还必须在本服务批准文件的 `approved_empty_schemas` 中逐个列出。该列表仅允许空域预留，不允许代管。已登记域必须独立匹配审核清单、登记、实际历史、权限和目录。内置登录域、元数据域、应用域、系统域和历史域不作为 Agent 业务域接入。

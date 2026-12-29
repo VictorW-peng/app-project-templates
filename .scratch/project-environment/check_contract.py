@@ -25,7 +25,7 @@ class PublicContract(unittest.TestCase):
             expected = json.loads((protocol / "shape.json").read_bytes())
             actual = json.loads((resources / "shape.json").read_bytes())
             self.assertEqual({k: actual[k] for k in expected}, expected)
-            for name in ("reviewed.json", "reviewed.sql", "agent-streams.sql"):
+            for name in ("reviewed.json", "reviewed.sql", "agent-streams.sql", "agent-business.json", "ownership.sql", "functions.sql"):
                 reference = ROOT / "python-backend-template/src/app/db/startup" / name
                 self.assertEqual(reference.read_text(encoding="utf-8"),
                                  (resources / name).read_text(encoding="utf-8"))

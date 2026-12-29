@@ -115,6 +115,7 @@ final class DatabaseTarget
             schema = row.getString(2);
             require(database.equals(endpoint.getPath().substring(1)) && (schema != null && schema.matches("[a-z][a-z0-9_]{0,62}") && !schema.startsWith("pg_")
                 && !Set.of("information_schema","project_meta","agentscope","agent_app","light_app").contains(schema)), "target");
+            require(!peerNames().contains(schema),"target");
             route = new Route(required("DATABASE_HOST"), endpoint.getPort() < 0 ? 5432 : endpoint.getPort(),
                               row.getString(3), row.getInt(4), row.getLong(5));
         }
@@ -172,7 +173,7 @@ final class DatabaseTarget
             while (rows.next()) domains.add(rows.getString(1));
         }
         domains.remove(schema);
-        require(domains.isEmpty() || domains.equals(PEERS), "target");
+        require(domains.isEmpty() || domains.containsAll(PEERS) && peerNames().containsAll(domains), "target");
         checkAgent(c, domains);
         var approved = new HashSet<>(domains);
         approved.add("project_meta");
@@ -188,6 +189,27 @@ final class DatabaseTarget
 
     static final Set<String> PEERS = Set.of("agentscope","agent_app");
 
+    private static Set<String> peerNames() throws IOException
+    {
+        var names = new HashSet<>(PEERS);
+        var business = JSON.readTree(resource("agent-business.json"));
+        require(business.isObject(),"config");
+        var keys = business.fieldNames();
+        while (keys.hasNext())
+        {
+            String name = keys.next();
+            require(name.matches("[a-z][a-z0-9_]{0,62}") && !name.startsWith("pg_")
+                && !Set.of("application","app","public","project_meta","light_app","information_schema",
+                          "java_framework_history","java_business_history").contains(name)
+                && names.add(name) && business.get(name).isObject() && !business.get(name).isEmpty(),"config");
+            for (var spec : business.get(name))
+                require(spec.path("baseline").isTextual() && !spec.path("baseline").asText().isBlank()
+                        && spec.path("objects").isArray() && !spec.path("objects").isEmpty()
+                        && spec.path("requires_framework").isArray(),"config");
+        }
+        return names;
+    }
+
     static Binding readBinding(Path file) throws IOException
     {
         require(Files.isRegularFile(file) && Files.size(file)<=65536,"target");
@@ -201,7 +223,7 @@ final class DatabaseTarget
         require(b.instance_id.equals(b.instance_id.strip()) && b.instance_id.chars().noneMatch(Character::isISOControl),"target");
         require(new HashSet<>(b.approved_routes).size()==b.approved_routes.size(),"target");
         var reserved = b.approved_empty_schemas;
-        if (reserved!=null) require(new HashSet<>(reserved).size()==reserved.size() && PEERS.containsAll(reserved),"target");
+        if (reserved!=null) require(new HashSet<>(reserved).size()==reserved.size() && peerNames().containsAll(reserved),"target");
         for (var r : node.path("approved_routes"))
             require(r.path("host").isTextual() && r.path("server_addr").isTextual() && r.path("port").isIntegralNumber()
                 && r.path("server_port").isIntegralNumber() && r.path("database_oid").isIntegralNumber(),"target");
@@ -246,8 +268,29 @@ final class DatabaseTarget
             {
                 String name = rows.getString(1);
                 require(domains.contains(name) && checked.add(name),"history");
-                reviewed(c,name,rows.getString(2));
-                try (var v = c.createStatement(); var versions = v.executeQuery("SELECT version_num FROM "+name+".alembic_version"))
+                String raw = rows.getString(4);
+                if (PEERS.contains(name))
+                {
+                    require(raw == null,"history");
+                    reviewed(c,name,rows.getString(2));
+                }
+                else
+                {
+                    var spec = JSON.readTree(resource("agent-business.json")).path(name).path(rows.getString(2));
+                    require(rows.getString(3).equals(spec.path("baseline").textValue()),"history");
+                    var deps = spec.get("requires_framework");
+                    if (deps.isEmpty()) require(raw==null,"history");
+                    else
+                    {
+                        var revisions = List.of(JSON.treeToValue(deps,String[].class));
+                        var expected = List.of(new Stream.Dependency("agent_app","agent_app",revisions));
+                        require(new HashSet<>(revisions).size()==revisions.size()
+                            && revisions.contains(Migration.scalar(c,"SELECT revision FROM project_meta.revision_stream WHERE schema_name='agent_app' AND stream_id='agent_app'"))
+                            && raw!=null && JSON.readTree(raw).equals(JSON.valueToTree(expected)),"history");
+                    }
+                    require(!exists(c,resource("reviewed.sql"),name,spec.get("objects").toString()),"history");
+                }
+                try (var v = c.createStatement(); var versions = v.executeQuery("SELECT version_num FROM \""+name+"\".alembic_version"))
                 {
                     require(versions.next() && rows.getString(2).equals(versions.getString(1)) && !versions.next(),"history");
                 }

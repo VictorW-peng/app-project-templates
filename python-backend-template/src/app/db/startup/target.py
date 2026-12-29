@@ -56,6 +56,20 @@ def check_columns(conn, namespace, objects, revision=None):
 AGENT_DOMAINS = {"agentscope", "agent_app"}
 
 
+def business_peers():
+    # Bundled, independently reviewed data. Neither registration nor a target can add a peer.
+    peers = json.loads((HERE / "agent-business.json").read_bytes(), object_pairs_hook=unique)
+    for name, revisions in peers.items():
+        require(re.fullmatch("[a-z][a-z0-9_]{0,62}", name) and not name.startswith("pg_")
+                and name not in AGENT_DOMAINS | {"application", "app", "public", "project_meta", "light_app",
+                                                 "information_schema", "java_framework_history", "java_business_history"}
+                and isinstance(revisions, dict) and revisions, "config")
+        for spec in revisions.values():
+            require(spec.get("baseline") and isinstance(spec.get("objects"), list) and spec["objects"]
+                    and isinstance(spec.get("requires_framework"), list), "config")
+    return peers
+
+
 def valid_route(route):
     return (type(route) is dict and set(route) == {"host", "port", "server_addr", "server_port", "database_oid"}
             and isinstance(route["host"], str) and route["host"] and route["host"].strip() == route["host"]
@@ -67,7 +81,7 @@ def valid_route(route):
 def check_namespaces(conn, binding, objects, domains):
     reserved = binding.get("approved_empty_schemas", []) if binding else []
     require(isinstance(reserved, list) and len(set(reserved)) == len(reserved)
-            and set(reserved) <= AGENT_DOMAINS, "target")
+            and set(reserved) <= AGENT_DOMAINS | business_peers().keys(), "target")
     require(not conn.scalar(text((HERE / "ownership.sql").read_text())), "permission")
     schemas = {s.nspname: s for s in conn.execute(text((HERE / "schema-owners.sql").read_text()))}
     require(set(schemas) <= {"app", "public", "project_meta", *domains, *reserved})
@@ -82,9 +96,10 @@ def check_namespaces(conn, binding, objects, domains):
         o["schema_name"] not in {"project_meta", *domains} for o in objects))
 
 
-def reviewed(conn, schema, revision):
-    shapes = json.loads((HERE / "reviewed.json").read_bytes())
-    expected = shapes.get(schema, {}).get(revision)
+def reviewed(conn, schema, revision, expected=None):
+    if expected is None:
+        shapes = json.loads((HERE / "reviewed.json").read_bytes())
+        expected = shapes.get(schema, {}).get(revision)
     require(expected, "history")
     sql = (HERE / "reviewed.sql").read_text().replace("?", ":schema", 1).replace("?", ":expected", 1)
     require(not conn.execute(text(sql), dict(schema=schema, expected=json.dumps(expected))).first(), "history")
@@ -92,14 +107,29 @@ def reviewed(conn, schema, revision):
 
 def check_agent(conn, domains, objects):
     peers = set(domains) - {"app"}
-    require(not peers or peers == AGENT_DOMAINS)
+    business = business_peers()
+    require(not peers or AGENT_DOMAINS <= peers <= AGENT_DOMAINS | business.keys())
     rows = conn.execute(text((HERE / "agent-streams.sql").read_text())).all()
-    require({name for name, _ in rows} == peers, "history")
+    require({row[0] for row in rows} == peers, "history")
     require(conn.scalar(text("""
         SELECT count(*) FROM project_meta.revision_stream WHERE schema_name <> 'app'
     """)) == len(peers), "history")
-    for schema, revision in rows:
-        reviewed(conn, schema, revision)
+    live = {row[0]: row[1] for row in rows}
+    for schema, revision, baseline, raw in rows:
+        if schema in AGENT_DOMAINS:
+            require(raw is None, "history")
+            reviewed(conn, schema, revision)
+        else:
+            spec = business[schema].get(revision)
+            require(spec and spec["baseline"] == baseline, "history")
+            deps = spec["requires_framework"]
+            if deps:
+                require(live["agent_app"] in deps and len(deps) == len(set(deps)) and raw
+                        and json.loads(raw, object_pairs_hook=unique) == [
+                            dict(schema_name="agent_app", stream_id="agent_app", revisions=deps)], "history")
+            else:
+                require(raw is None, "history")
+            reviewed(conn, schema, revision, spec["objects"])
         versions = conn.scalars(text(f'SELECT version_num FROM "{schema}".alembic_version')).all()
         require(versions == [revision], "history")
         expected = set(conn.execute(text("""
