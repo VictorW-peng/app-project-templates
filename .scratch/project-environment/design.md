@@ -57,7 +57,7 @@ Java 由 DatabaseTarget、Migration、Stream、Privileges 和 FirstAdmin 分别�
 
 ## 待确认问题
 
-平台已批准规格、接口、测试接缝及[拆单提案](tickets-draft.md)。专用夹具、Agent 同版副本和最终组合验证尚待提供。未经授权不触碰真实环境。
+平台已批准规格、接口、测试接缝及[拆单提案](tickets-draft.md)。已取得本轮专用夹具，Agent 审阅清单与平台早期组合证据见[验证记录](verification.md)。最终固定版组合、Linux 实际镜像和独立评审由平台核对。
 
 ## 修订记录
 

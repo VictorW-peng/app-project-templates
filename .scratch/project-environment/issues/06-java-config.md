@@ -17,3 +17,5 @@ Spring、短动作与服务入口统一配置和身份，按字段构造主库�
 ## Comments
 
 Windows 运行 service.ps1 build local 成功。tests/ops/test_startup.py 两项通过，含安装收据、数据库字段、条件缓存、芯境、文件与空值。新增 JVM 进程输入测试待全套 verify，健康响应待专库启动。
+
+后续 Windows JDK 17 运行 service.ps1 verify，Surefire 汇总 147 项中跳过 6 项，零失败。JDK 17 实库短动作和 JDK 21 本机 HTTP 就绪三头、登录及注销见[验证记录](../verification.md)。
