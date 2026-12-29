@@ -214,8 +214,11 @@ function Start-OwnedService([string]$File, [string[]]$Arguments, [string]$Listen
     $token = [Guid]::NewGuid().ToString('N')
     $specPath = Join-Path $script:Runtime ($token + '.json')
     Write-Utf8 $specPath (@{ file = $File; arguments = @($Arguments); root = $script:Root } | ConvertTo-Json -Depth 5)
-    $shell = Join-Path $PSHOME 'powershell.exe'
-    if (-not (Test-Path -LiteralPath $shell)) { $shell = Join-Path $PSHOME 'pwsh.exe' }
+    $shell = Join-Path $PSHOME 'pwsh.exe'
+    if (-not (Test-Path -LiteralPath $shell)) {
+        $shell = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'PowerShell/7/pwsh.exe'
+        if (-not (Test-Path -LiteralPath $shell)) { $shell = Join-Path $PSHOME 'powershell.exe' }
+    }
     $worker = Join-Path $PSScriptRoot 'worker.ps1'
     # Quoted paths are passed as arguments, never interpolated into executable code.
     $argLine = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Token {1}' -f $worker, $token

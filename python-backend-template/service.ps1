@@ -60,9 +60,12 @@ $mode = 'http'
 $environmentName = 'local'
 if ($Action -in $shortActions -or $Action -in @('run','start','restart','build')) {
     if ($PSBoundParameters.ContainsKey('Option') -and $Option -cnotin @('local','test','production')) { Invalid-Arguments }
-    if ($null -ne $env:APP_ENV) {
-        if ($env:APP_ENV -cnotin @('local','test','production') -or ($Option -and $Option -cne $env:APP_ENV)) { Invalid-Arguments }
-        $Option = $env:APP_ENV
+    # Windows PowerShell 5.1 maps an inherited empty string to null via $env:.
+    $processEnv = [Environment]::GetEnvironmentVariables('Process')
+    if ($processEnv.ContainsKey('APP_ENV')) {
+        $selected = $processEnv['APP_ENV']
+        if ($selected -cnotin @('local','test','production') -or ($Option -and $Option -cne $selected)) { Invalid-Arguments }
+        $Option = $selected
     }
 }
 switch ($Action) {

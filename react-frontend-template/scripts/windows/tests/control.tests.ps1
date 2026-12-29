@@ -20,6 +20,12 @@ try {
     }
     $service = @'
 param([int]$Port)
+if ($env:EXPECT_EMPTY_OVERRIDE -eq '1') {
+    $raw = [Environment]::GetEnvironmentVariables('Process')
+    foreach ($key in 'AGENT_PROXY_TARGET','LOG_CONSOLE_FORMAT','DATABASE_HOST') {
+        if (-not $raw.ContainsKey($key) -or $raw[$key] -cne '') { throw "Lost empty override: $key" }
+    }
+}
 $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList '-NoProfile -Command Start-Sleep -Seconds 600' -WindowStyle Hidden -PassThru
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'child.pid'), [string]$child.Id)
 $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $Port)
