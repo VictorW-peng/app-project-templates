@@ -75,9 +75,40 @@ function New-RunJar([string]$Path) {
     return $destination
 }
 function Import-JavaEnvironment([string]$Environment) {
-    Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
-    Import-DataEnv (Join-Path $script:Root '.env.private')
-    Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
+    $schema = Get-Content -LiteralPath 'startup.json' -Encoding UTF8 -Raw | ConvertFrom-Json
+    $file = if ($null -ne $env:APP_ENV_FILE) { $env:APP_ENV_FILE } else { ".env.$Environment" }
+    $private = @{}
+    if ($null -ne $env:APP_ENV_FILE -or (Test-Path -LiteralPath $file)) {
+        $path = Get-Item -Force -LiteralPath $file -ErrorAction Stop
+        if ($path.PSIsContainer -or $path.LinkType) { throw 'Invalid APP_ENV_FILE.' }
+        $data = [Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes($path.FullName)).Replace("`r`n","`n")
+        if ($data.Contains("`r") -or $data.Contains([char]0) -or $data.StartsWith([string][char]0xfeff,[StringComparison]::Ordinal)) { throw 'Invalid file encoding.' }
+        foreach ($line in $data.Split("`n")) {
+            if ($line -cmatch '^[ \t]*(#|$)') { continue }
+            if ($line -cnotmatch '^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=(.*)$') { throw 'Invalid assignment.' }
+            $key = $Matches[1]
+            $value = $Matches[2].Trim(" `t".ToCharArray())
+            if ($private.ContainsKey($key) -or $key -in @('APP_ENV','APP_ENV_FILE','FIRST_ADMIN_FILE','FIRST_ADMIN_PASSWORD','DATABASE_URL','DATABASE_MIGRATION_CREDENTIAL_FILE')) { throw 'Reserved or duplicate input.' }
+            if ($value.StartsWith("'") -or $value.StartsWith('"')) {
+                if ($value.Length -lt 2 -or $value[0] -ne $value[-1]) { throw 'Unmatched quote.' }
+                $value = $value.Substring(1,$value.Length-2)
+            }
+            $private[$key] = $value
+        }
+    }
+    foreach ($item in @($schema.inputs) + @($schema.business_inputs)) {
+        $key = $item.key
+        if ($key -eq 'FIRST_ADMIN_FILE') { continue }
+        $value = [Environment]::GetEnvironmentVariable($key, 'Process')
+        if ($null -eq $value) {
+            if ($private.ContainsKey($key)) { $value = $private[$key] }
+            elseif ($null -ne $item.defaults.PSObject.Properties[$Environment]) { $value = $item.defaults.$Environment }
+        }
+        if ($null -ne $value) {
+            if (!$item.empty_allowed -and !$value.Length) { throw "Empty $key." }
+            [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+        }
+    }
     if (($env:SPRING_PROFILES_ACTIVE -and $env:SPRING_PROFILES_ACTIVE -cne $Environment) -or $env:SPRING_PROFILES_INCLUDE) {
         throw 'Conflicting Spring environment.'
     }
@@ -92,11 +123,16 @@ function Assert-BackendConfiguration([string]$Environment, [switch]$ReadOnly) {
     Import-JavaEnvironment $Environment
     if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
     if ($env:PROJECT_ID -cnotmatch '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' -or !$env:DATABASE_TARGET_FILE) { throw 'Missing project or target file.' }
-    if (-not $env:SERVER_ADDRESS) { $env:SERVER_ADDRESS = '127.0.0.1' }
-    if ($env:SERVER_ADDRESS -ne '127.0.0.1') { throw 'Development scripts bind to 127.0.0.1.' }
+    if (-not $env:SERVER_HOST) { $env:SERVER_HOST = '127.0.0.1' }
+    if ($env:SERVER_HOST -ne '127.0.0.1') { throw 'Development scripts bind to 127.0.0.1.' }
     if ($env:SERVER_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:SERVER_PORT -gt 65535) { throw 'Invalid SERVER_PORT.' }
-    foreach ($key in @('DATABASE_URL', 'DATABASE_USERNAME', 'DATABASE_PASSWORD', 'TOKEN_SECRET')) { Assert-Setting $key }
-    if ($env:DATABASE_URL -notlike 'jdbc:postgresql://*') { throw 'A PostgreSQL JDBC URL is required.' }
+    foreach ($key in @('DATABASE_HOST','DATABASE_NAME','DATABASE_PORT', 'DATABASE_USERNAME', 'DATABASE_PASSWORD', 'TOKEN_SECRET')) { Assert-Setting $key }
+    if ($env:DATABASE_TYPE -cne 'postgresql' -or $env:DATABASE_HOST -cnotmatch '^[a-zA-Z0-9._:-]+$' -or $env:DATABASE_NAME -cnotmatch '^[a-zA-Z0-9_-]+$' -or $env:DATABASE_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:DATABASE_PORT -gt 65535) { throw 'Invalid PostgreSQL connection.' }
+    if ($env:DATABASE_SSL_MODE -cnotin @('disable','prefer','require','verify-ca','verify-full')) { throw 'Invalid DATABASE_SSL_MODE.' }
+    if ($env:DATABASE_SSL_MODE -like 'verify-*') {
+        Assert-Setting DATABASE_SSL_ROOT_CERT
+        if (-not (Test-Path -LiteralPath $env:DATABASE_SSL_ROOT_CERT -PathType Leaf)) { throw 'Invalid DATABASE_SSL_ROOT_CERT.' }
+    }
     if ($env:CACHE_TYPE -eq 'redis') {
         Assert-Setting REDIS_HOST
         Assert-Setting REDIS_PASSWORD
@@ -142,7 +178,6 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
     $jar = 'app-server/target/java-backend-template.jar'
     switch ($Action) {
         { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-migrate','db-validate') } {
-            Import-JavaEnvironment $Environment
             if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
             if ($Action -eq 'prepare') { Invoke-Maven @('-Dmaven.test.skip=true', 'package') }
             if (-not (Test-Path -LiteralPath $jar)) { throw 'Build the application JAR first.' }
@@ -174,9 +209,9 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         }
         'start' {
             Assert-BackendConfiguration $Environment
-            Remove-Item Env:FIRST_ADMIN_FILE, Env:DATABASE_MIGRATION_CREDENTIAL_FILE -ErrorAction SilentlyContinue
+            Remove-Item Env:FIRST_ADMIN_FILE -ErrorAction SilentlyContinue
             Invoke-Maven @('-Dmaven.test.skip=true', 'package')
-            Start-OwnedService $script:Java @('-jar', (New-RunJar $jar), "--spring.profiles.active=$Environment") $env:SERVER_ADDRESS ([int]$env:SERVER_PORT) '/api/actuator/health/readiness' -Environment $Environment
+            Start-OwnedService $script:Java @('-jar', (New-RunJar $jar)) $env:SERVER_HOST ([int]$env:SERVER_PORT) '/api/actuator/health/readiness' -Environment $Environment
         }
         default { throw 'Unsupported action.' }
     }

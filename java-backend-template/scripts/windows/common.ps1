@@ -321,12 +321,11 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
     $before = @{}; Get-ChildItem Env: | ForEach-Object { $before[$_.Name] = $_.Value }
     try {
         Set-Location -LiteralPath $script:Root
+        if ($Action -notin @('verify','install','clean','status','stop','logs')) { $env:APP_ENV = $Environment }
         if ($Action -eq 'stop') { Stop-OwnedService; return }
         if ($Action -eq 'status') { Show-ServiceStatus; return }
         if ($Action -in @('run','start','restart','cli')) {
             if ($Environment -notin @('local','test')) { throw 'Unsupported Windows runtime environment.' }
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
-            Import-DataEnv (Join-Path $script:Root '.env.private')
             if ($Action -ne 'cli') { $Action = 'start' }
         }
         if ($Action -notin @('start','db-inspect','db-validate','check')) { Assert-Stopped }

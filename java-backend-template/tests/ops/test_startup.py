@@ -14,15 +14,15 @@ class StartupTests(unittest.TestCase):
     def test_local_default_and_explicit_redis(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ("service.ps1", "service.sh", ".env.local", "pom.xml"):
+            for name in ("service.ps1", "service.sh", "startup.json", "pom.xml"):
                 shutil.copy(ROOT / name, root / name)
             shutil.copytree(ROOT / "scripts", root / "scripts")
             for folder in (".mvn","app-common","app-core","app-business","app-server","app-system"):
                 (root / folder).mkdir()
                 name = "maven-settings.xml" if folder == ".mvn" else "pom.xml"
                 shutil.copy(ROOT / folder / name, root / folder / name)
-            (root / ".env.private").write_text("TOKEN_SECRET=fixture\nDATABASE_PASSWORD=fixture\n")
-            (root / ".env.local.local").write_text("CACHE_TYPE=database\n")
+            private = "TOKEN_SECRET=fixture\nDATABASE_PASSWORD=fixture\nDATABASE_USERNAME=app\n"
+            (root / ".env.local").write_text(private)
             command = (["pwsh", "-NoProfile", "-File", "service.ps1"] if os.name == "nt"
                        else ["bash", "service.sh"])
             env = {k: v for k, v in os.environ.items()
@@ -81,12 +81,16 @@ class StartupTests(unittest.TestCase):
             check(1, XJ_ENTRY_ENABLED="true")
             xj = dict(XJ_ENTRY_ENABLED="true", AUTH_LOGIN_MODE="xinjing", XJ_KID="key",
                       XJ_RESOURCE_CODE="sample", XJ_AUDIENCE="sample", XJ_PUBLIC_KEY_FILE=str(root/"pom.xml"))
-            (root/".env.local.local").write_text("XJ_FIRST_VISIT=base_role\n")
+            (root/".env.local").write_text(private + "XJ_FIRST_VISIT=base_role\n")
             check(1, **xj)
             check(0, **xj, XJ_BASE_ROLE_KEY="reader")
             check(0, **xj, XJ_FIRST_VISIT="pending")
             check(1, **xj, XJ_FIRST_VISIT="other")
-            (root / ".env.local.local").unlink()
+            (root / ".env.local").write_text(private)
+            check(1, DATABASE_HOST="")
+            check(1, DATABASE_SSL_MODE="verify-full")
+            check(1, APP_ENV_FILE="missing.env")
+            check(1, DATABASE_PORT="5432?user=fixture")
             check(0)
             if os.name == "nt":
                 receipt = root / ".runtime/windows/maven-inputs"
@@ -104,8 +108,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(inputs["REDIS_PASSWORD"]["when"]["cache"], ["redis"])
         self.assertNotIn("public", inputs["TOKEN_SECRET"]["sources"]["native"])
         self.assertEqual(inputs["TOKEN_SECRET"]["generate"], "token")
-        self.assertIn("CACHE_TYPE=database", (ROOT / ".env.local").read_text(encoding="utf-8"))
+        self.assertEqual(inputs["CACHE_TYPE"]["defaults"]["local"], "database")
         for environment in ("test", "production"):
-            defaults = (ROOT / f".env.{environment}").read_text(encoding="utf-8")
-            self.assertIn("CACHE_TYPE=redis", defaults)
-            self.assertNotIn("DATABASE_MIGRATION_MODE=auto", defaults)
+            self.assertEqual(inputs["CACHE_TYPE"]["defaults"][environment], "redis")
+            self.assertEqual(inputs["DATABASE_MIGRATION_MODE"]["defaults"][environment], "validate")

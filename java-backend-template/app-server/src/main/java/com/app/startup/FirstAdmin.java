@@ -24,7 +24,7 @@ final class FirstAdmin
 
     private static String setting(String key)
     {
-        return System.getenv().getOrDefault(key,"");
+        return java.util.Objects.toString(StartupEnvironment.get(key),"");
     }
 
     static XinjingSettings channel() throws Exception
@@ -32,7 +32,7 @@ final class FirstAdmin
         String ids = setting("XJ_LOCAL_MEMBER_IDS");
         Set<Long> local = ids.isBlank() ? Set.of() :
             Arrays.stream(ids.split(",",-1)).map(Long::valueOf).collect(Collectors.toSet());
-        var settings = new XinjingSettings(System.getenv().getOrDefault("AUTH_LOGIN_MODE","local"),
+        var settings = new XinjingSettings(StartupEnvironment.get("AUTH_LOGIN_MODE"),
             required("APP_ENV"),Boolean.parseBoolean(setting("XJ_ENTRY_ENABLED")),setting("XJ_PUBLIC_KEY_FILE"),
             setting("XJ_KID"),setting("XJ_AUDIENCE"),setting("XJ_RESOURCE_CODE"),setting("XJ_FIRST_VISIT"),
             setting("XJ_BASE_ROLE_KEY"),local);

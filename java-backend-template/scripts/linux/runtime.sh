@@ -13,16 +13,57 @@ writable_directory() {
   [[ -d "$path" && -w "$path" && -x "$path" ]] || fail "Runtime directory is not writable."
 }
 
+# Source-tree check runs before packaging. Only import the reviewed keys used below.
+read_backend_inputs() {
+  local path="${APP_ENV_FILE-.env.$ENVIRONMENT}" line key value quote
+  local -A seen=()
+  if [[ -v APP_ENV_FILE || ( "$ENVIRONMENT" != production && ( -e "$path" || -L "$path" ) ) ]]; then
+    [[ -f "$path" && -r "$path" && ! -L "$path" ]] || fail 'Invalid APP_ENV_FILE.'
+    if IFS= read -r -d '' line < "$path"; then fail 'Invalid environment encoding.'; fi
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line="${line%$'\r'}"
+      [[ "$line" != *$'\r'* ]] || fail 'Invalid carriage return.'
+      [[ "$line" =~ ^[[:blank:]]*(#|$) ]] && continue
+      [[ "$line" =~ ^[[:blank:]]*([A-Z][A-Z0-9_]*)[[:blank:]]*=(.*)$ ]] || fail 'Invalid configuration assignment.'
+      key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
+      [[ ! -v "seen[$key]" ]] || fail 'Duplicate key.'
+      seen[$key]=1
+      value="${value#"${value%%[![:blank:]]*}"}"; value="${value%"${value##*[![:blank:]]}"}"
+      quote="${value:0:1}"
+      if [[ "$quote" == '"' || "$quote" == "'" ]]; then
+        [[ "${#value}" -ge 2 && "${value: -1}" == "$quote" ]] || fail 'Unmatched quote.'
+        value="${value:1:-1}"
+      fi
+      case "$key" in
+        APP_ENV|APP_ENV_FILE|FIRST_ADMIN_*|DATABASE_URL|DATABASE_MIGRATION_CREDENTIAL_FILE) fail 'Reserved input.' ;;
+        SERVER_HOST|SERVER_PORT|PROJECT_ID|AUTH_LOGIN_MODE|DATABASE_*|CACHE_TYPE|TOKEN_SECRET|REDIS_*|AGENT_BRIDGE_*|ORACLE_*|XJ_*|PYTHON_SERVICE_*|APP_UPLOAD_DIR|LOG_FILE)
+          if [[ ! -v "$key" ]]; then printf -v "$key" '%s' "$value"; fi ;;
+      esac
+    done < "$path"
+  fi
+  PROJECT_ID="${PROJECT_ID-java-backend-template}"
+  DATABASE_TARGET_FILE="${DATABASE_TARGET_FILE-.startup/targets/$ENVIRONMENT.json}"
+  if [[ "$ENVIRONMENT" == local ]]; then
+    CACHE_TYPE="${CACHE_TYPE-database}"
+    DATABASE_NAME="${DATABASE_NAME-java_backend_template_local}"
+  fi
+  DATABASE_HOST="${DATABASE_HOST-127.0.0.1}"
+  REDIS_HOST="${REDIS_HOST-127.0.0.1}"
+  REDIS_PORT="${REDIS_PORT-6379}"
+  XJ_FIRST_VISIT="${XJ_FIRST_VISIT-pending}"
+}
+
 validate_runtime() {
+  read_backend_inputs
   [[ "${APP_ENV-}" == "$ENVIRONMENT" && "${SPRING_PROFILES_ACTIVE-$ENVIRONMENT}" == "$ENVIRONMENT" &&
      -z "${SPRING_PROFILES_INCLUDE:-}" ]] || fail "Conflicting APP_ENV or Spring environment."
-  export SERVER_PORT="${SERVER_PORT-15011}" SERVER_ADDRESS="${SERVER_ADDRESS-127.0.0.1}"
+  export SERVER_PORT="${SERVER_PORT-15011}" SERVER_HOST="${SERVER_HOST-127.0.0.1}"
   [[ "$SERVER_PORT" =~ ^[1-9][0-9]{0,4}$ && "$SERVER_PORT" -le 65535 ]] || fail "Invalid SERVER_PORT."
   if [[ ${1-} == development ]]; then
-    [[ "$ENVIRONMENT" == local && "$SERVER_ADDRESS" == 0.0.0.0 ]] || fail "Invalid development container environment."
+    [[ "$ENVIRONMENT" == local && "$SERVER_HOST" == 0.0.0.0 ]] || fail "Invalid development container environment."
   else
-    [[ "$SERVER_ADDRESS" == 127.0.0.1 || ( "$ENVIRONMENT" == production && "$SERVER_ADDRESS" == 0.0.0.0 ) ]] \
-      || fail "Invalid SERVER_ADDRESS."
+    [[ "$SERVER_HOST" == 127.0.0.1 || ( "$ENVIRONMENT" == production && "$SERVER_HOST" == 0.0.0.0 ) ]] \
+      || fail "Invalid SERVER_HOST."
   fi
   required_value PROJECT_ID
   required_value DATABASE_TARGET_FILE
@@ -49,8 +90,16 @@ validate_runtime() {
     false) ;;
     *) fail "Invalid XJ_ENTRY_ENABLED." ;;
   esac
-  required_value DATABASE_URL
-  [[ "$DATABASE_URL" == jdbc:postgresql://* ]] || fail "A PostgreSQL JDBC URL is required."
+  required_value DATABASE_HOST
+  required_value DATABASE_NAME
+  [[ "${DATABASE_TYPE-postgresql}" == postgresql && "$DATABASE_HOST" =~ ^[a-zA-Z0-9._:-]+$ &&
+    "$DATABASE_NAME" =~ ^[a-zA-Z0-9_-]+$ && "${DATABASE_PORT-5432}" =~ ^[1-9][0-9]{0,4}$ &&
+    "${DATABASE_PORT-5432}" -le 65535 ]] || fail 'Invalid PostgreSQL connection.'
+  case "${DATABASE_SSL_MODE-prefer}" in
+    prefer|require|disable) ;;
+    verify-full|verify-ca) [[ -f "${DATABASE_SSL_ROOT_CERT-}" && -r "$DATABASE_SSL_ROOT_CERT" ]] || fail 'Supply DATABASE_SSL_ROOT_CERT.' ;;
+    *) fail 'Invalid DATABASE_SSL_MODE.' ;;
+  esac
   required_value DATABASE_USERNAME
   required_value DATABASE_PASSWORD
   required_value TOKEN_SECRET

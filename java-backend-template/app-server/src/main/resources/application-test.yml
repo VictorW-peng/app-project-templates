@@ -13,7 +13,7 @@ spring:
   datasource:
     druid:
       master:
-        url: ${DATABASE_URL}
+        url: ${APP_JDBC_URL}
         username: ${DATABASE_USERNAME}
         password: ${DATABASE_PASSWORD}
 

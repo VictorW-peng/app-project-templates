@@ -27,10 +27,7 @@ read_config() {
 }
 
 load_env() {
-  if [[ "$1" == "$ROOT/.env.$ENVIRONMENT" ]]; then
-    if [[ -e "$1.local" ]]; then read_config "$1.local"; fi
-    if [[ -e "$ROOT/.env.private" ]]; then read_config "$ROOT/.env.private"; fi
-  fi
+  [[ "$1" == "$ROOT/build.env" ]] || fail 'Only public build settings may be loaded by the shell.'
   read_config "$1"
 }
 

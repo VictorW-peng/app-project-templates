@@ -49,6 +49,7 @@ app:
     read-timeout-millis: ${PYTHON_SERVICE_READ_TIMEOUT_MS:30000}
 
 server:
+  address: ${SERVER_HOST:127.0.0.1}
   port: ${SERVER_PORT:15011}
   shutdown: graceful
   max-http-request-header-size: 32KB
@@ -86,7 +87,7 @@ user:
 
 spring:
   application:
-    name: java-backend-template
+    name: ${APP_NAME:java-backend-template}
   profiles:
     active: ${APP_ENV:local}
     include: datasource

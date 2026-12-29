@@ -40,9 +40,8 @@ project_verify() {
 project_clean() { clean_outputs app-{server,common,core,system,business}/target; }
 
 project_prepare() {
-  load_env "$ROOT/.env.$ENVIRONMENT"
   validate_runtime
-  unset FIRST_ADMIN_FILE DATABASE_MIGRATION_CREDENTIAL_FILE
+  unset FIRST_ADMIN_FILE
   check_java
   if [[ ! -f pom.xml ]]; then
     JAR=app.jar
@@ -53,8 +52,8 @@ project_prepare() {
     JAR="${JAR%/*}/run.jar"
   fi
   [[ -s "$JAR" && -r "$JAR" ]] || fail "Missing JAR. Run bash service.sh install production."
-  SERVICE_HOST="$SERVER_ADDRESS"
+  SERVICE_HOST="$SERVER_HOST"
   SERVICE_PORT="$SERVER_PORT"
   HEALTH_PATH=/api/actuator/health/readiness
-  COMMAND=(java -jar "$ROOT/$JAR" "--spring.profiles.active=$ENVIRONMENT")
+  COMMAND=(java -jar "$ROOT/$JAR")
 }

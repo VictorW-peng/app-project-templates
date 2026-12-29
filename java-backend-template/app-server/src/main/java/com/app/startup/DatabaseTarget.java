@@ -48,7 +48,7 @@ final class DatabaseTarget
 
     static String required(String key)
     {
-        String value = System.getenv(key);
+        String value = StartupEnvironment.get(key);
         require(value != null && !value.isBlank() && !value.contains("REPLACE_WITH_"), "config");
         return value;
     }
@@ -72,13 +72,13 @@ final class DatabaseTarget
         URI uri = URI.create(url.substring(5));
         require(uri.getHost() != null && uri.getUserInfo() == null && uri.getFragment() == null
             && uri.getPath().matches("/[^/]+") && (uri.getQuery() == null ||
-                uri.getQuery().matches("sslmode=(disable|require|verify-ca|verify-full)")), "target");
+                uri.getRawQuery().matches("sslmode=(disable|prefer|require|verify-ca|verify-full)(&sslrootcert=[^&]+)?")), "target");
         return uri;
     }
 
     static Connection connect() throws SQLException
     {
-        String url = required("DATABASE_URL");
+        String url = required("APP_JDBC_URL");
         endpoint(url);
         return DriverManager.getConnection(url, required("DATABASE_USERNAME"), required("DATABASE_PASSWORD"));
     }
@@ -97,7 +97,7 @@ final class DatabaseTarget
 
     DatabaseTarget(Connection c) throws Exception
     {
-        this(c, required("DATABASE_URL"));
+        this(c, required("APP_JDBC_URL"));
     }
 
     DatabaseTarget(Connection c, String url) throws Exception
@@ -124,7 +124,7 @@ final class DatabaseTarget
             require(database.equals(endpoint.getPath().substring(1)) && ((beforeGrants && schema == null)
                 || (schema != null && schema.matches("[a-z][a-z0-9_]{0,62}") && !schema.startsWith("pg_")
                 && !Set.of("information_schema","project_meta","agentscope","agent_app","light_app").contains(schema))), "target");
-            route = new Route(endpoint.getHost(), endpoint.getPort() < 0 ? 5432 : endpoint.getPort(),
+            route = new Route(required("DATABASE_HOST"), endpoint.getPort() < 0 ? 5432 : endpoint.getPort(),
                               row.getString(3), row.getInt(4), row.getLong(5));
         }
         if (binding != null)

@@ -15,9 +15,9 @@ spring:
   datasource:
     druid:
       master:
-        url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/java_backend_template_local}
-        username: ${DATABASE_USERNAME:java_backend_template_local}
-        password: ${DATABASE_PASSWORD:local-only-placeholder}
+        url: ${APP_JDBC_URL}
+        username: ${DATABASE_USERNAME}
+        password: ${DATABASE_PASSWORD}
 
 token:
   secret: ${TOKEN_SECRET}

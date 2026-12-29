@@ -16,4 +16,4 @@ Spring、短动作与服务入口统一配置和身份，按字段构造主库�
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+Windows 运行 service.ps1 build local 成功。tests/ops/test_startup.py 两项通过，含安装收据、数据库字段、条件缓存、芯境、文件与空值。新增 JVM 进程输入测试待全套 verify，健康响应待专库启动。
