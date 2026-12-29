@@ -121,7 +121,7 @@ PUBLIC_PATH=/ npm run test:e2e
 
 ## 生产配置与部署
 
-构建时设置 `PUBLIC_PATH`，例如 `PUBLIC_PATH=/orders/ bash service.sh build production`。构建环境省略时采用 `build.env`。产物中的 `PUBLIC_PATH` 和 `BUILD_ENV` 标记与页面匹配，变更路径需要重新构建。生产运行时只读取已构建路径。
+构建时设置 `PUBLIC_PATH`，例如 `PUBLIC_PATH=/orders/ bash service.sh build production`。构建环境省略时先取 FRONTEND_BUILD_ENVIRONMENT，其次读取可选的 `build.env`，缺省 production。产物中的 `PUBLIC_PATH` 和 `BUILD_ENV` 标记与页面匹配，变更路径需要重新构建。生产运行时只读取已构建路径。
 配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。 Vite 禁用自动读取，构建只接受公开 PUBLIC_PATH 与对应环境的浏览器配置。部署时提供 API_PROXY_TARGET，可选 AGENT_PROXY_TARGET。Nginx 可只读挂载 dist/runtime-config.json。仅放可公开信息，生产须有 app.env=production 且 permissions.localDefaults=[]。
 
 Linux 原生生产依赖 Nginx（含 `/etc/nginx/mime.types` 和 `-e` 选项）、envsubst、jq，以及 HTTPS 上游所需的系统 CA。静态包无需 Node 和 npm，源码目录执行同一安装命令会编译前端。以服务用户执行，应用内 `.runtime/` 需可写。

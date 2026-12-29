@@ -91,6 +91,7 @@ function Import-DataEnv([string]$Path, [switch]$Required) {
         if ($line -match '^\s*(#|$)') { continue }
         if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { throw 'Invalid configuration assignment.' }
         $key = $Matches[1]; $value = $Matches[2].Trim()
+        if ($key -cne 'BACKEND_DEPENDENCY_MODE') { throw 'Unexpected build setting.' }
         if ($key -in @('FIRST_ADMIN_FILE')) { throw 'One-time file pointers cannot be stored in environment files.' }
         if ($seen.ContainsKey($key)) { throw "Duplicate configuration key: $key" }
         $seen[$key] = $true

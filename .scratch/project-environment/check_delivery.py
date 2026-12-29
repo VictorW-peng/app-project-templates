@@ -1,6 +1,8 @@
 """Offline delivery checks. Run after Windows native builds. Never invokes Docker or publishes."""
 import importlib.util
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -65,6 +67,36 @@ class Delivery(unittest.TestCase):
                 if line.startswith("COPY "):
                     self.assertNotIn(".env.", line)
                     self.assertNotIn(".startup", line)
+
+    def test_clean_export_without_build_env(self):
+        for source in (PYTHON, ROOT / "react-frontend-template"):
+            with tempfile.TemporaryDirectory(dir=ROOT / ".codex-temp") as tmp:
+                tree = Path(tmp) / "source"
+                tree.mkdir()
+                out = Path(tmp) / "out"
+                release = module(source / "scripts/release.py")
+                release.ROOT = tree
+                for name in release.INPUTS:
+                    if name in {"build.env", "application.json"}:
+                        continue
+                    src, dest = source / name, tree / name
+                    dest.parent.mkdir(exist_ok=True, parents=True)
+                    if src.is_dir():
+                        shutil.copytree(src, dest, ignore=shutil.ignore_patterns("__pycache__", ".env*", ".runtime", ".startup"))
+                    else:
+                        shutil.copyfile(src, dest)
+                (tree / "application.json").write_text("{}")
+                def git(*args):
+                    subprocess.run(["git", *args], cwd=tree, check=True, capture_output=True)
+                git("init", "-q")
+                git("add", "--", ".")
+                git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+                git("-c", "tag.gpgsign=false", "tag", "fixture")
+                release.export_inputs("fixture", out)
+                self.assertTrue((out / "startup.json").is_file())
+                self.assertFalse((out / "build.env").exists())
+                self.assertFalse(any(release.private(f.relative_to(out)) for f in out.rglob("*")))
 
     def test_native_outputs(self):
         jar = JAVA / "app-server/target/java-backend-template.jar"

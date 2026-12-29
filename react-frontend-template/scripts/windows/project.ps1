@@ -52,8 +52,8 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         'build' {
             Assert-NodeReady
             if (-not $script:Option) {
-                Import-DataEnv (Join-Path $script:Root 'build.env') -Required
-                $Environment = $env:FRONTEND_BUILD_ENVIRONMENT
+                Import-DataEnv (Join-Path $script:Root 'build.env')
+                $Environment = if ($env:FRONTEND_BUILD_ENVIRONMENT) { $env:FRONTEND_BUILD_ENVIRONMENT } else { 'production' }
                 if ($Environment -cnotin @('local','test','production')) { throw 'Invalid FRONTEND_BUILD_ENVIRONMENT.' }
             }
             if ($env:APP_ENV -and $env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }

@@ -26,7 +26,6 @@ INPUTS = (
     "package.json",
     "package-lock.json",
     ".npmrc",
-    "build.env",
     "index.html",
     "tsconfig.json",
     "tsconfig.build.json",

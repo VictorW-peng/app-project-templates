@@ -63,7 +63,7 @@ describe('project scaffold shape', () => {
       assert.equal(existsSync(join(root, action + '.sh')), false);
       assert.equal(existsSync(join(root, 'windows', action + '.ps1')), false);
     }
-    assert.doesNotMatch(readFileSync(join(root, 'build.env'), 'utf8'), /DEPLOY_ROOT/);
+    assert.doesNotMatch(readFileSync(join(root, 'scripts/release.py'), 'utf8'), /"build\.env"/);
   });
 
   it('builds from source and keeps Node and host settings out of the runtime layer', () => {

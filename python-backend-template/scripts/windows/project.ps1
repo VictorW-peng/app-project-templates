@@ -69,8 +69,8 @@ function Build-PythonBackend([string]$Environment) {
     Assert-PythonReady
     Invoke-Tool $script:Uv @('lock', '--check', '--offline')
     Invoke-Tool $script:Python @('scripts/check_dependency_lock.py', '--project', $script:Root)
-    Import-DataEnv (Join-Path $script:Root 'build.env') -Required
-    $dependencyMode = $env:BACKEND_DEPENDENCY_MODE
+    Import-DataEnv (Join-Path $script:Root 'build.env')
+    $dependencyMode = if ($env:BACKEND_DEPENDENCY_MODE) { $env:BACKEND_DEPENDENCY_MODE } else { 'wheels' }
     if ($dependencyMode -notin @('wheels', 'index')) { throw 'BACKEND_DEPENDENCY_MODE must be wheels or index.' }
     Remove-Outputs @('dist')
     $dist = Join-Path $script:Root 'dist'

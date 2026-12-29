@@ -92,6 +92,7 @@ function Import-DataEnv([string]$Path, [switch]$Required) {
         if ($line -match '^\s*(#|$)') { continue }
         if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { throw 'Invalid configuration assignment.' }
         $key = $Matches[1]; $value = $Matches[2].Trim()
+        if ($key -cne 'FRONTEND_BUILD_ENVIRONMENT') { throw 'Unexpected build setting.' }
         if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
             $value = $value.Substring(1, $value.Length - 2)
         }

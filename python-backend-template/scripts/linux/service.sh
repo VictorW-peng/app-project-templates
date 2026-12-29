@@ -15,6 +15,7 @@ read_config() {
     [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
     [[ "$line" =~ ^(export[[:space:]]+)?([A-Z][A-Z0-9_]*)=(.*)$ ]] || fail "Invalid assignment in $path"
     key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
+    [[ "$key" == "BACKEND_DEPENDENCY_MODE" ]] || fail "Unexpected build setting."
     [[ ! -v "seen[$key]" ]] || fail "Duplicate configuration key: $key"
     seen[$key]=1
     case "$key" in

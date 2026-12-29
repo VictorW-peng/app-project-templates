@@ -27,7 +27,7 @@ Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\se
 - Java 后端的独立网页由服务端设置同源、可撤销的 HttpOnly 会话 Cookie。脚本只通过 `/api/auth/me` 恢复登录，变更请求按认证契约发送浏览器标记。禁止脚本读写会话 Cookie 或保存网页 Bearer；
 - 其他明确使用脚本令牌的模式默认仅用内存（`auth.tokenStorage`），`session-storage` 需在配置中显式选择。脚本令牌不得进入 URL、日志、Cookie 或 localStorage；
 - iframe 消息同时校验精确 origin allowlist 与 Zod schema；
-- `.env*` 按主题中文分段，逐项注释；`build.env` 只保存非敏感构建默认值。
+- `.env*` 按主题中文分段，逐项注释；可选的 `build.env` 只保存非敏感构建默认值。
 
 ## 认证契约
 
@@ -38,7 +38,7 @@ Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\se
 ## 脚本契约
 
 - `install` 依据 `package-lock.json`、`.npmrc` 重建依赖。local/test 使用 Vite，Linux production 使用独立 Nginx 配置。
-- `build` 读取 `build.env` 的默认环境，`PUBLIC_PATH` 随构建写入 `dist/`。正式交付见 [发布说明](docs/delivery.md)。
+- `build` 无参默认 production，可用进程或可选的 `build.env` 指定公开构建环境，`PUBLIC_PATH` 随构建写入 `dist/`。正式交付见 [发布说明](docs/delivery.md)。
 - 仅通过本工程入口启停，禁止直接 `npm run dev`、`kill`、`pkill` 或操作系统 Nginx 服务。升级前先通过旧入口停止已核实归属的实例。
 
 ## OpenAPI

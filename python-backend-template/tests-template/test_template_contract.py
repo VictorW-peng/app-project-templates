@@ -15,7 +15,6 @@ REQUIRED_PATHS = (
     ".gitignore",
     "AGENTS.md",
     "README.md",
-    "build.env",
     ".env.example",
     "pyproject.toml",
     "uv.lock",

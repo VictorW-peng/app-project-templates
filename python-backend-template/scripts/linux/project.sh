@@ -87,7 +87,7 @@ project_prepare() {
 
 assemble_backend() {
   local output="$1" interpreter="$2" mode
-  load_env "$ROOT/build.env"
+  if [[ -e "$ROOT/build.env" || -L "$ROOT/build.env" ]]; then load_env "$ROOT/build.env"; fi
   mode="${BACKEND_DEPENDENCY_MODE:-wheels}"
   "$interpreter" scripts/package.py "$output" "$ENVIRONMENT" "$mode" "$UV"
   if [[ "$mode" == wheels ]]; then

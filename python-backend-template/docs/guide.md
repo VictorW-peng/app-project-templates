@@ -37,7 +37,7 @@ SQL 而引入不必要的动态模板。
 环境只允许 `local`、`test` 和 `production`：
 
 配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
-原生包的依赖交付方式由 `build.env` 指定。
+原生包的依赖交付方式默认 wheels，进程中的 BACKEND_DEPENDENCY_MODE 优先于可选的 `build.env`。
 
 生产运行所需的真实配置由仓库外的交付项目或目标运行环境注入。本源码仓库不规定其
 文件名和目录，也不保存真实凭据。
@@ -162,7 +162,7 @@ BACKEND_DEPENDENCY_MODE=index bash service.sh build test
 
 build 默认 production，检查依赖状态后生成 dist/，不运行测试。产物含源码、锁、对应的标准配置、Linux 入口和 requirements.txt，排除 DBA 输入、测试和私有覆盖文件。
 
-- build.env 默认 wheels。构建机另需自带 pip 的 Python 3.13，Windows 使用 PATH 中的基础解释器，Linux 可用 PYTHON_BIN 指定。目标为 Linux x86_64 和 CPython 3.13，安装只从包内 wheels/ 获取锁定依赖。离线目标须预装 Python、uv 和上述系统工具。
+- 默认 wheels。构建机另需自带 pip 的 Python 3.13，Windows 使用 PATH 中的基础解释器，Linux 可用 PYTHON_BIN 指定。目标为 Linux x86_64 和 CPython 3.13，安装只从包内 wheels/ 获取锁定依赖。离线目标须预装 Python、uv 和上述系统工具。
 - index 只附带锁定需求，安装需连接已配置的依赖源。进程中的 BACKEND_DEPENDENCY_MODE 优先。
 
 从源码或生产原生包执行下列命令。源码安装需要依赖源。check 校验配置、依赖和数据库驱动，不连接数据库或启动调度器。前台运行和后台启动二选一。

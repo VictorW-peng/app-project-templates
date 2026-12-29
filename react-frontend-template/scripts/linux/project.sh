@@ -39,7 +39,7 @@ project_install() {
 
 project_build() {
     if [[ ${ACTION:-} == build && ${BUILD_ENV_EXPLICIT:-1} == 0 ]]; then
-        load_env "$ROOT/build.env"
+        if [[ -e "$ROOT/build.env" || -L "$ROOT/build.env" ]]; then load_env "$ROOT/build.env"; fi
         ENVIRONMENT=${FRONTEND_BUILD_ENVIRONMENT:-production}
         case "$ENVIRONMENT" in local|test|production) ;; *) fail "Invalid FRONTEND_BUILD_ENVIRONMENT." ;; esac
     fi

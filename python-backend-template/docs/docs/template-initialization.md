@@ -38,7 +38,7 @@ docs/docs/                改写索引与开发指南；STATUS 由目标重建
 src/、scripts/、tests/、deploy/
 pyproject.toml、uv.lock
 .env.example、startup.json、compose.file.yaml、compose.prepare.yaml
-service.sh、service.ps1、Dockerfile、.dockerignore、compose.yaml、template.json、startup.json、build.env
+service.sh、service.ps1、Dockerfile、.dockerignore、compose.yaml、template.json、startup.json
 standards/                按上述范围从公共库复制并改写索引
 ```
 
@@ -110,7 +110,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 
 把创建目录直接作为最终项目根目录，不再追加项目名称。根据项目名称自动生成英文 kebab-case 项目标识，并按初始化指南的固定规则推导后端包名和服务名、指标命名空间及示例数据库名称。开始修改前一次性列出推导结果，不逐项询问。如果目标目录已存在且非空，停止并请求确认，不覆盖现有项目。
 
-只复制 .gitattributes、.gitignore、AGENTS.md、README.md、src/、scripts/、tests/、deploy/、Dockerfile、.dockerignore、compose.yaml、template.json、docs/delivery.md、docs/STATUS.md、docs/guide.md、docs/docs/development.md、docs/README.md、docs/docs/、docs/database/、docs/standards/、pyproject.toml、uv.lock、startup.json、.env.example、compose.file.yaml、compose.prepare.yaml、build.env 和启停构建脚本，并按初始化指南复制所用公共规范到目标根 standards/，改写索引与链接。
+只复制 .gitattributes、.gitignore、AGENTS.md、README.md、src/、scripts/、tests/、deploy/、Dockerfile、.dockerignore、compose.yaml、template.json、docs/delivery.md、docs/STATUS.md、docs/guide.md、docs/docs/development.md、docs/README.md、docs/docs/、docs/database/、docs/standards/、pyproject.toml、uv.lock、startup.json、.env.example、compose.file.yaml、compose.prepare.yaml 和启停构建脚本，并按初始化指南复制所用公共规范到目标根 standards/，改写索引与链接。
 不要复制 docs/docs/template-initialization.md、tests-template/、模板 .git、依赖、构建产物、运行目录、缓存、日志、私有环境覆盖、真实凭据或外部交付项目。
 
 把目标 AGENTS.md、README.md 和 docs 索引改写为真实项目文档，删除模板初始化内容及对本文的引用，继续使用 docs/docs/development.md。统一更新所有项目标识以及锁文件、配置默认值、测试断言中的项目身份；仅做定点文本修改，不安装依赖，不刷新锁文件，不运行代码生成器。

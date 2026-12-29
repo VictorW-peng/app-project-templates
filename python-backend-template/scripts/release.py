@@ -28,7 +28,6 @@ INPUTS = (
     "src",
     "README.md",
     "docs/startup.md",
-    "build.env",
     "scripts/start.sh",
     "scripts/check_config.py",
     "scripts/check_dependency_lock.py",

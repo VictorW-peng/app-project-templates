@@ -14,6 +14,7 @@ read_config() {
     [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
     [[ "$line" =~ ^(export[[:space:]]+)?([A-Z][A-Z0-9_]*)=(.*)$ ]] || fail "Invalid assignment in $path"
     key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
+    [[ "$key" == "FRONTEND_BUILD_ENVIRONMENT" ]] || fail "Unexpected build setting."
     case "$key" in
       PATH|LD_*|BASH*|SHELLOPTS|IFS|PROMPT_COMMAND|ENV|CDPATH|ROOT|RUNTIME|ACTION|ENVIRONMENT|COMMAND|PID_FILE|CONTROL_LOG_FILE|SERVICE_MANAGED_*)
         fail "Reserved configuration key: $key" ;;
