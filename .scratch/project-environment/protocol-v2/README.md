@@ -6,6 +6,8 @@
 
 [后端首次批准](approval.example.json)、[后端已绑定](target.example.json)、[Agent 已绑定](agent-target.example.json) 均为构造数据。两个服务分别交付文件。首次仅允许省略 database_id，不接受 null。严格 UTF-8 JSON 对象，拒绝重复键、未知字段、类型转换、链接及超过 64 KiB 的文件。format 是整数 1，dedicated 是布尔值，写入要求 true。非空 domains 精确匹配服务选域且无重复。后端只有 application，Agent 以已选 schema 命名。database_id 为规范小写 UUID。
 
+可选 approved_empty_schemas 为不重复的合法 schema 名字符串数组，缺省等同空数组。仅受控批准方在 Infra 同时预建两方空域时列出对端合法预留域，不能包含自身域、系统域、元数据或历史域，不能据此代管。见[后端预留助手域](backend-reserved.example.json)和[助手预留 Python 域](agent-reserved.example.json)。domains 仍仅列本服务的域。未登记的预留域须确实为空且属主符合下文预建规则，出现任一对象即拒绝。已登记的域无条件转入完整归属、历史、清单和权限校验。默认空 public 按原规则，其他未获批准的空域拒绝。普通交互不要求开发者填写预留名单。
+
 每条 approved_routes 只含连接 host、port 和实测 server_addr、server_port、database_oid。host 非空，server_addr 为实测 IP，端口为 1 至 65535 的整数，OID 为 1 至 4294967295 的整数。路由非空且无重复。匹配完整元组，同时比对实际库名、项目、环境、实例和已登记标识。内网或回环首次交互由 local 或 test 终端显示证据，输入 yes 后才核准。instance_id 使用已有登记或实测 server_addr:server_port，部署方可预先指定受信实例名。生产或无终端必须预置，代理、TLS 和克隆证据不足时须重新核准。不同入口不隐式互认路由。
 
 ## 调用顺序

@@ -32,7 +32,12 @@
     "foreign stream preparing",
     "framework dependency conflict",
     "unbound read-only approval",
-    "light_app + application"
+    "light_app + application",
+    "unapproved empty schema except default public",
+    "approved_empty_schemas duplicate, invalid or own domain",
+    "reserved schema with unregistered object",
+    "reserved schema with foreign owner",
+    "registered reserved schema with incomplete history"
   ],
   "read_only_restart": [
     "bound matching auto",
@@ -42,5 +47,11 @@
     "application_role",
     "database owner",
     "pg_database_owner"
+  ],
+  "approved_empty_schemas": [
+    "omitted equals []",
+    "backend with empty agentscope and agent_app",
+    "agent with empty app",
+    "registered peer always checked in full"
   ]
 }
