@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = [
     "pyproject.toml", "uv.lock", "uv.toml", "README.md",
-    ".env.local", ".env.test", ".env.production",
+    "startup.json",
     "service.sh", "scripts/linux/service.sh", "scripts/linux/project.sh",
 ]
 
@@ -17,9 +17,9 @@ def runtime_files(*, production_only=False):
     candidates.extend((ROOT / "src").rglob("*.py"))
     for path in sorted(candidates):
         relative = path.relative_to(ROOT)
-        if production_only and relative.as_posix() in {".env.local", ".env.test"}:
+        if {"tests", "__pycache__", ".startup", ".runtime"}.intersection(relative.parts):
             continue
-        if "tests" in relative.parts or "__pycache__" in relative.parts:
+        if any(part.startswith(".env") for part in relative.parts):
             continue
         if path.resolve() != path or path.is_symlink():
             raise ValueError("Refusing symlink source")

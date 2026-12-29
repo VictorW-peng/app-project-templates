@@ -4,7 +4,7 @@
 
 使用 Python 3.13 和 uv。Linux 还需 Bash、flock、setsid、curl、ps 和可读的 /proc。依赖锁与索引由 uv.lock、uv.toml 固定，开发环境默认 .venv/。Windows 使用 [PowerShell 指南](../scripts/windows/README.md) 中的 .venv-windows/。SERVICE_VENV 可指定当前系统专用环境的绝对路径。
 
-服务入口加载 .env.local、.env.test 或 .env.production。进程变量优先于本机同环境覆盖、.env.private 和标准文件。SERVICE_ENV 必须与命令一致，开发仅监听 127.0.0.1。默认 SERVICE_PORT 为 15014，日志由 SERVICE_LOG_LEVEL 调整。
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 ```bash
 bash service.sh install http
@@ -36,3 +36,5 @@ Windows 用 `.\service.ps1` 替换 `bash service.sh`。状态、日志及身份�
 Docker 默认目标 http 监听 0.0.0.0:15014，本地 Compose 仅映射宿主回环。独立构建 `docker build --target cli -t python-service:cli .` 后使用 `docker run --rm --network none python-service:cli`。CLI 镜像仅带核心运行依赖，使用退出码判断成功，无端口、健康检查或自动重启。
 
 按标签生成正式原生包、导出镜像、演练回退的步骤见 [交付说明](delivery.md)。切换入口前，先使用旧版本脚本核对并停止原来托管的实例。保留旧版本配置与程序目录以便恢复。
+
+开发和测试的 /health 以 X-App-Project、X-App-Env、X-App-Service 标识项目、环境和模板，生产不发送。探针只用于匹配开发实例，不授予停服或业务权限。

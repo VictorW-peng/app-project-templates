@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -16,7 +16,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     local = settings.env == "local"
     app = FastAPI(
-        title="python-service-template",
+        title=settings.app_name,
         version="0.1.0",
         docs_url="/docs" if local else None,
         redoc_url=None,
@@ -43,7 +43,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=500, content={"errorCode": "INTERNAL_ERROR"})
 
     @app.get("/health", tags=["operations"])
-    def health() -> dict[str, str]:
+    def health(response: Response) -> dict[str, str]:
+        if settings.env != "production":
+            response.headers.update({
+                "X-App-Project": settings.project_id,
+                "X-App-Env": settings.env,
+                "X-App-Service": "python-service",
+            })
         return {"status": "UP"}
 
     if local:

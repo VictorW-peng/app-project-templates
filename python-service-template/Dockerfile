@@ -15,7 +15,8 @@ FROM python:3.13-slim AS runtime
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001:10001
-ENV SERVICE_ENV=production
+COPY startup.json ./
+ENV APP_ENV=production
 
 FROM runtime AS cli
 COPY --from=cli-deps /app/.venv /app/.venv
@@ -23,7 +24,6 @@ COPY src/ src/
 CMD ["python", "-m", "service_app", "check-config"]
 
 FROM runtime AS http
-ENV SERVICE_HOST=0.0.0.0 SERVICE_PORT=15014
 COPY --from=http-deps /app/.venv /app/.venv
 COPY src/ src/
 EXPOSE 15014

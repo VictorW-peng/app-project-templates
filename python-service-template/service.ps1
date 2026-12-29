@@ -16,6 +16,13 @@ Usage: .\service.ps1 <action> [argument]
 if ($args.Count) { throw 'Unexpected arguments. See service.ps1 help.' }
 $mode = 'http'
 $environmentName = 'local'
+if ($Action -in @('run','start','restart','cli','build')) {
+    if ($PSBoundParameters.ContainsKey('Option') -and $Option -cnotin @('local','test','production')) { throw 'Invalid environment.' }
+    if ($null -ne $env:APP_ENV) {
+        if ($env:APP_ENV -cnotin @('local','test','production') -or ($Option -and $Option -cne $env:APP_ENV)) { throw 'Invalid or conflicting APP_ENV.' }
+        $Option = $env:APP_ENV
+    }
+}
 switch ($Action) {
     'install' {
         if ($Option) {

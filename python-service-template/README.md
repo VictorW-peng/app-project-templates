@@ -25,7 +25,7 @@ bash service.sh build production
 
 CLI 模式执行 `bash service.sh install cli`，不安装 FastAPI/Uvicorn；通过 `bash service.sh cli local` 验证配置，不启动 HTTP。CLI 业务在该入口增加子命令；HTTP 生命周期脚本只接受 http 安装模式。verify 在 cli 模式跳过 HTTP 测试，其余检查仍执行。
 
-直接维护可提交的 `.env.local`、`.env.test`、`.env.production`，无需复制配置示例；只支持其中列出的非敏感键，格式为不带引号的 `KEY=value`；进程环境优先。生产配置由服务管理器注入，详见 [运行说明](docs/operations.md)。
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 本地构建生成 `dist/python-service-template.tar.gz`，包含运行源码、标准配置、Linux 控制器和依赖锁。依赖仍需从受控源安装。镜像构建不需要先生成本地包。
 

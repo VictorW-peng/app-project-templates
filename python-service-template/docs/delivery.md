@@ -29,7 +29,7 @@ bash service.sh run local
 
 前台 run 用 Ctrl+C 停止。后台依次用 `bash service.sh start test`、`status`、`logs`、`restart local`、`stop`，每个动作都通过同一入口。logs 跟随最近 100 行，退出跟随不影响后台进程。身份不符时保留 .runtime 供排查。确认停止后用 `bash service.sh clean` 清理构建输出。
 
-标准配置为 .env.local、.env.test 和 .env.production。原生启动按进程变量、同环境 .local 覆盖、.env.private、标准配置的顺序取值。仅写字面量，配置文件不执行 Shell 代码。真实凭据由目标环境注入，不写入标准文件、发布包或日志。
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 ## 业务项目身份
 
@@ -73,7 +73,7 @@ bash service.sh status
 
 需要 systemd 时先停止脚本后台实例，再按实际账户、程序名和绝对路径填写 deploy/source/app.service.in 的占位符。由管理员安装后托管 `bash service.sh run production`，不要重复后台启动。
 
-镜像部署目标机只需 Docker 和 Compose v2（支持 --wait）。将部署目录、镜像包和运行环境专用的 .env.production 放在同一父目录，配置文件也可通过 APP_ENV_FILE 指向绝对路径。只导入受信任的发布包。在版本对应的 Compose 目录中运行下列命令。
+镜像部署目标机只需 Docker 和 Compose v2（支持 --wait）。通过进程注入运行参数，或使用 APP_ENV_FILE 指定本服务可读的绝对路径。deploy.sh 按需载入 compose.file.yaml，只读挂载文件。只导入受信任的发布包。在版本对应的 Compose 目录中运行下列命令。
 
 ```bash
 bash deploy.sh prepare --load ../orders-app-1.2.0.tar.gz

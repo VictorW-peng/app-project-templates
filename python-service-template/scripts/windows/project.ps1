@@ -85,15 +85,12 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         }
         { $_ -in @('cli','start') } {
             Assert-PythonReady
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
-            if ($null -ne $env:SERVICE_ENV -and $env:SERVICE_ENV -cne $Environment) { throw 'SERVICE_ENV conflicts with selected environment.' }
-            $env:SERVICE_ENV = $Environment
             Invoke-Tool $script:Python @('-m', 'service_app', 'check-config')
             if ($Action -eq 'cli') { return }
             if ((Get-Content -Encoding UTF8 -LiteralPath (Join-Path $script:Venv '.service-mode') -Raw).Trim() -ne 'http') { throw 'HTTP mode required; run service.ps1 install http.' }
-            if ($env:SERVICE_HOST -ne '127.0.0.1') { throw 'Development services bind to 127.0.0.1.' }
-            Invoke-Tool $script:Python @('-c', 'import uvicorn, service_app.application')
-            Start-OwnedService $script:Python @('-m', 'service_app', 'serve') $env:SERVICE_HOST ([int]$env:SERVICE_PORT) '/health' -Environment $Environment
+            $listener = Invoke-Tool $script:Python @('-m', 'service_app', 'listener') -Capture
+            if ($listener -notmatch '^([a-zA-Z0-9_.:-]+) ([0-9]+)$') { throw 'Invalid listener.' }
+            Start-OwnedService $script:Python @('-m', 'service_app', 'serve') $Matches[1] ([int]$Matches[2]) '/health' -Environment $Environment
         }
         default { throw 'Unsupported action.' }
     }

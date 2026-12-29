@@ -2,19 +2,22 @@
 
 import argparse
 
-from pydantic import ValidationError
-
 from service_app.config import Settings
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["serve", "check-config"], nargs="?", default="serve")
+    parser.add_argument(
+        "command", choices=["serve", "check-config", "listener"], nargs="?", default="serve"
+    )
     args = parser.parse_args()
     try:
         settings = Settings()
-    except ValidationError:
+    except (ValueError, OSError, KeyError):
         parser.exit(1, "Invalid service configuration.\n")
+    if args.command == "listener":
+        print(settings.host, settings.port)
+        return
     if args.command == "check-config":
         print(f"Configuration valid ({settings.env})")
         return

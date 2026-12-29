@@ -60,9 +60,6 @@ project_package() {
 
 service_config() {
   python_ready
-  load_env "$ROOT/.env.$ENVIRONMENT"
-  [[ "${SERVICE_ENV-$ENVIRONMENT}" == "$ENVIRONMENT" ]] || fail "SERVICE_ENV conflicts with selected environment."
-  export SERVICE_ENV="$ENVIRONMENT"
 }
 
 project_cli() {
@@ -76,8 +73,9 @@ project_prepare() {
   [[ -f "$VENV/.service-mode" && "$(<"$VENV/.service-mode")" == http ]] ||
     fail "HTTP mode required. Run bash service.sh install http."
   "$PYTHON" -c 'import uvicorn, service_app.application'
-  [[ "$SERVICE_HOST" == 127.0.0.1 || "$ENVIRONMENT" == production ]] ||
-    fail "Development services bind to 127.0.0.1."
+  local listener
+  listener="$("$PYTHON" -m service_app listener)" || fail "Invalid configuration."
+  read -r SERVICE_HOST SERVICE_PORT <<< "$listener"
   COMMAND=("$PYTHON" -m service_app serve)
   HEALTH_PATH=/health
 }

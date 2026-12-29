@@ -23,7 +23,7 @@ def test_source_archive_excludes_private_and_generated_files(tmp_path):
     for folder in ["src", "scripts", "tests", "docs", "scripts/windows"]:
         (tmp_path / folder).mkdir(exist_ok=True)
         (tmp_path / folder / "example.py").write_text("source\n")
-    for name in [".env.local.local", ".env.test.local", ".env.production.local", "private.key"]:
+    for name in [".env.local", ".env.test", ".env.production", ".env.private", "private.key"]:
         (tmp_path / name).write_text("private\n")
     (tmp_path / "src/__pycache__").mkdir()
     (tmp_path / "src/__pycache__/cache.pyc").write_bytes(b"cache")
@@ -31,14 +31,13 @@ def test_source_archive_excludes_private_and_generated_files(tmp_path):
     (tmp_path / "scripts/windows/tests").mkdir()
     (tmp_path / "scripts/windows/tests/control.tests.ps1").write_text("throw 'test only'\n")
     production = {p.as_posix() for p in module.runtime_files(production_only=True)}
-    assert ".env.production" in production
+    assert "startup.json" in production and ".env.production" not in production
     assert not production.intersection({".env.local", ".env.test"})
     archive = module.package()
     with tarfile.open(archive) as bundle:
         names = bundle.getnames()
-        assert ".env.local" in names
-        assert ".env.test" in names
-        assert ".env.production" in names
+        assert "startup.json" in names
+        assert not any(Path(name).name.startswith(".env") for name in names)
         assert "src/example.py" in names
         assert "service.sh" in names
         assert "scripts/linux/project.sh" in names

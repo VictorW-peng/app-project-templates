@@ -20,7 +20,7 @@
 .\service.ps1 clean
 ```
 
-只允许 local 和 test 原生启停，production 仅可作本机构建参数。环境变量优先于本机覆盖和标准配置。请勿把凭据写进工程。需要 Python 3.13 和 uv。默认使用 .venv-windows，依赖来自本项目的 uv.lock，禁止跨系统复制虚拟环境。只执行 CLI 可用 `.\service.ps1 install cli` 和 `.\service.ps1 cli test`，切回 HTTP 用 `.\service.ps1 install http`。
+只允许 local 和 test 原生启停，production 仅可作本机构建参数。进程值优先于服务自己的当前环境文件和声明安全默认。请勿把凭据写进工程。需要 Python 3.13 和 uv。默认使用 .venv-windows，依赖来自本项目的 uv.lock，禁止跨系统复制虚拟环境。只执行 CLI 可用 `.\service.ps1 install cli` 和 `.\service.ps1 cli test`，切回 HTTP 用 `.\service.ps1 install http`。
 
 进程记录、锁和后台日志位于 `.runtime/windows/`。工作进程用专属 Job Object 管理子进程树，停止前验证工作目录、创建时间、可执行路径和随机标记。归属异常则保留状态供排查，禁止按端口或进程名结束服务。
 

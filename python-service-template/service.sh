@@ -20,14 +20,14 @@ EOF
 invalid() { usage >&2; exit 2; }
 ACTION="${1:-help}"
 if (($#)); then shift; fi
-ENVIRONMENT=local
+ENVIRONMENT=${APP_ENV-local}
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
   run|start|restart|build|check)
     (( $# <= 1 )) || invalid
     if [[ "$ACTION" == build ]]; then
-      ENVIRONMENT=production
+      ENVIRONMENT=${APP_ENV-production}
       if (($#)); then BUILD_ENV_EXPLICIT=1; fi
     fi
     if (($#)); then ENVIRONMENT="$1"; fi
@@ -41,6 +41,12 @@ case "$ACTION" in
     if [[ "${1:-}" =~ ^(local|test|production)$ ]]; then ENVIRONMENT="$1"; shift; fi
     (( $# == 0 )) || [[ $# == 1 && "$1" == check-config ]] || invalid ;;
   *) invalid ;;
+esac
+
+case "$ACTION" in
+  run|start|restart|check|build|cli)
+    [[ "$ENVIRONMENT" =~ ^(local|test|production)$ && "${APP_ENV-$ENVIRONMENT}" == "$ENVIRONMENT" ]] || invalid
+    export APP_ENV="$ENVIRONMENT" ;;
 esac
 
 if [[ "$ACTION" == logs ]]; then

@@ -1,11 +1,12 @@
 services:
   app:
     build: .
-    env_file:
-      - .env.production
     environment:
-      SERVICE_ENV: production
-      SERVICE_HOST: "0.0.0.0"
-      SERVICE_PORT: "15014"
+      APP_ENV: production
+      PROJECT_ID:
+      APP_NAME:
+      SERVER_HOST:
+      SERVER_PORT:
+      SERVICE_LOG_LEVEL:
     ports:
-      - "127.0.0.1:15014:15014"
+      - "127.0.0.1:15014:${SERVER_PORT:-15014}"

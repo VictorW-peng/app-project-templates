@@ -9,7 +9,7 @@ cp service.sh "$fixture/"
 cp scripts/linux/service.sh "$fixture/scripts/linux/"
 cat > "$fixture/scripts/linux/project.sh" <<'PROJECT'
 project_install() { echo "$ENVIRONMENT"; }
-project_prepare() { load_env "$ROOT/.env.$ENVIRONMENT"; echo "$VALUE"; }
+project_prepare() { echo "$APP_ENV"; }
 project_build() { echo "$ENVIRONMENT"; }
 project_verify() { exit 9; }
 project_clean() { touch "$ROOT/cleaned"; }
@@ -35,11 +35,9 @@ reject status test
 [[ "$(bash service.sh install)" == local ]]
 [[ "$(bash service.sh build)" == production ]]
 [[ "$(bash service.sh build test)" == test ]]
-printf '%s\n' 'VALUE=base' 'LITERAL=$(touch executed)' > .env.production
-echo 'VALUE=override' > .env.production.local
-[[ "$(env -u VALUE bash service.sh check production)" == override* ]]
-[[ "$(VALUE=process bash service.sh check production)" == process* ]]
-[[ ! -e executed ]]
+[[ "$(bash service.sh check production)" == production* ]]
+APP_ENV=local reject check production
+APP_ENV='' reject build
 # Concurrent operations must not enter the project action.
 flock .runtime/control.lock bash -c 'if bash service.sh clean 2>/dev/null; then exit 1; fi'
 [[ ! -f cleaned ]]
