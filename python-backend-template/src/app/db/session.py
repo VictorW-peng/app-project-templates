@@ -15,6 +15,7 @@ def _connect_args(settings: DatabaseSettings) -> dict[str, int]:
 def build_engine(settings: DatabaseSettings) -> Engine:
     return create_engine(
         settings.url,
+        hide_parameters=True,
         pool_size=settings.pool_size,
         max_overflow=settings.max_overflow,
         pool_timeout=settings.pool_timeout_seconds,

@@ -25,6 +25,12 @@ def readiness(request: Request, response: Response) -> ReadinessResponse:
     if not ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return ReadinessResponse(status="error", database="error")
+    if state.settings.app.env in ("local", "test"):
+        response.headers.update({
+            "X-App-Project": state.settings.project_id,
+            "X-App-Env": state.settings.app.env,
+            "X-App-Service": "python-backend",
+        })
     return ReadinessResponse(status="ok", database="ok")
 
 

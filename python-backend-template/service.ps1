@@ -54,6 +54,13 @@ Usage: .\service.ps1 <action> [argument] [-Json for short actions]
 if ($args.Count) { Invalid-Arguments }
 $mode = 'http'
 $environmentName = 'local'
+if ($Action -in $shortActions -or $Action -in @('run','start','restart','build')) {
+    if ($PSBoundParameters.ContainsKey('Option') -and $Option -cnotin @('local','test','production')) { Invalid-Arguments }
+    if ($null -ne $env:APP_ENV) {
+        if ($env:APP_ENV -cnotin @('local','test','production') -or ($Option -and $Option -cne $env:APP_ENV)) { Invalid-Arguments }
+        $Option = $env:APP_ENV
+    }
+}
 switch ($Action) {
     'install' {
         if ($Option) { Invalid-Arguments }

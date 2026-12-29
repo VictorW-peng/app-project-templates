@@ -104,10 +104,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-migrate','db-validate','check') } {
             $env:PYTHONDONTWRITEBYTECODE = '1'
             Assert-PythonReady
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment.local")
-            Import-DataEnv (Join-Path $script:Root '.env.private')
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
-            if ($env:APP__ENV -cne $Environment) { throw 'Conflicting APP__ENV.' }
+            if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
             if ($Action -ne 'check') {
                 & $script:Python -B -m app.bootstrap.database $Action
                 if ($LASTEXITCODE) { throw 'Database action failed.' }
@@ -117,9 +114,8 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             Write-Output 'Configuration and installation checked. External resources not contacted.'
         }
         'start' {
-            Remove-Item Env:FIRST_ADMIN_FILE, Env:DATABASE_MIGRATION_CREDENTIAL_FILE -ErrorAction SilentlyContinue
+            Remove-Item Env:FIRST_ADMIN_FILE -ErrorAction SilentlyContinue
             Assert-PythonReady
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
             $details = (Invoke-Tool $script:Python @('scripts/check_config.py', $Environment) -Capture) -split "\r?\n"
             if (@($details).Count -ne 2) { throw 'Application configuration validation failed.' }
             Invoke-Tool $script:Python @('-c', 'import uvicorn, app.bootstrap.init_app')

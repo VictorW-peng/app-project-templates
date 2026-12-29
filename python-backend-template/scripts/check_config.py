@@ -16,7 +16,7 @@ def main() -> None:
         settings = get_settings()
         url = make_url(settings.database.url)
         if not url.password or url.password.lower() in {"replace-me", "placeholder"} or "REPLACE_WITH_" in settings.database.url:
-            sys.exit("Supply DATABASE__URL privately.")
+            sys.exit("Supply database connection fields privately.")
         if settings.xj_entry_enabled:
             if not Path(settings.xj_public_key_file).is_file():
                 sys.exit("Invalid XJ_PUBLIC_KEY_FILE.")
@@ -26,7 +26,7 @@ def main() -> None:
             raise ValueError
         # Resolve the selected driver. SQLAlchemy opens connections lazily.
         build_engine(settings.database).dispose()
-    except (ValueError, ImportError, IndexError):
+    except (ValueError, ImportError, IndexError, OSError, KeyError):
         sys.exit("Check application environment, database configuration and driver.")
     print(settings.server.host)
     print(settings.server.port)

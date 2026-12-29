@@ -70,13 +70,12 @@ project_verify() {
 
 project_prepare() {
   python_ready
-  load_env "$ROOT/.env.$ENVIRONMENT"
-  unset FIRST_ADMIN_FILE DATABASE_MIGRATION_CREDENTIAL_FILE
-  [[ "${APP__ENV:-}" == "$ENVIRONMENT" ]] || fail "APP__ENV conflicts with selected environment."
-  "$PYTHON" scripts/check_config.py "$ENVIRONMENT" >/dev/null
+  unset FIRST_ADMIN_FILE
+  local details
+  details="$("$PYTHON" scripts/check_config.py "$ENVIRONMENT")" || fail "Invalid configuration."
+  SERVICE_HOST="${details%$'\n'*}"
+  SERVICE_PORT="${details##*$'\n'}"
   "$PYTHON" -c 'import uvicorn, app.bootstrap.init_app'
-  SERVICE_HOST="$SERVER__HOST"
-  SERVICE_PORT="$SERVER__PORT"
   HEALTH_PATH=/health/readiness
   if [[ "$ENVIRONMENT" == production ]]; then
     COMMAND=(sh scripts/start.sh "$VENV")

@@ -1,11 +1,5 @@
-"""通用应用配置。
+"""按组件声明读取配置，在框架绑定前构造驱动连接。"""
 
-配置按 app / auth / server / database / scheduler / observability 分组，环境变量使用双下划线
-映射到嵌套字段，例如 ``APP__API_PREFIX``、``SERVER__PORT`` 和 ``DATABASE__URL``。
-业务系统自己的配置应在对应业务模块中扩展，不放入通用框架基线。
-"""
-
-import os
 import re
 from urllib.parse import urlsplit
 from functools import lru_cache
@@ -13,8 +7,10 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, EnvSettingsSource, SettingsConfigDict
-from sqlalchemy.engine import make_url
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL, make_url
+
+from app.core.environment import load_environment
 
 from app.db.dialect import DatabaseDialect, database_dialect
 from app.observability.config import ObservabilitySettings
@@ -73,7 +69,7 @@ class ServerSettings(BaseModel):
 
 
 class DatabaseSettings(BaseModel):
-    url: str
+    url: str = Field(repr=False, exclude=True)
     schema_name: str = Field(
         default="app",
         alias="schema",
@@ -103,7 +99,7 @@ class DatabaseSettings(BaseModel):
     @model_validator(mode="after")
     def validate_dialect_schema(self) -> "DatabaseSettings":
         if self.dialect == "postgresql" and self.schema != "app":
-            raise ValueError("PostgreSQL DATABASE__SCHEMA must be app")
+            raise ValueError("PostgreSQL DATABASE_SCHEMA must be app")
         return self
 
 
@@ -187,43 +183,78 @@ class Settings(BaseSettings):
         return f"app_session_{self.app.service_name}_{self.app.env}"
 
 
+def connection_url(values: dict[str, str]) -> str:
+    kind = values["DATABASE_TYPE"]
+    host = values.get("DATABASE_HOST", "")
+    port = values.get("DATABASE_PORT", "")
+    username = values.get("DATABASE_USERNAME", "")
+    password = values.get("DATABASE_PASSWORD", "")
+    if (not re.fullmatch(r"[a-zA-Z0-9_.:-]+", host) or not port.isascii() or not port.isdigit()
+            or not 0 < int(port) <= 65535 or not username.strip() or not password.strip()
+            or any(v.startswith("REPLACE_WITH_") for v in (host, username, password))
+            or password in {"replace-me", "placeholder"}):
+        raise ValueError("Check DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME and DATABASE_PASSWORD")
+    if kind == "postgresql":
+        driver = "postgresql+psycopg"
+        name = values.get("DATABASE_NAME")
+        mode = values.get("DATABASE_SSL_MODE")
+        if not name or mode not in {"disable", "prefer", "require", "verify-ca", "verify-full"}:
+            raise ValueError("Check DATABASE_NAME and DATABASE_SSL_MODE")
+        query = {"sslmode": mode}
+        if mode in ("verify-ca", "verify-full"):
+            cert = Path(values.get("DATABASE_SSL_ROOT_CERT", ""))
+            if not cert.is_file():
+                raise ValueError("DATABASE_SSL_ROOT_CERT")
+            import ssl
+            ssl.create_default_context(cafile=str(cert))
+            query["sslrootcert"] = str(cert)
+    elif kind == "oracle":
+        driver, name = "oracle+oracledb", None
+        service = values.get("DATABASE_SERVICE_NAME")
+        if not service or not values.get("DATABASE_SCHEMA"):
+            raise ValueError("Oracle requires DATABASE_SERVICE_NAME and DATABASE_SCHEMA")
+        query = {"service_name": service}
+    else:
+        raise ValueError("DATABASE_TYPE")
+    return URL.create(driver, username, password, host, int(port), name, query).render_as_string(
+        hide_password=False
+    )
+
+
+class ResolvedSettings(Settings):
+    """All process overrides have already been merged by load_environment."""
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, **kwargs):
+        return (init_settings,)
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    environment = os.getenv("APP__ENV")
-    if environment not in {"local", "test", "production"}:
-        raise ValueError("APP__ENV must be local, test or production")
-    defaults = Path(__file__).resolve().parents[3] / f".env.{environment}"
-    files = (defaults, defaults.parent / ".env.private", defaults.parent / f".env.{environment}.local")
-    values = {}
-    for path in files:
-        if path.is_symlink():
-            raise ValueError("Linked configuration is not supported")
-        if not path.exists():
-            continue
-        seen = set()
-        for line in path.read_text(encoding="utf-8-sig").splitlines():
-            if not line.strip() or line.lstrip().startswith("#"):
-                continue
-            match = re.fullmatch(r"(?:export\s+)?([A-Z][A-Z0-9_]*)=(.*)", line)
-            if not match:
-                raise ValueError("Invalid configuration assignment")
-            key, value = match.groups()
-            if key in seen or key in {"FIRST_ADMIN_FILE", "DATABASE_MIGRATION_CREDENTIAL_FILE"}:
-                raise ValueError("Duplicate or reserved configuration key")
-            seen.add(key)
-            if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
-                value = value[1:-1]
-            values[key.lower()] = value
-    source = EnvSettingsSource(Settings)
-    source.env_vars = values | dict(source.env_vars)
-    settings = Settings(**source())
-    if not re.fullmatch("[a-z][a-z0-9]*(-[a-z0-9]+)*", settings.project_id):
-        raise ValueError("Invalid PROJECT_ID")
+    values = load_environment()
+    payload = {field: values[field.upper()] for field in Settings.model_fields
+               if field.upper() in values}
+    for group, model in (("app", AppSettings), ("server", ServerSettings),
+                         ("auth", AuthSettings), ("database", DatabaseSettings),
+                         ("scheduler", SchedulerSettings), ("observability", ObservabilitySettings)):
+        payload[group] = {}
+        for key, field in model.model_fields.items():
+            field_name = field.alias or key
+            name = f"{group}_{field_name}".upper()
+            if name in values:
+                payload[group][field_name] = values[name]
+    payload["app"]["service_name"] = payload["observability"]["service_name"] = values["APP_NAME"]
+    payload["database"]["url"] = connection_url(values)
+    if not values.get("AUTH_WEB_ORIGINS"):
+        raise ValueError("AUTH_WEB_ORIGINS")
+    if values["DATABASE_TYPE"] == "oracle":
+        payload["database_migration_mode"] = values.get("DATABASE_MIGRATION_MODE")
+        if payload["database_migration_mode"] == "auto":
+            raise ValueError("Oracle requires the DBA workflow")
+    settings = ResolvedSettings(**payload)
     if settings.database.dialect == "postgresql":
         name = settings.database_target_file
         if (not name or name.strip() != name or "REPLACE_WITH_" in name or "\x00" in name
                 or not Path(name).name or Path(name).is_dir() or Path(name).is_symlink()):
             raise ValueError("Invalid DATABASE_TARGET_FILE")
-    elif settings.database_migration_mode == "auto":
-        raise ValueError("Oracle requires the DBA workflow")
     return settings

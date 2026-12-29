@@ -88,18 +88,17 @@ def test_settings_fail_without_database_url_when_env_file_is_disabled(monkeypatc
 
 
 def test_get_settings_ignores_unrelated_postgres_env_vars(monkeypatch) -> None:
-    monkeypatch.setenv("APP__ENV", "local")
+    monkeypatch.setenv("APP_ENV", "local")
     # 派生项目可能在环境模板中启用助手。此用例仅测试数据库环境隔离。
     monkeypatch.setenv("AGENT_BRIDGE_ENABLED", "false")
     monkeypatch.setenv("AUTH_LOGIN_MODE", "local")
     monkeypatch.setenv("XJ_ENTRY_ENABLED", "false")
-    monkeypatch.setenv("APP__SERVICE_NAME", "python-backend-template")
-    monkeypatch.setenv("APP__SERVICE_VERSION", "0.1.0")
-    monkeypatch.setenv("APP__API_PREFIX", "/api")
-    monkeypatch.setenv(
-        "DATABASE__URL",
-        "postgresql+psycopg://postgres:postgres@localhost:5432/python_backend_template",
-    )
+    monkeypatch.setenv("APP_NAME", "python-backend-template")
+    monkeypatch.setenv("APP_SERVICE_VERSION", "0.1.0")
+    monkeypatch.setenv("APP_API_PREFIX", "/api")
+    monkeypatch.setenv("DATABASE_USERNAME", "example")
+    monkeypatch.setenv("DATABASE_PASSWORD", "fixture")
+    monkeypatch.setenv("DATABASE_NAME", "python_backend_template")
     monkeypatch.setenv("POSTGRES_DB", "ignored")
     monkeypatch.setenv("POSTGRES_USER", "ignored")
     monkeypatch.setenv("POSTGRES_PASSWORD", "ignored")
@@ -107,7 +106,7 @@ def test_get_settings_ignores_unrelated_postgres_env_vars(monkeypatch) -> None:
     get_settings.cache_clear()
     settings = get_settings()
 
-    assert settings.database.url.endswith("/python_backend_template")
+    assert "/python_backend_template?" in settings.database.url
     assert settings.app.service_name == "python-backend-template"
 
 
