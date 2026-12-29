@@ -46,7 +46,8 @@ def exercise(path, temp):
 
         def call(action, ok=True, **overrides):
             if java:
-                command = ["java", "-jar", "app-server/target/java-backend-template.jar",
+                command = [str(Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java")),
+                           "-jar", "app-server/target/java-backend-template.jar",
                            "--startup-action=" + action]
             else:
                 command = [str(base / ".venv-windows/Scripts/python.exe"), "-B", "-m",
