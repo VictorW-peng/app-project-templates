@@ -38,7 +38,7 @@ app-project-templates/
 
 ## 派生规则
 
-五套模板分别独立使用。按本套初始化指南直接复制源码、开发工具、测试、锁文件、Windows/Linux 脚本、容器和部署文件、template.json 及三份标准配置，派生业务项目后创建 application.json；项目名称和能力选择按实际业务改写。
+五套模板分别独立使用。按本套初始化指南直接复制源码、开发工具、测试、锁文件、Windows/Linux 脚本、容器和部署文件、template.json 及`startup.json` 与 `.env.example`，派生业务项目后创建 application.json；项目名称和能力选择按实际业务改写。
 
 - 需要登录与业务数据的应用 → `react-frontend-template + java-backend-template` 或 `+ python-backend-template`；
 - agent 等 AI 能力模块挂载进前端基座，其服务作为独立服务模板部署；

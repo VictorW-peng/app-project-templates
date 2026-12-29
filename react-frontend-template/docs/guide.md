@@ -153,7 +153,7 @@ python3 tests/contract/nginx-smoke.py frontend:orders /orders/
 
 ## 派生、升级与回退
 
-独立复制源码、锁文件、配置、scripts、tests、deploy、Docker 文件、template.json 与文档。保留隐藏的工程规则和三份标准环境文件，按引用复制认证契约并修订相对路径。排除依赖、dist、运行记录、测试输出及私有覆盖。修改包名、锁文件元数据、三份公开运行配置、接入清单和项目名断言，按[正式交付说明](delivery.md)创建 application.json 并记录模板基线。
+独立复制源码、锁文件、配置、scripts、tests、deploy、Docker 文件、template.json 与文档。保留隐藏的工程规则和`startup.json` 与 `.env.example`，按引用复制认证契约并修订相对路径。排除依赖、dist、运行记录、测试输出及私有覆盖。修改包名、锁文件元数据、三份公开运行配置、接入清单和项目名断言，按[正式交付说明](delivery.md)创建 application.json 并记录模板基线。
 
 升级前用旧版本入口停止已核实的实例并保留旧包和配置。无法确认身份时停止操作，核查外部目录发布任务，改为按标签生成的原生包或版本化 Compose 目录。原生升级失败时用当前版本入口停止该实例，切回旧目录和匹配的配置，先预检再启动。镜像回退使用旧版本部署目录重新检查与激活。复验登录、权限拒绝、子路由刷新与可选流式代理。
 

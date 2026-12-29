@@ -31,7 +31,7 @@ Windows 用 `.\service.ps1` 替换 `bash service.sh`。状态、日志及身份�
 
 ## 交付
 
-本地 build 仅检查依赖并组装 Linux 源码归档，包含三份标准配置，排除测试、开发工具、本机覆盖与 wheels。源码和正式原生包均需目标机具备 Python 3.13、uv、受控依赖源和系统工具。HTTP 包依次执行 `bash service.sh install production http`、`bash service.sh check production`，随后选用 `bash service.sh run production` 或 `bash service.sh start production`。一次性任务使用 `bash service.sh install production cli` 和 `bash service.sh cli production`。
+本地 build 仅检查依赖并组装 Linux 源码归档，包含`startup.json`，排除测试、开发工具、本机覆盖与 wheels。源码和正式原生包均需目标机具备 Python 3.13、uv、受控依赖源和系统工具。HTTP 包依次执行 `bash service.sh install production http`、`bash service.sh check production`，随后选用 `bash service.sh run production` 或 `bash service.sh start production`。一次性任务使用 `bash service.sh install production cli` 和 `bash service.sh cli production`。
 
 Docker 默认目标 http 监听 0.0.0.0:15014，本地 Compose 仅映射宿主回环。独立构建 `docker build --target cli -t python-service:cli .` 后使用 `docker run --rm --network none python-service:cli`。CLI 镜像仅带核心运行依赖，使用退出码判断成功，无端口、健康检查或自动重启。
 

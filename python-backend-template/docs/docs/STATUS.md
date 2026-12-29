@@ -12,7 +12,7 @@
 - [公共认证契约](../../../standards/auth-contract.md)下的四个操作为 login、me、logout、password。登录只接受账号和密码，网页签发同源 Cookie，API 返回 Bearer。默认固定 72 小时，逐次复核成员、会话版本和当前授权。保留健康检查、调度、local 运行时状态演示与可观测性。
 - 提供成员、角色与权限管理 9 项操作和只读工装台账。变更和成功审计共用事务。专库用 prepare 完成结构与唯一首管，外管保留 [DBA 流程](../database/README.md)。按[指南](../guide.md)配置并用 `--scope application` 导出 React 所需的 12 条路径和 14 个操作。
 - 每次登录独立生成非凭据 UUIDv4 引用。[助手复核](../guide.md#按需接入助手)默认关闭，启用后仅开放内部解析、决定和在用工装查询，按原登录复核当前权限。网页与内部查询共用结构化台账。
-- 服务端口 15012；包名与服务名标识为 `python-backend-template`，指标命名空间 `python_react_template` 保持为派生时需替换的模板标识；公开本机配置示例使用 `app_service_platform_local`，派生时按目标专库配置。
+- 服务端口 15012；包名与服务名标识为 `python-backend-template`，指标命名空间 `python_react_template` 保持为派生时需替换的模板标识；公开本机配置示例使用 `python_backend_template_local`，派生时按目标专库配置。
 - 新版 PostgreSQL 受控执行 Alembic 修订。startup.json 声明，.env.example 仅作示例，Windows 使用 .venv-windows/。
 - `tests-template/` 维护模板自身契约测试（目录结构、旧标识清零、模板边界），不进入目标业务项目。
 

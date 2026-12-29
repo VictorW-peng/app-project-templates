@@ -2,7 +2,7 @@
 
 本套是 Spring Boot 应用后端模板：认证基座 + `app-business` 业务承载模块。能力决定见[能力选配](feature-selection.md)，当前落实和验证见[状态记录](STATUS.md)。
 
-直接复制本套后端源码及所需项目资料，完整保留 `service.sh`、`service.ps1`、`scripts/`、`tests/`、`deploy/`、`Dockerfile`、`.dockerignore`、`compose.yaml`、`.gitignore`、`.gitattributes`、`.mvn/`、父子 POM、三份标准配置和 DBA SQL；模板身份按本指南定点改写，不依赖仓库根脚本。
+直接复制本套后端源码及所需项目资料，完整保留 `service.sh`、`service.ps1`、`scripts/`、`tests/`、`deploy/`、`Dockerfile`、`.dockerignore`、`compose.yaml`、`.gitignore`、`.gitattributes`、`.mvn/`、父子 POM、`startup.json` 与 `.env.example`和 DBA SQL；模板身份按本指南定点改写，不依赖仓库根脚本。
 
 ## 选择和初始化业务项目
 

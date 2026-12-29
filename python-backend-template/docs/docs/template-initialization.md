@@ -18,7 +18,7 @@
 
 ## 2. 推荐复制方式
 
-直接按下列清单复制本套源码。双端入口、三份标准配置、DBA SQL、锁文件与测试完整保留；不依赖仓库根的初始化或构建程序。
+直接按下列清单复制本套源码。双端入口、`startup.json` 与 `.env.example`、DBA SQL、锁文件与测试完整保留；不依赖仓库根的初始化或构建程序。
 
 从固定提交复制时同时记录完整来源提交。单独复制 python-backend-template/ 不包含公共规范；把维护仓库 standards/ 中的 python/、database/、auth-contract.md 与 README.md 复制到目标根 standards/，生成只包含实际资料的规范索引。项目根文档的 ../standards/ 改为 standards/，docs/ 内文档的 ../../standards/ 改为 ../standards/，更深层文档相应减少一层 ../。
 
