@@ -1,6 +1,6 @@
 # 新项目环境与首次启动 v2 设计
 
-规格见 [spec.md](spec.md)。基线 d7f9626，平台契约 7b3fbe6，评审人待平台确认。
+规格见 [spec.md](spec.md)。基线 d7f9626，平台契约 7b3fbe6，规格与接口由平台负责人核对。
 
 ## 模块与接口
 
@@ -57,7 +57,7 @@ Java 由 DatabaseTarget、Migration、Stream、Privileges 和 FirstAdmin 分别�
 
 ## 待确认问题
 
-平台核对规格、接口、测试接缝及[拆单提案](tickets-draft.md)。专用夹具、Agent 同版副本和最终组合验证尚待提供。未经授权不触碰真实环境。
+平台已批准规格、接口、测试接缝及[拆单提案](tickets-draft.md)。专用夹具、Agent 同版副本和最终组合验证尚待提供。未经授权不触碰真实环境。
 
 ## 修订记录
 
