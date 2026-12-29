@@ -16,4 +16,4 @@ Blocked by: 01 单账号登记协议、07 Python 应用配置与连接
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+Windows + PG17.12。check_database.py 通过 app_python、app_autop、app_presetp 专库。空库及预建 app 首迁、首管幂等、未绑定只读文件拒绝、丢失 UUID 后同库重绑、已绑定只读文件双进程 auto 未重写、validate、disabled 和错误路由/版本/标识/预留域拒绝均符合预期。未模拟真实断电及 Linux 只读挂载。

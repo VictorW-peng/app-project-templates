@@ -7,7 +7,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
-from app.db.startup.permissions import FRAMEWORK, access, check_metadata, check_role, tables
+from app.db.startup.permissions import FRAMEWORK, access, tables
 from app.db.startup.target import HERE, check_columns, require, unique
 
 
@@ -84,10 +84,13 @@ def heads():
 
 
 def check_dependents(conn, target, versions, streams):
-    if not target.domain:
+    if not target.owner:
         return
     # Other domains are not upgraded by this job. Their registered requirements remain binding.
     planned = {s.name: s.head for s in streams}
+    live = {(s, i): v for s, i, v in conn.execute(text(
+        "SELECT schema_name, stream_id, revision FROM project_meta.revision_stream"
+    ))}
     for raw in conn.scalars(text("""
         SELECT requires_framework FROM project_meta.revision_stream
         WHERE schema_name <> 'app' AND requires_framework IS NOT NULL
@@ -103,6 +106,7 @@ def check_dependents(conn, target, versions, streams):
                     and all(isinstance(v, str) and v.strip() for v in values)
                     and len(values) == len(set(values)), "history")
             seen.add(key)
+            require(live.get(key) in values, "history")
             if key[0] == "app":
                 require(versions.get(key[1]) in values and planned.get(key[1]) in values, "history")
 
@@ -116,11 +120,7 @@ def current(conn, target, streams, runtime):
     expected = set()
     require(set(target.streams) <= {s.name for s in streams}, "history")
     if target.domain:
-        owner = target.domain["migration_role"]
-        require(target.domain["runtime_role"] == runtime, "permission")
-        check_role(conn, owner, runtime, target.environment)
-        if runtime != owner:
-            check_metadata(conn, runtime)
+        require(target.domain["application_role"] == runtime and "framework" in target.streams, "permission")
     for plan in streams:
         stream = target.streams.get(plan.name)
         if not stream:
@@ -145,8 +145,7 @@ def current(conn, target, streams, runtime):
         expected.update(manifest)
         key = plan.history + "_pkc"
         expected.update({("table", plan.history, ""), ("index", key, ""), ("constraint", key, plan.history)})
-        if target.domain["migration_role"] != runtime:
-            tables(conn, runtime, plan.permissions(revision))
+        tables(conn, runtime, plan.permissions(revision))
     require(expected == identities(o for o in target.objects if o["schema_name"] == "app"), "history")
     if versions["framework"]:
         check_columns(conn, "app", target.objects, versions["framework"])

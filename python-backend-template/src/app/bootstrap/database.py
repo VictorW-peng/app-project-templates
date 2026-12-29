@@ -8,11 +8,23 @@ from app.db.startup.target import Blocked, inspect, require
 from app.system.first_admin import enroll, ready
 
 
+def external(conn, settings):
+    from app.db.startup.permissions import FRAMEWORK, access, tables
+    from sqlalchemy import text
+    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+    target = inspect(conn, settings.app.env)
+    require(target.binding and target.owner and target.domain and
+            target.binding.get("database_id") == str(target.owner["database_id"]), "target")
+    tables(conn, conn.scalar(text("SELECT session_user")), {k: access("table", v) for k, v in FRAMEWORK.items()})
+
+
 def healthy(engine, settings):
     try:
         with engine.connect() as conn:
-            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-            if settings.database_migration_mode != "disabled":
+            if settings.database_migration_mode == "disabled":
+                external(conn, settings)
+            else:
+                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
                 inspect(conn, settings.app.env).validate(conn)
             return ready(conn, settings)
     except Exception:
@@ -20,26 +32,17 @@ def healthy(engine, settings):
 
 
 def startup(engine, settings):
-    require(not any(key in os.environ for key in ("FIRST_ADMIN_FILE", "DATABASE_MIGRATION_CREDENTIAL_FILE")), "permission")
+    require("FIRST_ADMIN_FILE" not in os.environ, "permission")
     if settings.database.dialect != "postgresql":
         require(settings.database_migration_mode in {None, "disabled", "validate"}, "oracle-dba")
         return
     with engine.connect() as conn:
         mode = settings.database_migration_mode
         if mode != "disabled":
-            if settings.app.env == "production":
-                if mode == "auto":
-                    from app.db.startup.handoff import receive
-                    receive(conn, settings.app.env)
-                else:
-                    require(mode in (None, "validate"), "permission")
-                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-                    inspect(conn, settings.app.env).validate(conn)
-            else:
-                from app.db.startup.migration import prepare
-                prepare(conn, settings.app.env)
+            from app.db.startup.migration import prepare
+            prepare(conn, settings.app.env, startup=True)
         else:
-            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            external(conn, settings)
             print("External database management. Version not verified.")
         require(ready(conn, settings), "admin")
 
@@ -66,24 +69,15 @@ def run(action: str) -> None:
     engine = build_engine(settings.database)
     try:
         with engine.connect() as conn:
-            if action == "db-receive":
-                from app.db.startup.handoff import receive
-                receive(conn, settings.app.env)
-                return
-            if action == "db-handoff":
-                require(settings.app.env == "production" and settings.database_migration_mode == "auto", "permission")
-                from app.db.startup.deploy import deploy
-                deploy(conn, settings.app.env, handoff=True)
-                return
             if action == "db-migrate":
+                from app.db.startup.migration import prepare
                 require(settings.database_migration_mode != "disabled", "permission")
-                from app.db.startup.deploy import deploy
-                deploy(conn, settings.app.env)
-                print("Migration finished and runtime privileges verified.")
+                prepare(conn, settings.app.env, explicit=True)
+                print("Migration finished and application privileges verified.")
                 return
             if settings.database_migration_mode == "disabled" and action != "db-validate":
                 require(action == "prepare", "permission")
-                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                external(conn, settings)
                 require(ready(conn, settings), "admin")
                 print("External database management. Version not verified.")
                 result("external")
@@ -104,7 +98,7 @@ def run(action: str) -> None:
             target = inspect(conn, settings.app.env)
             if action == "db-inspect":
                 print("Project", target.project, target.environment, target.database,
-                      target.route["server_addr"], target.route["server_port"],
+                      target.route["server_addr"], target.route["server_port"], target.route["database_oid"],
                       "registered" if target.domain else "unregistered")
                 result("registered" if target.domain else "unregistered")
             else:
@@ -115,7 +109,7 @@ def run(action: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "db-migrate", "db-handoff", "db-receive", "prepare", "admin-init"}:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"db-inspect", "db-validate", "db-prepare", "db-migrate", "prepare", "admin-init"}:
         sys.exit(2)
     try:
         run(sys.argv[1])

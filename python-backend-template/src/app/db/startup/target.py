@@ -1,12 +1,15 @@
 """PostgreSQL target and catalog checks. No revision tool or DDL on this path."""
 from dataclasses import dataclass
 import json
+from ipaddress import ip_address
+import re
 from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import Connection, text
 
 from app.core.config import get_settings
+from app.core.environment import ROOT
 
 HERE = Path(__file__).parent
 FIELDS = {"format", "project_id", "environment", "instance_id", "database_name",
@@ -50,10 +53,62 @@ def check_columns(conn, namespace, objects, revision=None):
             require(rows.get(name) == definition, "history")
 
 
-def check_schemas(conn, domains, objects):
-    histories = set(conn.scalars(text("SELECT history_schema FROM project_meta.revision_stream")))
-    approved = set(domains) | histories | {"project_meta"}
-    require(all(o["schema_name"] in approved for o in objects))
+AGENT_DOMAINS = {"agentscope", "agent_app"}
+
+
+def valid_route(route):
+    return (type(route) is dict and set(route) == {"host", "port", "server_addr", "server_port", "database_oid"}
+            and isinstance(route["host"], str) and route["host"] and route["host"].strip() == route["host"]
+            and str(ip_address(route["server_addr"])) == route["server_addr"]
+            and all(type(route[k]) is int and 0 < route[k] <= limit
+                    for k, limit in (("port", 65535), ("server_port", 65535), ("database_oid", 4294967295))))
+
+
+def check_namespaces(conn, binding, objects, domains):
+    reserved = binding.get("approved_empty_schemas", []) if binding else []
+    require(isinstance(reserved, list) and len(set(reserved)) == len(reserved)
+            and set(reserved) <= AGENT_DOMAINS, "target")
+    require(not conn.scalar(text((HERE / "ownership.sql").read_text())), "permission")
+    schemas = {s.nspname: s for s in conn.execute(text((HERE / "schema-owners.sql").read_text()))}
+    require(set(schemas) <= {"app", "public", "project_meta", *domains, *reserved})
+    for name, schema in schemas.items():
+        if name == "public":
+            continue
+        if name == "project_meta":
+            require(schema.own, "permission")
+        else:
+            require(schema.approved and schema.writable, "permission")
+    require(set(domains) <= schemas.keys() and not any(
+        o["schema_name"] not in {"project_meta", *domains} for o in objects))
+
+
+def check_agent(conn, domains, objects):
+    peers = set(domains) - {"app"}
+    require(not peers or peers == AGENT_DOMAINS)
+    rows = conn.execute(text((HERE / "agent-streams.sql").read_text())).all()
+    require({name for name, _ in rows} == peers, "history")
+    require(conn.scalar(text("""
+        SELECT count(*) FROM project_meta.revision_stream WHERE schema_name <> 'app'
+    """)) == len(peers), "history")
+    for schema, revision in rows:
+        versions = conn.scalars(text(f'SELECT version_num FROM "{schema}".alembic_version')).all()
+        require(versions == [revision], "history")
+        expected = set(conn.execute(text("""
+            SELECT kind,object_name,parent_name FROM project_meta.managed_object
+            WHERE schema_name=:name AND stream_id=:name
+        """), {"name": schema}))
+        expected.update({("table", "alembic_version", ""), ("index", "alembic_version_pkc", ""),
+                         ("constraint", "alembic_version_pkc", "alembic_version")})
+        actual = [(o["kind"], o["object_name"], o["parent_name"])
+                  for o in objects if o["schema_name"] == schema]
+        require(len(actual) == len(expected) and set(actual) == expected, "history")
+
+
+def check_functions(conn):
+    ddl = (HERE / "project-meta.sql").read_bytes().decode("utf-8")
+    expected = dict(re.findall(r"CREATE FUNCTION project_meta\.(\w+)\(.*? AS \$body\$(.*?)\$body\$;", ddl, re.S))
+    rows = conn.execute(text((HERE / "functions.sql").read_text())).tuples().all()
+    require(len(rows) == 3 and dict(rows) == expected, "history")
 
 
 @dataclass(frozen=True)
@@ -80,33 +135,38 @@ def inspect(conn: Connection, environment: str) -> Target:
     settings = get_settings()
     require(environment == settings.app.env, "config")
     project = settings.project_id
-    path = Path(settings.database_target_file).absolute()
+    path = (ROOT / settings.database_target_file).absolute()
     require(not any(p.is_symlink() or p.is_junction() for p in (path, *path.parents)))
     binding = read_json(path) if path.exists() else None
     url = conn.engine.url
-    require(url.drivername == "postgresql+psycopg" and set(url.query) <= {"sslmode"})
+    require(url.drivername == "postgresql+psycopg" and set(url.query) <= {"sslmode", "sslrootcert"})
     db, addr, port, oid, standby = conn.execute(text("""
         SELECT current_database(),host(inet_server_addr()),inet_server_port(),oid,pg_is_in_recovery()
         FROM pg_catalog.pg_database WHERE datname=current_database()
     """)).one()
     require(db == url.database and not standby and addr and url.host)
     route = dict(host=url.host, port=url.port or 5432, server_addr=addr, server_port=port, database_oid=oid)
+    require(valid_route(route) and conn.scalar(text("SELECT session_user")) == url.username)
     if binding is not None:
-        require(set(binding) | {"database_id"} == FIELDS and type(binding["format"]) is int
+        require((set(binding) - {"approved_empty_schemas"}) | {"database_id"} == FIELDS and type(binding["format"]) is int
                 and binding["format"] == 1 and binding["project_id"] == project
                 and binding["environment"] == environment and binding["database_name"] == db
-                and isinstance(binding["instance_id"], str) and binding["instance_id"].strip()
+                and isinstance(binding["instance_id"], str) and binding["instance_id"].strip() == binding["instance_id"] and binding["instance_id"].isprintable() and binding["instance_id"]
                 and type(binding["dedicated"]) is bool and binding["domains"] == ["application"]
-                and isinstance(binding["approved_routes"], list) and route in binding["approved_routes"])
+                and isinstance(binding["approved_routes"], list) and route in binding["approved_routes"]
+                and all(valid_route(r) for r in binding["approved_routes"])
+                and len({tuple(sorted(r.items())) for r in binding["approved_routes"]}) == len(binding["approved_routes"]))
         if "database_id" in binding:
             require(str(UUID(binding["database_id"])) == binding["database_id"])
     objects = [dict(row) for row in conn.execute(text((HERE / "inventory.sql").read_text())).mappings()]
     owner = domain = None
     streams = {}
+    domains = {}
     if not conn.scalar(text("SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname='project_meta'")):
         require(not objects and not (binding and "database_id" in binding))
     else:
         check_columns(conn, "project_meta", objects)
+        check_functions(conn)
         require(conn.scalar(text("""
             SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname IN
@@ -114,7 +174,7 @@ def inspect(conn: Connection, environment: str) -> Target:
             AND c.relkind='r' AND c.relowner=n.nspowner
         """)) == 4)
         owner = dict(conn.execute(text("SELECT * FROM project_meta.database_owner")).mappings().one())
-        require(owner["format_version"] == 1 and owner["project_id"] == project
+        require(owner["format_version"] == 2 and owner["application_role"] == url.username and owner["project_id"] == project
                 and owner["environment"] == environment and owner["database_name"] == db)
         if binding:
             require(binding["instance_id"] == owner["instance_id"] and
@@ -123,14 +183,15 @@ def inspect(conn: Connection, environment: str) -> Target:
             text("SELECT * FROM project_meta.managed_domain")).mappings()}
         domain = domains.get("app")
         for name, d in domains.items():
-            require(d["database_id"] == owner["database_id"] and d["domain_id"] != "light_app")
+            require(d["database_id"] == owner["database_id"] and d["domain_id"] != "light_app" and d["application_role"] == url.username)
             if name == "app" or d["domain_id"] == "application":
                 require(name == "app" and d["service_id"] == "python-backend"
                         and d["domain_id"] == "application" and d["engine"] == "alembic")
         streams = {s["stream_id"]: dict(s) for s in conn.execute(
             text("SELECT * FROM project_meta.revision_stream WHERE schema_name='app'")).mappings()}
         require(set(streams) <= {"framework", "business"}, "history")
-        check_schemas(conn, domains, objects)
+        check_agent(conn, domains, objects)
         if not streams:
             require(not any(o["schema_name"] == "app" for o in objects), "history")
+    check_namespaces(conn, binding, objects, domains)
     return Target(path, project, environment, db, route, binding, owner, domain, streams, objects)
