@@ -18,3 +18,4 @@ Dockerfile text eol=lf
 .env.* text eol=lf
 *.yaml text eol=lf
 *.in text eol=lf
+project-meta.sql text eol=lf

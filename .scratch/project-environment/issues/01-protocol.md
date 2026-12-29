@@ -16,4 +16,4 @@ Blocked by: None
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+离线执行 python -B .scratch/project-environment/check_contract.py PublicContract.test_protocol，先复现 v1 与 CRLF，再通过两后端独立副本、预期结构及 Git LF 校验。专库目录、函数、约束和双向追加待验。

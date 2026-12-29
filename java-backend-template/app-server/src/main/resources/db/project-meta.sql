@@ -1,19 +1,20 @@
--- project_meta v1. Run once inside the caller's locked, approved transaction.
+-- project_meta v2. Run once inside the caller's locked, approved transaction.
 CREATE SCHEMA project_meta;
 REVOKE ALL ON SCHEMA project_meta FROM PUBLIC;
 
 CREATE TABLE project_meta.database_owner (
     singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
-    format_version smallint NOT NULL DEFAULT 1 CHECK (format_version = 1),
+    format_version smallint NOT NULL DEFAULT 2 CHECK (format_version = 2),
     project_id text NOT NULL CHECK (project_id ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'),
     environment text NOT NULL CHECK (environment IN ('local','test','production')),
     instance_id text NOT NULL CHECK (instance_id <> '' AND instance_id = btrim(instance_id)),
     database_name text NOT NULL CHECK (database_name <> ''),
     database_id uuid NOT NULL UNIQUE,
+    application_role name NOT NULL DEFAULT session_user,
     created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
--- Only the metadata owner may approve a new domain and its actual login roles.
+-- Every domain belongs to the same application login.
 CREATE TABLE project_meta.managed_domain (
     schema_name text PRIMARY KEY CHECK (schema_name ~ '^[a-z][a-z0-9_]{0,62}$'
         AND schema_name NOT IN ('project_meta','information_schema') AND schema_name !~ '^pg_'),
@@ -21,10 +22,10 @@ CREATE TABLE project_meta.managed_domain (
     service_id text NOT NULL CHECK (service_id IN ('java-backend','python-backend','agent')),
     domain_id text NOT NULL UNIQUE CHECK (domain_id ~ '^[a-z][a-z0-9_]*$'),
     engine text NOT NULL CHECK (engine IN ('flyway','alembic')),
-    migration_role name NOT NULL,
-    runtime_role name NOT NULL,
+    application_role name NOT NULL,
     approved_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-    CHECK ((service_id = 'agent') = (domain_id <> 'application')),
+    CHECK (CASE WHEN service_id = 'agent' THEN domain_id = schema_name AND domain_id <> 'application'
+                ELSE domain_id = 'application' AND schema_name NOT IN ('agentscope','agent_app','light_app') END),
     CHECK ((service_id = 'java-backend') = (engine = 'flyway')),
     CHECK (service_id <> 'python-backend' OR schema_name = 'app')
 );
@@ -65,15 +66,21 @@ CREATE TABLE project_meta.managed_object (
 CREATE FUNCTION project_meta.begin_stream(
     p_schema text, p_stream text, p_history_schema text, p_history_table text,
     p_baseline text, p_from text, p_target text, p_requires text, p_objects jsonb
-) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $body$
+) RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $body$
 DECLARE
     old_stream project_meta.revision_stream%ROWTYPE;
 BEGIN
     IF NOT EXISTS (SELECT FROM project_meta.managed_domain d
-                   WHERE d.schema_name = p_schema AND d.migration_role = session_user
-                   AND (CASE WHEN d.engine = 'alembic' THEN p_history_schema = p_schema
-                             ELSE p_stream IN ('framework','business')
-                                  AND p_history_schema = 'java_' || p_stream || '_history' END))
+                   WHERE d.schema_name = p_schema AND d.application_role = session_user AND current_user = session_user
+                   AND (CASE d.service_id
+                     WHEN 'agent' THEN p_stream = p_schema AND p_history_schema = p_schema
+                          AND p_history_table = 'alembic_version'
+                     WHEN 'python-backend' THEN p_history_schema = 'app'
+                          AND (p_stream,p_history_table) IN (('framework','alembic_version'),
+                                                             ('business','alembic_business_version'))
+                     WHEN 'java-backend' THEN p_stream IN ('framework','business')
+                          AND p_history_schema = 'java_' || p_stream || '_history'
+                          AND p_history_table = 'flyway_schema_history' END))
        OR jsonb_typeof(p_objects) IS DISTINCT FROM 'array' THEN
         RAISE EXCEPTION 'domain or manifest not approved';
     END IF;
@@ -103,39 +110,34 @@ END
 $body$;
 
 CREATE FUNCTION project_meta.finish_stream(p_schema text, p_stream text, p_target text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $body$
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $body$
 BEGIN
     UPDATE project_meta.revision_stream s SET state = 'ready', revision = p_target
         FROM project_meta.managed_domain d
-        WHERE d.schema_name = p_schema AND d.migration_role = session_user
+        WHERE d.schema_name = p_schema AND d.application_role = session_user AND current_user = session_user
           AND s.schema_name = d.schema_name AND s.stream_id = p_stream
           AND s.state = 'preparing' AND s.target = p_target;
     IF NOT FOUND THEN RAISE EXCEPTION 'unexpected migration completion'; END IF;
 END
 $body$;
 
--- Invoker rights. Only the trusted metadata owner provisions new domain bindings.
+-- The caller has already verified the selected service, target and schema permissions.
 CREATE FUNCTION project_meta.approve_domain(
-    p_schema text, p_service text, p_domain text, p_engine text, p_migration text, p_runtime text
+    p_schema text, p_service text, p_domain text, p_engine text
 ) RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $body$
 DECLARE
     owner_row project_meta.database_owner%ROWTYPE;
 BEGIN
     SELECT * INTO STRICT owner_row FROM project_meta.database_owner;
-    IF owner_row.database_name <> current_database()
-       OR (owner_row.environment = 'production' AND p_migration = p_runtime)
-       OR NOT EXISTS (SELECT FROM pg_roles WHERE rolname::text = p_migration AND rolcanlogin)
-       OR NOT EXISTS (SELECT FROM pg_roles WHERE rolname::text = p_runtime AND rolcanlogin)
-    THEN RAISE EXCEPTION 'invalid domain or login roles'; END IF;
+    IF owner_row.format_version <> 2 OR owner_row.database_name <> current_database()
+       OR owner_row.application_role <> session_user OR current_user <> session_user
+       OR NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = 'project_meta'
+                      AND nspowner = (SELECT oid FROM pg_roles WHERE rolname = session_user))
+       OR p_schema IN ('java_framework_history','java_business_history')
+    THEN RAISE EXCEPTION 'invalid domain or application login'; END IF;
     INSERT INTO project_meta.managed_domain
-        (schema_name,database_id,service_id,domain_id,engine,migration_role,runtime_role)
-        VALUES (p_schema,owner_row.database_id,p_service,p_domain,p_engine,p_migration,p_runtime);
-    EXECUTE format('GRANT USAGE ON SCHEMA project_meta TO %I, %I', p_migration,p_runtime);
-    EXECUTE format('GRANT SELECT ON project_meta.database_owner, project_meta.managed_domain,
-        project_meta.revision_stream, project_meta.managed_object TO %I, %I', p_migration,p_runtime);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION
-        project_meta.begin_stream(text,text,text,text,text,text,text,text,jsonb),
-        project_meta.finish_stream(text,text,text) TO %I',p_migration);
+        (schema_name,database_id,service_id,domain_id,engine,application_role)
+        VALUES (p_schema,owner_row.database_id,p_service,p_domain,p_engine,session_user);
 END
 $body$;
 

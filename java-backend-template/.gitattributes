@@ -9,3 +9,4 @@ Dockerfile text eol=lf
 *.yml text eol=lf
 *.in text eol=lf
 *.json text eol=lf
+project-meta.sql text eol=lf
