@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name="ops-$(cat /proc/sys/kernel/random/uuid)"
-stack=(docker compose -p "$name" -f compose.yaml)
+stack=(docker compose --env-file /dev/null -p "$name" -f compose.yaml)
 "${stack[@]}" config --quiet
 trap '"${stack[@]}" down --volumes --rmi local' EXIT
 "${stack[@]}" up -d --build --wait --wait-timeout 150

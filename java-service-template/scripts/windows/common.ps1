@@ -287,6 +287,13 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
     try {
         Set-Location -LiteralPath $script:Root
         if ($Action -eq 'stop') { Stop-OwnedService; return }
+        if ($Action -in @('status','start','restart','run')) {
+            $state = Read-State
+            if ($state -and -not (Get-OwnedProcess $state)) {
+                if (Get-Process -Id $state.processId -ErrorAction SilentlyContinue) { throw 'Cannot confirm stale record.' }
+                Stop-OwnedService
+            }
+        }
         if ($Action -eq 'status') { Show-ServiceStatus; return }
         if ($Action -in @('run','start','restart','cli')) {
             if ($Environment -notin @('local','test')) { throw 'Unsupported Windows runtime environment.' }

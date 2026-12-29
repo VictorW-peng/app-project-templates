@@ -54,6 +54,10 @@ if [[ "$ACTION" == logs ]]; then
   exec tail -n 100 -f -- "$CONTROL_LOG_FILE"
 fi
 lock_runtime
+if [[ "$ACTION" =~ ^(status|start|restart|run)$ && -e "$PID_FILE" ]]; then
+  record
+  if [[ ! -d "/proc/$leader" ]] && ! kill -0 -- "-$leader" 2>/dev/null; then stop_managed; fi
+fi
 case "$ACTION" in
   stop) stop_managed ;;
   status)

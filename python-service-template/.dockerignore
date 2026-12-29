@@ -13,3 +13,10 @@
 **/.runtime
 **/*.key
 **/*.pem
+**/.startup/**
+**/.runtime/**
+**/first-admin.json
+**/first_admin.json
+**/*.p12
+**/*.pfx
+**/*.jks

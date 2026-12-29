@@ -70,7 +70,7 @@ docker build -t example:local .
 
 前台运行时 Ctrl+C 停服，跟随日志时 Ctrl+C 只退出查看。Windows 原生运行支持 local 和 test，详见各工程 scripts/windows/README.md。Linux 还支持 production 启停、预检与可选的 systemd 托管。Windows 运行状态位于 .runtime/windows/，Python 环境为 .venv-windows/，与 Linux 独立维护。
 
-工程提交的 .env.local、.env.test、.env.production 仅含非敏感默认项和占位符。真实配置通过目标环境提供，私有覆盖文件、宿主依赖和运行状态均不入包。构建不会替代验证，应用启停和验证不执行数据库初始化。
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。 构建不会替代验证，应用首次准备和冷启动遵循各工程 docs/startup.md 的数据库核准与迁移模式。
 
 ## 发布与迁移
 
