@@ -15,6 +15,12 @@ WITH objects AS (
     UNION ALL
     SELECT t.tableoid,t.oid,c.relnamespace,t.tgname,'trigger',c.relname
     FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid WHERE NOT t.tgisinternal
+    UNION ALL
+    SELECT p.tableoid,p.oid,c.relnamespace,p.polname,'policy',c.relname
+    FROM pg_catalog.pg_policy p JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
+    UNION ALL
+    SELECT r.tableoid,r.oid,c.relnamespace,r.rulename,'rule',c.relname
+    FROM pg_catalog.pg_rewrite r JOIN pg_catalog.pg_class c ON c.oid=r.ev_class WHERE r.rulename <> '_RETURN'
 )
 SELECT n.nspname AS schema_name,o.kind,o.object_name,o.parent_name FROM objects o
 JOIN pg_catalog.pg_namespace n ON n.oid=o.ns

@@ -23,7 +23,7 @@ def check(archive, prefix, expected):
 def export(directory, jar=None):
     framework = resources("app-server")
     business = resources("app-business")
-    if not {"project-meta.sql","ownership.sql","schema-owners.sql","functions.sql","agent-streams.sql","objects-2.json","objects-4.json","framework/V4__reserved_admin.sql"} <= framework.keys() or "business/plan.json" not in business:
+    if not {"project-meta.sql","reviewed.json","reviewed.sql","ownership.sql","schema-owners.sql","functions.sql","agent-streams.sql","objects-2.json","objects-4.json","framework/V4__reserved_admin.sql"} <= framework.keys() or "business/plan.json" not in business:
         raise ValueError("Missing startup inputs")
     if jar:
         with ZipFile(jar) as bundle:

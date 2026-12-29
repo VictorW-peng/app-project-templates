@@ -16,3 +16,9 @@ WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname !~ '^pg
 UNION ALL
 SELECT 1 FROM pg_catalog.pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) a
 WHERE d.defaclrole=(SELECT oid FROM login) AND d.defaclobjtype IN ('r','S') AND a.grantee<>d.defaclrole
+UNION ALL
+SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+CROSS JOIN LATERAL aclexplode(c.relacl) a
+WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname !~ '^pg_(toast|temp)_?'
+  AND a.grantee=0 AND NOT EXISTS (SELECT FROM pg_catalog.pg_depend d
+      WHERE d.classid=c.tableoid AND d.objid=c.oid AND d.refclassid='pg_catalog.pg_extension'::regclass AND d.deptype='e')

@@ -30,6 +30,13 @@ def check(conn, backend, agent_first):
         conn.execute(DDL)
         objects = conn.execute((DB / 'inventory.sql').read_text()).fetchall()
         assert objects == SHAPE['metadataObjects'], [o for o in objects if o not in SHAPE['metadataObjects']]
+        snapshot = json.loads((DB / "reviewed.json").read_bytes())["project_meta"]["2"]
+        compare = (DB / "reviewed.sql").read_text().replace("?", "%s")
+        assert not conn.execute(compare, ("project_meta", json.dumps(snapshot))).fetchall()
+        with conn.transaction(force_rollback=True):
+            conn.execute("ALTER TABLE project_meta.database_owner DROP CONSTRAINT database_owner_format_version_check")
+            conn.execute("ALTER TABLE project_meta.database_owner ADD CONSTRAINT database_owner_format_version_check CHECK (format_version>0)")
+            assert conn.execute(compare, ("project_meta", json.dumps(snapshot))).fetchall()
         cols = (DB / 'columns.sql').read_text().replace('?', "'project_meta'")
         assert {r['table_name']: r['columns'] for r in conn.execute(cols)} == SHAPE['metadata']
         sources = dict(re.findall(r'CREATE FUNCTION project_meta\.(\w+)\(.*? AS \$body\$(.*?)\$body\$;', DDL, re.S))

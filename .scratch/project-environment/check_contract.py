@@ -25,6 +25,10 @@ class PublicContract(unittest.TestCase):
             expected = json.loads((protocol / "shape.json").read_bytes())
             actual = json.loads((resources / "shape.json").read_bytes())
             self.assertEqual({k: actual[k] for k in expected}, expected)
+            for name in ("reviewed.json", "reviewed.sql", "agent-streams.sql"):
+                reference = ROOT / "python-backend-template/src/app/db/startup" / name
+                self.assertEqual(reference.read_text(encoding="utf-8"),
+                                 (resources / name).read_text(encoding="utf-8"))
             self.assertIn("eol: lf", git("check-attr", "eol", "--", path + "/project-meta.sql"))
 
     def test_declarations(self):

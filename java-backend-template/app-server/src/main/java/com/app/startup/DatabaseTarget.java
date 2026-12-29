@@ -145,6 +145,7 @@ final class DatabaseTarget
             Set.of(JSON.treeToValue(shape.get("metadataObjects"), DbObject[].class))),"target");
         checkColumns(c,"project_meta",0);
         checkFunctions(c);
+        reviewed(c,"project_meta","2");
         require(exists(c,"""
             SELECT FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname='database_owner' AND c.relkind='r'
@@ -245,6 +246,7 @@ final class DatabaseTarget
             {
                 String name = rows.getString(1);
                 require(domains.contains(name) && checked.add(name),"history");
+                reviewed(c,name,rows.getString(2));
                 try (var v = c.createStatement(); var versions = v.executeQuery("SELECT version_num FROM "+name+".alembic_version"))
                 {
                     require(versions.next() && rows.getString(2).equals(versions.getString(1)) && !versions.next(),"history");
@@ -263,6 +265,13 @@ final class DatabaseTarget
         }
         require(domains.equals(checked) && Integer.toString(domains.size()).equals(Migration.scalar(c,
             "SELECT count(*) FROM project_meta.revision_stream WHERE schema_name<>?", schema)),"history");
+    }
+
+    private static void reviewed(Connection c, String schema, String revision) throws Exception
+    {
+        var expected = JSON.readTree(resource("reviewed.json")).path(schema).path(revision);
+        require(expected.isArray() && !expected.isEmpty() &&
+            !exists(c,resource("reviewed.sql"),schema,JSON.writeValueAsString(expected)),"history");
     }
 
     private static void checkFunctions(Connection c) throws Exception

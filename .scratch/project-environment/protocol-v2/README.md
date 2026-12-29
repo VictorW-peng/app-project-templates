@@ -1,6 +1,6 @@
 # PostgreSQL 同库登记 v2 提案
 
-[参考 SQL](project-meta.sql) 使用 UTF-8、LF，无 BOM。[结构预期](shape.json) 为审阅输入，列描述沿用 columns.sql，用户对象沿用 inventory.sql。SQL 须由三个模板各自携带，禁止运行时读取本目录或其他仓库。协议从空库开始，无旧版升级入口。目录和函数体实测尚待隔离夹具。
+[参考 SQL](project-meta.sql) 使用 UTF-8、LF，无 BOM。[结构预期](shape.json) 为审阅输入，列描述沿用 columns.sql，用户对象沿用 inventory.sql。SQL 须由三个模板各自携带，禁止运行时读取本目录或其他仓库。协议从空库开始，无旧版升级入口。已在 PostgreSQL 17 专库回滚验证目录和函数体。配套应用分别携带 reviewed.sql 与 reviewed.json，独立核验元数据和助手已审修订的真实定义。来源为 Agent 84a0e92 的 v2 审阅清单，不从运行目标生成批准文件。
 
 ## 目标文件
 

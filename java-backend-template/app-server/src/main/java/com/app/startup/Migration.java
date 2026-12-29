@@ -230,6 +230,9 @@ final class Migration
                         require(keys.add(List.of(dep.schema_name(),dep.stream_id())) && !dep.revisions().isEmpty()
                             && dep.revisions().stream().noneMatch(String::isBlank)
                             && new HashSet<>(dep.revisions()).size()==dep.revisions().size(),"history");
+                        require(dep.revisions().contains(scalar(c,
+                            "SELECT revision FROM project_meta.revision_stream WHERE schema_name=? AND stream_id=?",
+                            dep.schema_name(),dep.stream_id())),"history");
                         if (!dep.schema_name().equals(t.schema)) continue;
                         var plan = plans.stream().filter(p -> p.name().equals(dep.stream_id())).findFirst().orElseThrow();
                         require(states.get(plan).origin()>0 && dep.revisions().contains(Integer.toString(states.get(plan).origin()))
@@ -252,6 +255,8 @@ final class Migration
     {
         String role = scalar(c,"SELECT session_user");
         var states = inspect(c,t,role);
+        if (states.values().stream().anyMatch(state -> state.level()==0 && !state.pending()))
+            require(exists(c,"SELECT WHERE has_database_privilege(current_database(), 'CREATE')"),"permission");
         states.entrySet().removeIf(e -> !e.getValue().pending() && e.getKey().head()==e.getValue().level());
         if (states.isEmpty()) return;
         // Register every participating target before Flyway commits any revision. A restart

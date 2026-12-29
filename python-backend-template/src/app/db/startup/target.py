@@ -82,6 +82,14 @@ def check_namespaces(conn, binding, objects, domains):
         o["schema_name"] not in {"project_meta", *domains} for o in objects))
 
 
+def reviewed(conn, schema, revision):
+    shapes = json.loads((HERE / "reviewed.json").read_bytes())
+    expected = shapes.get(schema, {}).get(revision)
+    require(expected, "history")
+    sql = (HERE / "reviewed.sql").read_text().replace("?", ":schema", 1).replace("?", ":expected", 1)
+    require(not conn.execute(text(sql), dict(schema=schema, expected=json.dumps(expected))).first(), "history")
+
+
 def check_agent(conn, domains, objects):
     peers = set(domains) - {"app"}
     require(not peers or peers == AGENT_DOMAINS)
@@ -91,6 +99,7 @@ def check_agent(conn, domains, objects):
         SELECT count(*) FROM project_meta.revision_stream WHERE schema_name <> 'app'
     """)) == len(peers), "history")
     for schema, revision in rows:
+        reviewed(conn, schema, revision)
         versions = conn.scalars(text(f'SELECT version_num FROM "{schema}".alembic_version')).all()
         require(versions == [revision], "history")
         expected = set(conn.execute(text("""
@@ -167,6 +176,7 @@ def inspect(conn: Connection, environment: str) -> Target:
     else:
         check_columns(conn, "project_meta", objects)
         check_functions(conn)
+        reviewed(conn, "project_meta", "2")
         require(conn.scalar(text("""
             SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname IN
