@@ -119,20 +119,17 @@ record Stream(String name, List<Revision> releases)
         return new State(0,0,false);
     }
 
-    void permissions(Connection c, String schema, String role, int origin, int level, boolean grant) throws Exception
+    void permissions(Connection c, String schema, String role, int level) throws Exception
     {
         if (level==0) return;
-        Privileges.schema(c,role,schema,grant && origin==0);
-        Privileges.schema(c,role,history(),grant && origin==0);
-        Privileges.table(c,role,history(),"flyway_schema_history","SELECT",grant && origin==0);
+        require(exists(c,"SELECT WHERE has_schema_privilege(?, 'USAGE')",schema),"permission");
         for (Item item : objects(level))
         {
             if (!Privileges.managed(item)) continue;
             String key = item.object_name();
-            var previous = objects(origin).contains(item)
-                ? Privileges.access(item.kind(),at(origin).grants.get(key)) : Set.<String>of();
-            Privileges.object(c,role,schema,key,item.kind(),Privileges.access(item.kind(),at(level).grants.get(key)),
-                grant ? previous : null);
+            String function = item.kind().equals("sequence") ? "has_sequence_privilege" : "has_table_privilege";
+            for (var operation : Privileges.access(item.kind(),at(level).grants.get(key)))
+                require(exists(c,"SELECT WHERE "+function+"(?::name,?,?)",role,schema+"."+key,operation),"permission");
         }
     }
 }

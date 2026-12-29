@@ -78,23 +78,23 @@ final class Migration
         if (t.binding != null) return t.binding;
         Console console = System.console();
         require(console != null && !"1".equals(System.getenv("STARTUP_MACHINE_RESULT")) && !"production".equals(t.environment), "target");
-        String answer = console.readLine("Confirm dedicated database %s on %s:%d for %s (%s), schema %s. Type yes: ",
-            t.database,t.route.server_addr(),t.route.server_port(),t.project,t.environment,t.schema);
+        String answer = console.readLine("Confirm dedicated database %s on %s:%d for %s (%s), schema %s, OID %d. Type yes: ",
+            t.database,t.route.server_addr(),t.route.server_port(),t.project,t.environment,t.schema,t.route.database_oid());
         require("yes".equals(answer), "target");
-        return new Binding(1,t.project,t.environment,t.route.server_addr()+":"+t.route.server_port(),
-            t.database,t.id,true,List.of("application"),List.of(t.route));
+        return new Binding(1,t.project,t.environment,t.instance,
+            t.database,null,true,List.of("application"),List.of(t.route),null);
     }
 
     static void persist(DatabaseTarget t, Binding approved, UUID id) throws Exception
     {
-        if (id.equals(approved.database_id()) && Files.exists(t.file)) return;
-        require(t.binding == null ? !Files.exists(t.file) : t.binding.equals(JSON.readValue(t.file.toFile(),Binding.class)), "target");
+        if (id!=null && id.equals(approved.database_id()) && Files.exists(t.file)) return;
+        require(t.binding == null ? !Files.exists(t.file) : t.binding.equals(readBinding(t.file)), "target");
         Files.createDirectories(t.file.getParent());
         Path tmp = Files.createTempFile(t.file.getParent(), "target-", ".tmp");
         try
         {
             JSON.writeValue(tmp.toFile(), new Binding(1,t.project,t.environment,approved.instance_id(),t.database,
-                id,approved.dedicated(),approved.domains(),approved.approved_routes()));
+                id,approved.dedicated(),approved.domains(),approved.approved_routes(),approved.approved_empty_schemas()));
             if (t.binding == null) Files.move(tmp,t.file);
             else
             {
@@ -118,91 +118,71 @@ final class Migration
         finally { Files.deleteIfExists(tmp); }
     }
 
-    static void prepare(Connection c) throws Exception
+    private static void preflight(DatabaseTarget target, Binding approved) throws Exception
     {
-        DatabaseTarget pre = new DatabaseTarget(c);
+        if (approved.database_id()!=null) return;
+        Path parent = target.file.getParent();
+        Files.createDirectories(parent);
+        if (target.binding!=null)
+        {
+            require(Files.isWritable(target.file) && approved.equals(readBinding(target.file)),"permission");
+            if (Files.getFileStore(target.file).supportsFileAttributeView("posix"))
+            {
+                var allowed = java.nio.file.attribute.PosixFilePermissions.fromString("rw-r-----");
+                require(allowed.containsAll(Files.getPosixFilePermissions(target.file)),"permission");
+            }
+        }
+        Path a = Files.createTempFile(parent,"probe-",".tmp");
+        try
+        {
+            if (target.binding!=null) require(Files.getOwner(a).equals(Files.getOwner(target.file)),"permission");
+            Path b = Files.createTempFile(parent,"replace-",".tmp");
+            try { Files.move(a,b,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+            finally { Files.deleteIfExists(b); }
+        }
+        finally { Files.deleteIfExists(a); }
+        if (target.binding==null) persist(target,approved,null);
+    }
+
+    static void prepare(Connection c, boolean explicit, boolean startup) throws Exception
+    {
+        c.setReadOnly(true);
+        var pre = new DatabaseTarget(c);
+        if (explicit || startup) require(pre.binding!=null,"target");
         Binding approved = confirm(pre);
-        String mode = System.getenv().getOrDefault("DATABASE_MIGRATION_MODE",
-            pre.environment.equals("local") && approved.dedicated() ? "auto" : "validate");
+        String mode = required("DATABASE_MIGRATION_MODE");
         require(Set.of("validate","auto").contains(mode),"config");
-        if ("validate".equals(mode))
+        if (!explicit && "validate".equals(mode))
         {
             pre.validate(c);
+            c.setReadOnly(false);
             return;
         }
-        require(approved.dedicated() && !"production".equals(pre.environment),"permission");
+        require(approved.dedicated() && (!startup || approved.database_id()!=null),"permission");
         lock(c);
-        DatabaseTarget target = new DatabaseTarget(c);
+        var target = new DatabaseTarget(c);
         require(target.route.equals(pre.route) && target.schema.equals(pre.schema)
-            && (target.id == null || pre.id == null || target.id.equals(pre.id)), "target");
-        if (target.id != null)
-            require(exists(c,"SELECT FROM project_meta.database_owner WHERE instance_id=?",approved.instance_id()),"target");
-        UUID id = target.id == null ? UUID.randomUUID() : target.id;
-        migrate(c,target,approved,id,scalar(c,"SELECT session_user"),null);
-        persist(target,approved,id);
+            && java.util.Objects.equals(pre.binding,target.binding) && (pre.id==null || pre.id.equals(target.id)), "target");
+        if (target.id!=null) require(target.instance.equals(approved.instance_id()),"target");
+        preflight(target,approved);
+        var checked = new DatabaseTarget(c);
+        require(approved.equals(checked.binding) && checked.route.equals(pre.route),"target");
+        UUID id = checked.id == null ? UUID.randomUUID() : checked.id;
+        c.setReadOnly(false);
+        migrate(c,checked,approved,id);
+        persist(checked,approved,id);
         new DatabaseTarget(c).validate(c);
     }
 
-    record Login(String jdbc_url, String username, String password)
-    {
-        Connection open() throws SQLException
-        {
-            endpoint(jdbc_url);
-            require(!username.isBlank() && !password.isBlank(), "config");
-            return java.sql.DriverManager.getConnection(jdbc_url,username,password);
-        }
-
-        static Login read() throws Exception
-        {
-            var file = Path.of(required("DATABASE_MIGRATION_CREDENTIAL_FILE")).toAbsolutePath().normalize();
-            for (Path p=file; p!=null; p=p.getParent()) require(!Files.isSymbolicLink(p),"permission");
-            require(Files.isRegularFile(file) && Files.size(file)<=65536,"permission");
-            if (Files.getFileStore(file).supportsFileAttributeView("posix"))
-                require(Files.getPosixFilePermissions(file).stream().allMatch(p -> p.name().startsWith("OWNER_")),"permission");
-            return JSON.readValue(file.toFile(),Login.class);
-        }
-    }
-
-    static void deploy(Connection runtime, java.io.PrintStream channel) throws Exception
-    {
-        require(Set.of("auto","validate").contains(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")),"permission");
-        runtime.setReadOnly(true);
-        var pre = new DatabaseTarget(runtime, required("DATABASE_URL"),true);
-        require(pre.binding!=null && pre.binding.dedicated(),"target");
-        String role = scalar(runtime,"SELECT session_user");
-        Login login = Login.read();
-        try (var c = login.open())
-        {
-            String owner = scalar(c,"SELECT session_user");
-            require(!role.equals(owner) && login.username.equals(owner),"permission");
-            sameDatabase(runtime,c);
-            lock(c);
-            sameDatabase(runtime,c);
-            var t = new DatabaseTarget(c,login.jdbc_url);
-            var checked = new DatabaseTarget(runtime,pre.url,true);
-            require((checked.schema==null || t.schema.equals(checked.schema)) && t.binding.equals(pre.binding) && t.binding.equals(checked.binding)
-                && java.util.Objects.equals(t.id,checked.id) && pre.route.equals(checked.route),"target");
-            Privileges.role(c,role,owner,t.environment);
-            UUID id = t.id==null ? UUID.randomUUID() : t.id;
-            migrate(c,t,t.binding,id,role,login);
-            sameDatabase(runtime,c);
-            persist(t,t.binding,id);
-            var actual = new DatabaseTarget(runtime);
-            actual.validate(runtime);
-            if (channel!=null) Handoff.offer(c,role,actual,channel);
-        }
-    }
-
-    static java.util.Map<Stream,Stream.State> inspect(Connection c, DatabaseTarget t, String role, String owner) throws Exception
+    static java.util.Map<Stream,Stream.State> inspect(Connection c, DatabaseTarget t, String role) throws Exception
     {
         var plans = Stream.plans();
         var states = new java.util.LinkedHashMap<Stream,Stream.State>();
         if (t.registered)
         {
             require(exists(c,"""
-                SELECT FROM project_meta.managed_domain WHERE schema_name=? AND migration_role::text=?
-                 AND runtime_role::text=?
-                """,t.schema,owner,role),"permission");
+                SELECT FROM project_meta.managed_domain WHERE schema_name=? AND application_role::text=?
+                """,t.schema,role),"permission");
             require(!exists(c,"SELECT FROM project_meta.revision_stream WHERE schema_name=? AND stream_id NOT IN ('framework',?)",
                 t.schema,plans.get(plans.size()-1).name()),"history");
         }
@@ -221,7 +201,7 @@ final class Migration
                     require(plan.at(i).framework().contains(Integer.toString(plans.get(0).head())),"history");
             }
             expected.addAll(plan.objects(state.level()));
-            if (!owner.equals(role)) plan.permissions(c,t.schema,role,state.origin(),state.origin(),false);
+            plan.permissions(c,t.schema,role,state.level());
             Set<Item> history = new HashSet<>();
             for (DbObject o : t.objects)
                 if (o.schema_name().equals(plan.history())) history.add(new Item(o.kind(),o.object_name(),o.parent_name()));
@@ -264,19 +244,14 @@ final class Migration
     static void validate(Connection c, DatabaseTarget t) throws Exception
     {
         String role = scalar(c,"SELECT session_user");
-        String owner = scalar(c,"SELECT migration_role FROM project_meta.managed_domain WHERE schema_name=?",t.schema);
-        Privileges.role(c,role,owner,t.environment);
-        if (!role.equals(owner))
-            for (String table : List.of("database_owner","managed_domain","revision_stream","managed_object"))
-                Privileges.table(c,role,"project_meta",table,"SELECT",false);
-        inspect(c,t,role,owner).forEach((plan,state) ->
+        inspect(c,t,role).forEach((plan,state) ->
             require(state.level()==plan.head() && !state.pending(),"history"));
     }
 
-    private static void migrate(Connection c, DatabaseTarget t, Binding approval, UUID id, String role, Login login) throws Exception
+    private static void migrate(Connection c, DatabaseTarget t, Binding approval, UUID id) throws Exception
     {
-        String owner = scalar(c,"SELECT session_user");
-        var states = inspect(c,t,role,owner);
+        String role = scalar(c,"SELECT session_user");
+        var states = inspect(c,t,role);
         states.entrySet().removeIf(e -> !e.getValue().pending() && e.getKey().head()==e.getValue().level());
         if (states.isEmpty()) return;
         // Register every participating target before Flyway commits any revision. A restart
@@ -288,8 +263,6 @@ final class Migration
         {
             if (t.id == null)
             {
-                // Git may check out this shared v1 resource as CRLF. PostgreSQL preserves function
-                // bodies verbatim in pg_proc, so normalize only this input, never Flyway scripts.
                 try (var statement = c.createStatement())
                 {
                     statement.execute(resource("project-meta.sql").replace("\r\n","\n"));
@@ -300,7 +273,7 @@ final class Migration
                     """,t.project,t.environment,approval.instance_id(),id);
             }
             if (!t.registered)
-                execute(c,"SELECT project_meta.approve_domain(?,'java-backend','application','flyway',session_user::text,?)",t.schema,role);
+                execute(c,"SELECT project_meta.approve_domain(?,'java-backend','application','flyway')",t.schema);
             for (var entry : states.entrySet())
             {
                 var plan = entry.getKey();
@@ -327,12 +300,12 @@ final class Migration
             {
                 @Override public Connection getConnection() throws SQLException
                 {
-                    Connection physical = login==null ? connect() : login.open();
+                    Connection physical = connect();
                     try
                     {
                         sameDatabase(c,physical);
                         require(schema.equals(scalar(physical,"SELECT current_schema()"))
-                            && owner.equals(scalar(physical,"SELECT session_user")), "target");
+                            && role.equals(scalar(physical,"SELECT session_user")), "target");
                         return physical;
                     }
                     catch (RuntimeException | SQLException error) { physical.close(); throw error; }
@@ -347,15 +320,14 @@ final class Migration
                 .target(Integer.toString(plan.head())).cleanDisabled(true).outOfOrder(false).validateOnMigrate(true)
                 .placeholders(java.util.Map.of("appSchema",schema)).load().migrate();
         }
-        t = new DatabaseTarget(c,t.url);
-        inspect(c,t,role,owner).forEach((plan,state) -> require(state.level()==plan.head(),"history"));
+        t = new DatabaseTarget(c);
+        inspect(c,t,role).forEach((plan,state) -> require(state.level()==plan.head(),"history"));
         c.setAutoCommit(false);
         try
         {
             for (var entry : states.entrySet())
             {
                 var plan = entry.getKey();
-                if (!role.equals(owner)) plan.permissions(c,schema,role,entry.getValue().origin(),plan.head(),true);
                 execute(c,"SELECT project_meta.finish_stream(?,?,?)",schema,plan.name(),Integer.toString(plan.head()));
             }
             c.commit();

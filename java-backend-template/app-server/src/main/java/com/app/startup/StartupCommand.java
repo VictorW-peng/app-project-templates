@@ -11,10 +11,21 @@ public final class StartupCommand
         try (var c = DatabaseTarget.connect())
         {
             c.setReadOnly(true);
-            if (!"disabled".equals(System.getenv("DATABASE_MIGRATION_MODE"))) new DatabaseTarget(c).validate(c);
+            checkCurrent(c);
             return FirstAdmin.ready(c, FirstAdmin.channel());
         }
         catch (Exception error) { return false; }
+    }
+
+    private static void checkCurrent(java.sql.Connection c) throws Exception
+    {
+        var target = new DatabaseTarget(c);
+        if (!"disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE"))) target.validate(c);
+        else
+        {
+            DatabaseTarget.require(target.registered && target.binding!=null && target.id.equals(target.binding.database_id()),"target");
+            for (var plan : Stream.plans()) plan.permissions(c,target.schema,DatabaseTarget.required("DATABASE_USERNAME"),plan.head());
+        }
     }
 
     private static void result(String state)
@@ -33,29 +44,15 @@ public final class StartupCommand
     {
         try (var c = DatabaseTarget.connect())
         {
-            if ("db-handoff".equals(action))
-            {
-                DatabaseTarget.require("production".equals(System.getenv("APP_ENV"))
-                    && "auto".equals(System.getenv("DATABASE_MIGRATION_MODE")), "permission");
-                var pipe = System.out;
-                System.setOut(System.err);
-                Migration.deploy(c,pipe);
-                return 0;
-            }
-            if ("db-receive".equals(action))
-            {
-                Handoff.receive(c);
-                return 0;
-            }
             if ("db-migrate".equals(action))
             {
-                Migration.deploy(c,null);
-                System.out.println("Migration finished and runtime privileges verified.");
+                Migration.prepare(c,true,false);
                 return 0;
             }
-            if ("prepare".equals(action) && "disabled".equals(System.getenv("DATABASE_MIGRATION_MODE")))
+            if ("prepare".equals(action) && "disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE")))
             {
                 c.setReadOnly(true);
+                checkCurrent(c);
                 DatabaseTarget.require(FirstAdmin.ready(c,FirstAdmin.channel()), "admin");
                 System.out.println("External database management. Version not verified.");
                 result("external");
@@ -63,32 +60,24 @@ public final class StartupCommand
             }
             if ("admin-init".equals(action) || "prepare".equals(action))
             {
-                if ("prepare".equals(action)) Migration.prepare(c);
+                if ("prepare".equals(action)) Migration.prepare(c,false,false);
                 FirstAdmin.open(c);
                 System.out.println("First administrator and login channel verified.");
                 return 0;
             }
             if ("db-prepare".equals(action))
             {
-                Migration.prepare(c);
+                Migration.prepare(c,false,false);
                 reportAdmin(FirstAdmin.ready(c,FirstAdmin.channel()));
                 return 0;
             }
             if ("start".equals(action))
             {
-                DatabaseTarget.require(System.getenv("FIRST_ADMIN_FILE") == null
-                    && System.getenv("DATABASE_MIGRATION_CREDENTIAL_FILE") == null, "permission");
-                if ("disabled".equals(System.getenv("DATABASE_MIGRATION_MODE")))
-                    System.out.println("External database management. Version not verified.");
-                else if ("production".equals(System.getenv("APP_ENV")))
-                {
-                    if ("auto".equals(System.getenv("DATABASE_MIGRATION_MODE"))) Handoff.receive(c);
-                    else DatabaseTarget.require("validate".equals(System.getenv().getOrDefault("DATABASE_MIGRATION_MODE","validate")), "permission");
-                    c.setReadOnly(true);
-                    new DatabaseTarget(c).validate(c);
-                }
-                else Migration.prepare(c);
+                DatabaseTarget.require(System.getenv("FIRST_ADMIN_FILE")==null,"permission");
+                if (!"disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE")))
+                    Migration.prepare(c,false,true);
                 c.setReadOnly(true);
+                checkCurrent(c);
                 DatabaseTarget.require(FirstAdmin.ready(c,FirstAdmin.channel()),"admin");
                 return 0;
             }

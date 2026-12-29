@@ -28,9 +28,10 @@ final class DatabaseTarget
         .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     record Route(String host, int port, String server_addr, int server_port, long database_oid) {}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     record Binding(int format, String project_id, String environment, String instance_id,
                    String database_name, UUID database_id, boolean dedicated, List<String> domains,
-                   List<Route> approved_routes) {}
+                   List<Route> approved_routes, List<String> approved_empty_schemas) {}
     record DbObject(String schema_name, String kind, String object_name, String parent_name) {}
 
     final String project = required("PROJECT_ID");
@@ -43,6 +44,7 @@ final class DatabaseTarget
     final String database;
     final Route route;
     final UUID id;
+    final String instance;
     final List<DbObject> objects = new ArrayList<>();
     final boolean registered;
 
@@ -97,22 +99,12 @@ final class DatabaseTarget
 
     DatabaseTarget(Connection c) throws Exception
     {
-        this(c, required("APP_JDBC_URL"));
-    }
-
-    DatabaseTarget(Connection c, String url) throws Exception
-    {
-        this(c,url,false);
-    }
-
-    DatabaseTarget(Connection c, String url, boolean beforeGrants) throws Exception
-    {
-        this.url = url;
+        url = required("APP_JDBC_URL");
         endpoint = endpoint(url);
         require(project.matches("[a-z][a-z0-9]*(-[a-z0-9]+)*")
             && Set.of("local","test","production").contains(environment), "config");
         for (Path p = file; p != null; p = p.getParent()) require(!Files.isSymbolicLink(p), "target");
-        binding = Files.exists(file) ? JSON.readValue(file.toFile(), Binding.class) : null;
+        binding = Files.notExists(file) ? null : readBinding(file);
         try (var q = c.createStatement(); ResultSet row = q.executeQuery("""
             SELECT current_database(),current_schema(),host(inet_server_addr()),inet_server_port(),
                    oid,pg_is_in_recovery() FROM pg_catalog.pg_database WHERE datname=current_database()
@@ -121,9 +113,8 @@ final class DatabaseTarget
             require(row.next() && !row.getBoolean(6), "target");
             database = row.getString(1);
             schema = row.getString(2);
-            require(database.equals(endpoint.getPath().substring(1)) && ((beforeGrants && schema == null)
-                || (schema != null && schema.matches("[a-z][a-z0-9_]{0,62}") && !schema.startsWith("pg_")
-                && !Set.of("information_schema","project_meta","agentscope","agent_app","light_app").contains(schema))), "target");
+            require(database.equals(endpoint.getPath().substring(1)) && (schema != null && schema.matches("[a-z][a-z0-9_]{0,62}") && !schema.startsWith("pg_")
+                && !Set.of("information_schema","project_meta","agentscope","agent_app","light_app").contains(schema)), "target");
             route = new Route(required("DATABASE_HOST"), endpoint.getPort() < 0 ? 5432 : endpoint.getPort(),
                               row.getString(3), row.getInt(4), row.getLong(5));
         }
@@ -138,9 +129,12 @@ final class DatabaseTarget
             while (rows.next()) objects.add(new DbObject(rows.getString(1), rows.getString(2),
                                                           rows.getString(3), rows.getString(4)));
         }
+        require(required("DATABASE_USERNAME").equals(Migration.scalar(c,"SELECT session_user")) && !exists(c,resource("ownership.sql")),"permission");
         if (!exists(c,"SELECT FROM pg_catalog.pg_namespace WHERE nspname='project_meta'"))
         {
             require(objects.isEmpty() && (binding == null || binding.database_id == null), "target");
+            checkSchemas(c,Set.of());
+            instance = route.server_addr()+":"+route.server_port();
             id = null;
             registered = false;
             return;
@@ -150,6 +144,7 @@ final class DatabaseTarget
         require(metadata.size()==shape.get("metadataObjects").size() && new HashSet<>(metadata).equals(
             Set.of(JSON.treeToValue(shape.get("metadataObjects"), DbObject[].class))),"target");
         checkColumns(c,"project_meta",0);
+        checkFunctions(c);
         require(exists(c,"""
             SELECT FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='project_meta' AND c.relname='database_owner' AND c.relkind='r'
@@ -157,34 +152,132 @@ final class DatabaseTarget
             """), "target");
         try (var q = c.createStatement(); var row = q.executeQuery("SELECT * FROM project_meta.database_owner"))
         {
-            require(row.next() && row.getInt("format_version") == 1 && project.equals(row.getString("project_id"))
+            require(row.next() && row.getInt("format_version") == 2 && required("DATABASE_USERNAME").equals(row.getString("application_role")) && project.equals(row.getString("project_id"))
                 && environment.equals(row.getString("environment")) && database.equals(row.getString("database_name")), "target");
+            instance = row.getString("instance_id");
             id = row.getObject("database_id", UUID.class);
             require(id != null && (binding == null || (binding.instance_id.equals(row.getString("instance_id"))
                 && (binding.database_id == null || id.equals(binding.database_id)))) && !row.next(), "target");
         }
-        if (schema == null)
-        {
-            // The migration login validates the domain. Runtime must resolve it again after USAGE.
-            registered = false;
-            return;
-        }
+        require(!exists(c,"SELECT FROM project_meta.managed_domain WHERE application_role<>session_user OR database_id<>?",id),"permission");
         require(!exists(c,"""
-            SELECT FROM project_meta.managed_domain WHERE domain_id='light_app' OR
-            ((schema_name=? OR domain_id='application') AND
-            (schema_name<>? OR service_id<>'java-backend' OR domain_id<>'application' OR engine<>'flyway'))
-            """,schema,schema), "target");
+            SELECT FROM project_meta.managed_domain WHERE schema_name=? AND
+               (service_id<>'java-backend' OR domain_id<>'application' OR engine<>'flyway')
+            """,schema),"target");
         registered = exists(c,"SELECT FROM project_meta.managed_domain WHERE schema_name=?", schema);
-        var approved = new HashSet<String>();
-        approved.add("project_meta");
-        try (var q = c.createStatement(); var rows = q.executeQuery("""
-            SELECT schema_name FROM project_meta.managed_domain
-            UNION SELECT history_schema FROM project_meta.revision_stream
-            """))
+        Set<String> domains = new HashSet<>();
+        try (var q = c.createStatement(); var rows = q.executeQuery("SELECT schema_name FROM project_meta.managed_domain"))
         {
-            while (rows.next()) approved.add(rows.getString(1));
+            while (rows.next()) domains.add(rows.getString(1));
         }
+        domains.remove(schema);
+        require(domains.isEmpty() || domains.equals(PEERS), "target");
+        checkAgent(c, domains);
+        var approved = new HashSet<>(domains);
+        approved.add("project_meta");
+        if (registered)
+        {
+            approved.add(schema);
+            for (var plan : Stream.plans())
+                if (exists(c,"SELECT FROM project_meta.revision_stream WHERE schema_name=? AND stream_id=? AND history_schema=?",
+                           schema,plan.name(),plan.history())) approved.add(plan.history());
+        }
+        checkSchemas(c,approved);
+    }
+
+    static final Set<String> PEERS = Set.of("agentscope","agent_app");
+
+    static Binding readBinding(Path file) throws IOException
+    {
+        require(Files.isRegularFile(file) && Files.size(file)<=65536,"target");
+        var node = JSON.readTree(Files.readString(file));
+        require(node.path("format").isIntegralNumber() && node.path("dedicated").isBoolean()
+            && node.path("instance_id").isTextual() && node.path("database_name").isTextual()
+            && node.path("project_id").isTextual() && node.path("environment").isTextual()
+            && (!node.has("approved_empty_schemas") || node.get("approved_empty_schemas").isArray()),"target");
+        var b = JSON.treeToValue(node,Binding.class);
+        require(!node.has("database_id") || (b.database_id != null && b.database_id.toString().equals(node.get("database_id").textValue())),"target");
+        require(b.instance_id.equals(b.instance_id.strip()) && b.instance_id.chars().noneMatch(Character::isISOControl),"target");
+        require(new HashSet<>(b.approved_routes).size()==b.approved_routes.size(),"target");
+        var reserved = b.approved_empty_schemas;
+        if (reserved!=null) require(new HashSet<>(reserved).size()==reserved.size() && PEERS.containsAll(reserved),"target");
+        for (var r : node.path("approved_routes"))
+            require(r.path("host").isTextual() && r.path("server_addr").isTextual() && r.path("port").isIntegralNumber()
+                && r.path("server_port").isIntegralNumber() && r.path("database_oid").isIntegralNumber(),"target");
+        for (var r : b.approved_routes)
+        {
+            require(!r.host.isBlank() && r.host.equals(r.host.strip()) && r.server_addr.matches("[0-9a-fA-F:.]+")
+                && (r.server_addr.contains(":") || r.server_addr.matches("[0-9]+(\\.[0-9]+){3}"))
+                && r.port>0 && r.port<=65535 && r.server_port>0 && r.server_port<=65535
+                && r.database_oid>0 && r.database_oid<=4294967295L,"target");
+            java.net.InetAddress.getByName(r.server_addr);
+        }
+        return b;
+    }
+
+    private void checkSchemas(Connection c, Set<String> approved) throws Exception
+    {
         require(objects.stream().allMatch(o -> approved.contains(o.schema_name)), "target");
+        Set<String> seen = new HashSet<>();
+        try (var q = c.createStatement(); var rows = q.executeQuery(resource("schema-owners.sql")))
+        {
+            while (rows.next())
+            {
+                String name = rows.getString(1);
+                seen.add(name);
+                boolean reserved = binding != null && binding.approved_empty_schemas != null && binding.approved_empty_schemas.contains(name);
+                require(approved.contains(name) || name.equals(schema) || name.equals("public") || reserved,"target");
+                if (name.equals("project_meta") || name.startsWith("java_") && name.endsWith("_history"))
+                    require(rows.getBoolean("own"),"permission");
+                else if (!name.equals("public") || name.equals(schema))
+                    require(rows.getBoolean("approved") && rows.getBoolean("writable"),"permission");
+            }
+        }
+        require(seen.containsAll(approved),"target");
+    }
+
+    private void checkAgent(Connection c, Set<String> domains) throws Exception
+    {
+        var checked = new HashSet<String>();
+        try (var q = c.createStatement(); var rows = q.executeQuery(resource("agent-streams.sql")))
+        {
+            while (rows.next())
+            {
+                String name = rows.getString(1);
+                require(domains.contains(name) && checked.add(name),"history");
+                try (var v = c.createStatement(); var versions = v.executeQuery("SELECT version_num FROM "+name+".alembic_version"))
+                {
+                    require(versions.next() && rows.getString(2).equals(versions.getString(1)) && !versions.next(),"history");
+                }
+                var expected = new HashSet<>(Set.of(new DbObject(name,"table","alembic_version",""),
+                    new DbObject(name,"index","alembic_version_pkc",""),
+                    new DbObject(name,"constraint","alembic_version_pkc","alembic_version")));
+                try (var m = query(c,"SELECT kind,object_name,parent_name FROM project_meta.managed_object WHERE schema_name=? AND stream_id=?",name,name);
+                     var list = m.executeQuery())
+                {
+                    while (list.next()) expected.add(new DbObject(name,list.getString(1),list.getString(2),list.getString(3)));
+                }
+                var actual = objects.stream().filter(o -> name.equals(o.schema_name)).toList();
+                require(actual.size()==expected.size() && expected.equals(new HashSet<>(actual)),"history");
+            }
+        }
+        require(domains.equals(checked) && Integer.toString(domains.size()).equals(Migration.scalar(c,
+            "SELECT count(*) FROM project_meta.revision_stream WHERE schema_name<>?", schema)),"history");
+    }
+
+    private static void checkFunctions(Connection c) throws Exception
+    {
+        var pattern = java.util.regex.Pattern.compile("CREATE FUNCTION project_meta\\.(\\w+)\\(.*? AS \\$body\\$(.*?)\\$body\\$;",
+                java.util.regex.Pattern.DOTALL);
+        var matcher = pattern.matcher(resource("project-meta.sql"));
+        var expected = new HashMap<String,String>();
+        while (matcher.find()) expected.put(matcher.group(1),matcher.group(2));
+        require(expected.size()==3,"history");
+        try (var q = c.createStatement(); var rows = q.executeQuery(resource("functions.sql")))
+        {
+            while (rows.next()) require(rows.getString(2).equals(expected.remove(rows.getString(1))),"history");
+        }
+        require(expected.isEmpty(),"history");
     }
 
     static void checkColumns(Connection c, String namespace, int level) throws Exception
