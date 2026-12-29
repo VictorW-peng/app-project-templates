@@ -7,13 +7,15 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
-.env.*.local
-.env.private
 *.log
 
 .mypy_cache/
-.env
 *.pem
 *.key
 *.p12
 *.pfx
+
+# Private environment and local startup records
+.env*
+!.env.example
+.startup/

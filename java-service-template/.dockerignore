@@ -16,3 +16,9 @@
 **/.runtime
 **/target
 **/dist
+!startup.json
+**/.env*
+**/.startup
+**/.runtime
+**/*.key
+**/*.pem

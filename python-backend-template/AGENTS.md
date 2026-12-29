@@ -28,15 +28,14 @@ README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计
 
 ## 3. 架构与配置契约
 
-- 环境只有 local、test、production，对应 `.env.local`、`.env.test`、`.env.production` 三份可直接提交的非敏感配置；真实密码、Token、数据库连接和证书只在目标运行环境注入，本机覆盖 `.env.<环境>.local`、`.env.private` 保持 Git 忽略且不入包。
-- 配置按 app / server / database / scheduler / observability 分组，环境变量用双下划线映射嵌套字段，例如 `APP__ENV`、`APP__SERVICE_NAME`、`APP__API_PREFIX`、`SERVER__PORT`、`DATABASE__URL`；每个变量的用途、单位与默认策略见各 `.env.<环境>` 文件内的中文注释。
-- 服务端口固定 15012（`SERVER__PORT`）；业务 API 前缀 `APP__API_PREFIX` 默认 `/api`，健康检查、指标不挂业务前缀。
+- 环境只有 local、test、production。
+- 服务端口固定 15012（`SERVER_PORT`）；业务 API 前缀 `APP_API_PREFIX` 默认 `/api`，健康检查、指标不挂业务前缀。
 - 分层固定为 `API -> AppState -> Repository/Service -> Database`；`src/app/bootstrap/` 是唯一 Composition Root，共享 Engine、Session factory、Repository 和 Scheduler 只在这里创建并注入，不在路由中创建数据库连接。
 - 稳定查询按 [SQL Mapper 约定](docs/standards/sql-mapper.md) 外置到 `src/app/sql/`，由 Repository 调用；简单查询继续使用 SQLAlchemy 表达式，不为外置而外置。
 
 ## 4. 数据库边界
 
-- 业务请求通过共享 Engine 读写既有数据库对象。禁止自动建库、创建数据库账号、接管旧库、清理或修复业务数据。新版项目仅允许受控入口在核对 PostgreSQL 归属后由 Alembic 持锁执行经审核的版本化修订。测试与生产默认 validate，生产独立迁移或显式 auto 用短时独立身份，运行账号无 DDL 权限。首管开通走单独受控命令。安装、构建、检查、探针、打包和默认测试不写库。
+- 业务请求通过共享 Engine 读写既有数据库对象。禁止自动建库、创建数据库账号、接管旧库、清理或修复业务数据。新版项目仅允许受控入口在核对 PostgreSQL 归属后由 Alembic 持锁执行经审核的版本化修订。测试与生产默认 validate，独立迁移与显式 auto 共用当前环境的应用账号。首管开通走单独受控命令。安装、构建、检查、探针、打包和默认测试不写库。
 - Oracle 和既有手工脚本继续由 DBA 执行，输入位于 `docs/database/`；不得把这些 SQL 接入启动钩子、安装脚本、测试默认流程或发布脚本。
 - 业务 API 的数据写入必须来自明确授权的请求，并经过事务、权限和审计设计。
 
@@ -79,3 +78,7 @@ README 解释使用方式，AGENTS 规定修改方式，标准文档记录设计
 - 最终说明包含变更摘要、关键文件、验证结果、未验证项和剩余风险。
 
 跨项目通用要求查阅 [公共规范库](../standards/README.md)；本项目自己的初始化契约、框架/业务规范和契约测试在本项目内维护。
+
+## 项目环境 v2
+
+配置变更同步维护 `startup.json` 的框架或业务输入、中文 `.env.example` 与回归测试。只提交样例，忽略三套私有环境文件、`.startup/` 和运行状态。命令或进程选择 `APP_ENV`，外部文件仅由本组件进程指定 `APP_ENV_FILE`。进程显式值优先，随后为选定文件和声明安全默认。禁止向构建、日志、浏览器和交付包传入私有配置。

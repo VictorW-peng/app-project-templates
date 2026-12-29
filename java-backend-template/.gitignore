@@ -1,9 +1,10 @@
-# Template .env.local/.env.test/.env.production are versioned defaults.
-.env.*.local
-.env.private
 .runtime/
 **/target/
 *.log
-.env
 .codex-temp/
 dist/
+
+# Private environment and local startup records
+.env*
+!.env.example
+.startup/

@@ -38,9 +38,8 @@
 - 端口分配：前端 15010、Java 后端 15011、Python 后端 15012、Java 服务 15013、Python 服务 15014。只允许 local、test、production 三套环境。
 - 业务 API 统一使用 `/api` 前缀；认证接口遵循 [standards/auth-contract.md](standards/auth-contract.md)，两个后端实现同一契约。
 - 前端基座按 [模块契约](react-frontend-template/docs/module-contract.md) 组织业务能力：基座层永不 import 模块；agent 等 AI 能力模块挂载进基座，其服务信任基座身份（`/api/auth/me` 为服务间身份桥）。
-- 库、账号和基础授权由环境提供方准备。仅新版应用后端可在 PostgreSQL 受控迁移入口核对目标、权限和历史并持锁执行经审核的版本化修订。开发专库确认后默认 auto，测试及生产默认 validate，生产显式 auto 和独立迁移使用短时独立身份。首管由受控命令单独开通。Oracle 沿用 DBA 流程。禁止自动接管旧库、建库或修复数据。安装、构建、离线检查、健康探针、默认测试与发布打包不写库。
+- 库、账号和基础授权由环境提供方准备。仅新版应用后端可在 PostgreSQL 受控迁移入口核对目标、权限和历史并持锁执行经审核的版本化修订。开发专库确认后默认 auto，测试及生产默认 validate，独立迁移与显式 auto 均使用当前环境的应用账号。首管由受控命令单独开通。Oracle 沿用 DBA 流程。禁止自动接管旧库、建库或修复数据。安装、构建、离线检查、健康探针、默认测试与发布打包不写库。
 - 凭据不提交、不写进文档、日志、URL 或交付模板。新增/变更 .env 变量按主题使用中文标题和空行分段，每个变量上一行注明用途、单位、默认策略；敏感项注明运行环境注入。
-- 各程序直接维护并提交 `.env.local`、`.env.test`、`.env.production`；本机覆盖 `.env.<环境>.local`、`.env.private` 保持 Git 忽略且不入包。
 - 安装、启停、构建、验证和清理使用所在目录脚本。人工启停不得直接使用 uvicorn、npm run dev、kill/pkill/killall，不绕过 PID 身份校验；测试框架临时子进程按本版规则管理。
 - 各程序在自己的目录用 `service.sh build` 或 `service.ps1 build` 构建，完整验证用 `verify`。可直接从当前源码 `docker build`，无需提交或干净工作区。正式发布仅在 Linux 用工程内 `scripts/release.py` 从业务 Git 标签取源码，要求整个业务仓库干净、当前提交与标签一致、模板和业务清单校验通过。禁止仓库根聚合发布。Python 虚拟环境和依赖分别维护，不跨系统复制 node_modules、.venv 或运行缓存。
 - npm/Corepack 源以项目 .npmrc 为准；Python 按自己的受控依赖配置，不修改全局源、不为换源升级版本。
@@ -57,3 +56,7 @@
 - 前端行为变化最低运行 api:check、lint、lint:styles、npm test、build；Java/Python 后端与独立服务运行所在目录 `bash service.sh verify` 或 `./service.ps1 verify`，另行记录 Linux 发布与真实镜像验证结果。接口变化验证认证/权限设计、路径、请求和响应及 OpenAPI 一致。
 - 纯文档整理检查链接、旧路径、文档/复制契约测试及受影响脚本语法。
 - 缺少环境或真实依赖时报告具体限制。完成时说明变更、关键文件、实际检查、未验证项与剩余风险，区分文件生成、检查通过、运行成功与目标验收。
+
+## 项目环境 v2
+
+配置变更同步维护 `startup.json` 的框架或业务输入、中文 `.env.example` 与回归测试。只提交样例，忽略三套私有环境文件、`.startup/` 和运行状态。命令或进程选择 `APP_ENV`，外部文件仅由本组件进程指定 `APP_ENV_FILE`。进程显式值优先，随后为选定文件和声明安全默认。禁止向构建、日志、浏览器和交付包传入私有配置。

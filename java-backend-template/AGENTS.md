@@ -12,14 +12,14 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 
 - 若目录已初始化 Git，先运行 `git status --short` 并保留已有改动。
 - 先搜索现有 Controller、Service、Mapper/XML、权限码和测试，再修改；开发约定见[开发指南](docs/development.md)，接口与错误码见[接口规范](docs/api.md)。
-- 环境为 `local`、`test`、`production`；context-path 固定为 `/api`，端口默认 15011。三份标准 .env 文件可提交，私有值经进程环境或忽略的同环境覆盖文件提供。
+- 环境为 `local`、`test`、`production`；context-path 固定为 `/api`，端口默认 15011。
 - 派生项目先阅读[使用与派生指南](docs/project-guide.md)，并按[能力选配](docs/feature-selection.md)记录缓存后端、Oracle、Python 服务等选项与验收结果；产品版本、框架基线和第三方版本分别管理，禁止全仓文本替换。
 
 ## 源码边界
 
 - 本工程根是 Maven 多模块源码：`app-common`（公共无业务语义类型）、`app-core`（安全、缓存、数据源等基础设施）、`app-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`app-server`（启动聚合与认证 Controller）、`app-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
 - 后端工具链要求 JDK 17 与 Maven 3.9.x，构建镜像钉 JDK 17.0.20 与 Maven 3.9.16 以保证可复现；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
-- 禁止自动建库、创建数据库账号、接管无归属旧库或修复业务数据。仅新版项目可在受控入口核对 PostgreSQL 主库归属后用 Flyway 持锁执行获准修订。测试和生产默认 validate，生产独立迁移或显式 auto 只用短时独立身份。运行账号无 DDL 权限，首管仅由受控命令开通。Oracle 和 [既有 DBA 输入](docs/database/README.md) 仍由 DBA 管理。安装、构建、检查、探针、打包和默认测试不写库。
+- 禁止自动建库、创建数据库账号、接管无归属旧库或修复业务数据。仅新版项目可在受控入口核对 PostgreSQL 主库归属后用 Flyway 持锁执行获准修订。测试和生产默认 validate，独立迁移与显式 auto 共用当前环境的应用账号，首管仅由受控命令开通。Oracle 和 [既有 DBA 输入](docs/database/README.md) 仍由 DBA 管理。安装、构建、检查、探针、打包和默认测试不写库。
 - 本工程维护 Dockerfile、部署模板与交付脚本。外部部署、代理和服务器运行目录仍需单独授权。
 
 ## 修改规则
@@ -59,3 +59,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 完成说明必须列出变更摘要、关键文件、验证结果、未验证项和剩余风险。
 
 跨项目通用要求可查阅[公共规范库](../standards/README.md)；本项目自己的初始化、框架/业务规范和契约测试仍由本项目维护。
+
+## 项目环境 v2
+
+配置变更同步维护 `startup.json` 的框架或业务输入、中文 `.env.example` 与回归测试。只提交样例，忽略三套私有环境文件、`.startup/` 和运行状态。命令或进程选择 `APP_ENV`，外部文件仅由本组件进程指定 `APP_ENV_FILE`。进程显式值优先，随后为选定文件和声明安全默认。禁止向构建、日志、浏览器和交付包传入私有配置。

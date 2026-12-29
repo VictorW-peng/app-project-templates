@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "template": "react-frontend",
   "profile": "frontend",
   "tools": [
@@ -20,9 +20,136 @@
   ],
   "inputs": [
     {
+      "key": "PROJECT_ID",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "项目标识，按项目清单固定",
+      "remedy": "核对当前环境的 PROJECT_ID",
+      "empty_allowed": false,
+      "derive": "project_id",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "react-frontend-template",
+        "test": "react-frontend-template",
+        "production": "react-frontend-template"
+      }
+    },
+    {
+      "key": "APP_NAME",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "应用名称，按服务角色派生",
+      "remedy": "核对当前环境的 APP_NAME",
+      "empty_allowed": false,
+      "derive": "service_name",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "react-frontend-template",
+        "test": "react-frontend-template",
+        "production": "react-frontend-template"
+      }
+    },
+    {
+      "key": "SERVER_HOST",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "监听地址，开发默认仅本机",
+      "remedy": "核对当前环境的 SERVER_HOST",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "127.0.0.1",
+        "test": "0.0.0.0",
+        "production": "0.0.0.0"
+      }
+    },
+    {
+      "key": "SERVER_PORT",
+      "kind": "port",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "服务监听端口，默认按项目清单分配",
+      "remedy": "核对当前环境的 SERVER_PORT",
+      "empty_allowed": false,
+      "derive": "server_port",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "15010",
+        "test": "15010",
+        "production": "15010"
+      }
+    },
+    {
       "key": "API_PROXY_TARGET",
       "kind": "url",
-      "scope": "public",
+      "scope": "runtime",
       "sensitive": false,
       "when": {
         "environment": [
@@ -34,18 +161,90 @@
       "sources": {
         "native": [
           "process",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "开发代理的实际业务 API 目标",
-      "remedy": "纯前端联调请核准可达的 API 服务地址，容器单独提供地址"
+      "purpose": "本地 `/api` 代理的后端目标地址；默认 Java 应用后端 15011，派生 Python 项目改为 15012。",
+      "remedy": "核对当前环境的 API_PROXY_TARGET",
+      "empty_allowed": false,
+      "derive": "api_proxy",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "http://127.0.0.1:15011"
+      }
+    },
+    {
+      "key": "PUBLIC_PATH",
+      "kind": "string",
+      "scope": "public",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "前端静态资源公共基础路径；默认部署在站点根路径。",
+      "remedy": "核对当前环境的 PUBLIC_PATH",
+      "empty_allowed": false,
+      "derive": "public_path",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "/",
+        "test": "/",
+        "production": "/"
+      }
+    },
+    {
+      "key": "AGENT_PROXY_TARGET",
+      "kind": "url",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "environment": [
+          "local",
+          "test"
+        ]
+      },
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "可选助手代理地址，未指定时关闭",
+      "remedy": "核对当前环境的 AGENT_PROXY_TARGET",
+      "empty_allowed": true,
+      "derive": "agent_proxy",
+      "group": "助手接入",
+      "defaults": {}
     }
   ],
   "identity": [],
@@ -53,5 +252,6 @@
   "upgrade": {
     "light_managed": [],
     "business_roots": []
-  }
+  },
+  "business_inputs": []
 }

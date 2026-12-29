@@ -55,3 +55,7 @@ bash service.sh build production
 
 入口、路由、runtime、嵌入或代理变化时追加 `npm run test:e2e`。构建预算（`build:budget`）
 失败说明生产包混入了 devOnly 模块或超限，必须修根因，不得调预算放过。
+
+## 项目环境 v2
+
+配置变更同步维护 `startup.json` 的框架或业务输入、中文 `.env.example` 与回归测试。只提交样例，忽略三套私有环境文件、`.startup/` 和运行状态。命令或进程选择 `APP_ENV`，外部文件仅由本组件进程指定 `APP_ENV_FILE`。进程显式值优先，随后为选定文件和声明安全默认。禁止向构建、日志、浏览器和交付包传入私有配置。

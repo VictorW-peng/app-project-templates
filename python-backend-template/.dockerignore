@@ -1,7 +1,6 @@
 **
 !pyproject.toml
 !uv.lock
-!.env.production
 !src/**/*.py
 !src/app/sql/**/*.sql
 !src/app/db/startup/**/*.sql
@@ -14,3 +13,9 @@
 **/.venv*/
 **/.runtime/
 **/tests/
+!startup.json
+**/.env*
+**/.startup
+**/.runtime
+**/*.key
+**/*.pem

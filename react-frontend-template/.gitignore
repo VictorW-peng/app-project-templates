@@ -1,12 +1,14 @@
 node_modules/
 dist/
-.env
 .codex-temp/
-.env.*.local
-.env.private
 *.tsbuildinfo
 coverage/
 test-results/
 playwright-report/
 .vite/
 .runtime/
+
+# Private environment and local startup records
+.env*
+!.env.example
+.startup/

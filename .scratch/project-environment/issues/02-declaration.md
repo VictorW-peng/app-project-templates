@@ -16,4 +16,4 @@ Blocked by: None
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+从 v1 失败起步，五份声明均通过初始化器 startup_contract.load 和 parse_env 样例默认值比对。python -B .scratch/project-environment/check_contract.py 两项通过，实际 Git 索引仅含五份 .env.example，私有路径均命中忽略。原公开环境与基线逐项相同后退役。派生组合和故障注入待验。

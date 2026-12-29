@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "template": "java-backend",
   "profile": "application",
   "tools": [
@@ -29,235 +29,1063 @@
     {
       "key": "PROJECT_ID",
       "kind": "string",
+      "scope": "runtime",
       "sensitive": false,
-      "scope": "public",
       "when": {},
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "稳定项目标识",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "项目标识，按项目清单固定",
+      "remedy": "核对当前环境的 PROJECT_ID",
+      "empty_allowed": false,
+      "derive": "project_id",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "java-backend-template",
+        "test": "java-backend-template",
+        "production": "java-backend-template"
+      }
     },
     {
-      "key": "DATABASE_MIGRATION_MODE",
-      "kind": "enum",
-      "sensitive": false,
+      "key": "APP_NAME",
+      "kind": "string",
       "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "应用名称，按服务角色派生",
+      "remedy": "核对当前环境的 APP_NAME",
+      "empty_allowed": false,
+      "derive": "service_name",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "java-backend-template",
+        "test": "java-backend-template",
+        "production": "java-backend-template"
+      }
+    },
+    {
+      "key": "SERVER_HOST",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "监听地址，开发默认仅本机",
+      "remedy": "核对当前环境的 SERVER_HOST",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "127.0.0.1",
+        "test": "0.0.0.0",
+        "production": "0.0.0.0"
+      }
+    },
+    {
+      "key": "SERVER_PORT",
+      "kind": "port",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "服务监听端口，默认按项目清单分配",
+      "remedy": "核对当前环境的 SERVER_PORT",
+      "empty_allowed": false,
+      "derive": "server_port",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "15011",
+        "test": "15011",
+        "production": "15011"
+      }
+    },
+    {
+      "key": "SHUTDOWN_TIMEOUT",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
       "when": {},
       "required": "optional",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "数据库变更策略",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查",
-      "choices": [
-        "auto",
-        "validate",
-        "disabled"
-      ]
+      "purpose": "Spring Boot 优雅停机最长等待时间。",
+      "remedy": "核对当前环境的 SHUTDOWN_TIMEOUT",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "30s",
+        "test": "30s",
+        "production": "30s"
+      }
     },
     {
-      "key": "DATABASE_TARGET_FILE",
-      "kind": "file",
-      "sensitive": false,
+      "key": "SCHEDULED_POOL_SIZE",
+      "kind": "integer",
       "scope": "runtime",
+      "sensitive": false,
       "when": {},
-      "required": "deferred",
+      "required": "optional",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "服务首次确认后写入的目标绑定",
-      "remedy": "由服务 prepare 确认目标，非交互由部署方提供"
+      "purpose": "轻量调度线程池大小。",
+      "remedy": "核对当前环境的 SCHEDULED_POOL_SIZE",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "1",
+        "test": "1",
+        "production": "1"
+      }
     },
     {
-      "key": "DATABASE_URL",
-      "kind": "url",
-      "sensitive": false,
+      "key": "APP_LOG_LEVEL",
+      "kind": "string",
       "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "应用日志级别；默认 info，需要排查 SQL/权限细节时可临时改为 debug。",
+      "remedy": "核对当前环境的 APP_LOG_LEVEL",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "info",
+        "test": "info",
+        "production": "info"
+      }
+    },
+    {
+      "key": "APP_UPLOAD_DIR",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "业务上传目录，按部署环境提供可写路径",
+      "remedy": "核对当前环境的 APP_UPLOAD_DIR",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "test": "./.runtime/test/uploads",
+        "production": "/app/data"
+      }
+    },
+    {
+      "key": "FIRST_ADMIN_FILE",
+      "kind": "file",
+      "scope": "first_admin",
+      "sensitive": true,
+      "when": {
+        "action": [
+          "admin-init"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "admin_tty",
+          "admin_file"
+        ],
+        "compose": [
+          "admin_tty",
+          "admin_file"
+        ],
+        "deployment": [
+          "admin_tty",
+          "admin_file"
+        ]
+      },
+      "purpose": "一次性首管输入。敏感项，由运行环境注入。",
+      "remedy": "核对当前环境的 FIRST_ADMIN_FILE",
+      "empty_allowed": false,
+      "defaults": {},
+      "group": "运行与身份"
+    },
+    {
+      "key": "DATABASE_TYPE",
+      "kind": "enum",
+      "scope": "runtime",
+      "sensitive": false,
       "when": {},
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "PostgreSQL 主库 JDBC 地址",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "数据库类型",
+      "remedy": "核对当前环境的 DATABASE_TYPE",
+      "empty_allowed": false,
+      "defaults": {
+        "local": "postgresql",
+        "test": "postgresql",
+        "production": "postgresql"
+      },
+      "choices": [
+        "postgresql"
+      ],
+      "derive": "database_type",
+      "group": "数据库与迁移"
+    },
+    {
+      "key": "DATABASE_HOST",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "数据库主机",
+      "remedy": "核对当前环境的 DATABASE_HOST",
+      "empty_allowed": false,
+      "defaults": {
+        "local": "127.0.0.1"
+      },
+      "group": "数据库与迁移"
+    },
+    {
+      "key": "DATABASE_PORT",
+      "kind": "port",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "数据库连接端口，PostgreSQL 默认 5432",
+      "remedy": "核对当前环境的 DATABASE_PORT",
+      "empty_allowed": false,
+      "defaults": {
+        "local": "5432",
+        "test": "5432",
+        "production": "5432"
+      },
+      "group": "数据库与迁移"
+    },
+    {
+      "key": "DATABASE_NAME",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "数据库名",
+      "remedy": "核对当前环境的 DATABASE_NAME",
+      "empty_allowed": false,
+      "defaults": {
+        "local": "java_backend_template_local",
+        "test": "java_backend_template_test",
+        "production": "java_backend_template_prod"
+      },
+      "derive": "database_name",
+      "group": "数据库与迁移"
     },
     {
       "key": "DATABASE_USERNAME",
       "kind": "string",
-      "sensitive": false,
       "scope": "runtime",
-      "when": {},
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "主库登录角色",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "应用账号",
+      "remedy": "核对当前环境的 DATABASE_USERNAME",
+      "empty_allowed": false,
+      "defaults": {},
+      "derive": "database_user",
+      "group": "数据库与迁移"
     },
     {
       "key": "DATABASE_PASSWORD",
       "kind": "secret",
-      "sensitive": true,
       "scope": "runtime",
-      "when": {},
+      "sensitive": true,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "主库运行口令",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "数据库口令。敏感项，由运行环境注入。",
+      "remedy": "核对当前环境的 DATABASE_PASSWORD",
+      "empty_allowed": false,
+      "defaults": {},
+      "group": "数据库与迁移"
     },
     {
-      "key": "TOKEN_SECRET",
-      "kind": "secret",
-      "sensitive": true,
+      "key": "DATABASE_SSL_MODE",
+      "kind": "enum",
       "scope": "runtime",
-      "when": {},
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "会话签名密钥",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查",
-      "generate": "token"
+      "purpose": "TLS 模式，证书验证模式须提供受信根证书",
+      "remedy": "核对当前环境的 DATABASE_SSL_MODE",
+      "empty_allowed": false,
+      "defaults": {
+        "local": "prefer",
+        "test": "prefer",
+        "production": "require"
+      },
+      "choices": [
+        "disable",
+        "prefer",
+        "require",
+        "verify-ca",
+        "verify-full"
+      ],
+      "group": "数据库与迁移"
+    },
+    {
+      "key": "DATABASE_TARGET_FILE",
+      "kind": "file",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "本组件独立的目标批准文件，按环境隔离",
+      "remedy": "核对当前环境的 DATABASE_TARGET_FILE",
+      "empty_allowed": false,
+      "defaults": {
+        "local": ".startup/targets/local.json",
+        "test": ".startup/targets/test.json",
+        "production": ".startup/targets/production.json"
+      },
+      "derive": "target_file",
+      "group": "数据库与迁移"
+    },
+    {
+      "key": "DATABASE_MIGRATION_MODE",
+      "kind": "enum",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "迁移模式，开发专库核准后默认 auto，测试、生产默认 validate",
+      "remedy": "核对当前环境的 DATABASE_MIGRATION_MODE",
+      "empty_allowed": false,
+      "defaults": {
+        "local": "auto",
+        "test": "validate",
+        "production": "validate"
+      },
+      "choices": [
+        "auto",
+        "validate",
+        "disabled"
+      ],
+      "group": "数据库与迁移"
+    },
+    {
+      "key": "DATABASE_SSL_ROOT_CERT",
+      "kind": "file",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {
+        "storage": [
+          "postgresql"
+        ]
+      },
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "验证服务器证书时必须提供的受信根证书文件",
+      "remedy": "核对当前环境的 DATABASE_SSL_ROOT_CERT",
+      "empty_allowed": false,
+      "group": "数据库与迁移",
+      "defaults": {}
+    },
+    {
+      "key": "ORACLE_ENABLED",
+      "kind": "boolean",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 数据源开关；默认 false，只有配置受控连接信息后才能开启。",
+      "remedy": "核对当前环境的 ORACLE_ENABLED",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "false",
+        "test": "false",
+        "production": "false"
+      }
+    },
+    {
+      "key": "ORACLE_DATABASE_URL",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle JDBC Thin 地址，敏感度为受控连接信息；启用时必填且由环境注入，禁止内嵌账号密码；格式 jdbc:oracle:thin:@//host:1521/service_name。",
+      "remedy": "核对当前环境的 ORACLE_DATABASE_URL",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {}
+    },
+    {
+      "key": "ORACLE_DATABASE_USERNAME",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 登录用户名，受控连接凭据；启用时必填，必须由环境注入。",
+      "remedy": "核对当前环境的 ORACLE_DATABASE_USERNAME",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {}
+    },
+    {
+      "key": "ORACLE_DATABASE_PASSWORD",
+      "kind": "secret",
+      "scope": "runtime",
+      "sensitive": true,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 登录密码，高敏感；启用时必填，必须通过密钥管理或受控环境注入，禁止提交真实值。",
+      "remedy": "核对当前环境的 ORACLE_DATABASE_PASSWORD",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {}
+    },
+    {
+      "key": "ORACLE_POOL_INITIAL_SIZE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 初始化连接数，单位为连接；默认 0，首次访问按需创建。",
+      "remedy": "核对当前环境的 ORACLE_POOL_INITIAL_SIZE",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "0",
+        "test": "0",
+        "production": "0"
+      }
+    },
+    {
+      "key": "ORACLE_POOL_MIN_IDLE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 最小空闲连接数，单位为连接；默认 0，不预留空闲连接。",
+      "remedy": "核对当前环境的 ORACLE_POOL_MIN_IDLE",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "0",
+        "test": "0",
+        "production": "0"
+      }
+    },
+    {
+      "key": "ORACLE_POOL_MAX_ACTIVE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 最大活动连接数，单位为连接；默认 8，必须结合 DBA 分配的连接预算调整。",
+      "remedy": "核对当前环境的 ORACLE_POOL_MAX_ACTIVE",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "8",
+        "test": "8",
+        "production": "8"
+      }
+    },
+    {
+      "key": "ORACLE_POOL_MAX_WAIT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 获取连接最长等待时间，单位毫秒；默认 10000，必须大于 0。",
+      "remedy": "核对当前环境的 ORACLE_POOL_MAX_WAIT_MS",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "10000",
+        "test": "10000",
+        "production": "10000"
+      }
+    },
+    {
+      "key": "ORACLE_CONNECT_TIMEOUT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 建立连接超时时间，单位毫秒；默认 5000，必须大于 0。",
+      "remedy": "核对当前环境的 ORACLE_CONNECT_TIMEOUT_MS",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "5000",
+        "test": "5000",
+        "production": "5000"
+      }
+    },
+    {
+      "key": "ORACLE_SOCKET_TIMEOUT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Oracle 网络读取超时时间，单位毫秒；默认 30000，必须大于 0。",
+      "remedy": "核对当前环境的 ORACLE_SOCKET_TIMEOUT_MS",
+      "empty_allowed": false,
+      "group": "Oracle 扩展",
+      "defaults": {
+        "local": "30000",
+        "test": "30000",
+        "production": "30000"
+      }
     },
     {
       "key": "CACHE_TYPE",
       "kind": "enum",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {},
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "缓存实现",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查",
+      "purpose": "缓存类型，本地默认 database，选择 redis 时核对连接",
+      "remedy": "核对当前环境的 CACHE_TYPE",
+      "empty_allowed": false,
       "choices": [
         "database",
         "redis"
-      ]
+      ],
+      "group": "缓存",
+      "defaults": {
+        "local": "database",
+        "test": "redis",
+        "production": "redis"
+      }
+    },
+    {
+      "key": "CACHE_DB_CLEANUP_INTERVAL_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "数据库缓存过期清理间隔，单位毫秒；默认 60000，仅 database 模式生效，必须大于 0。",
+      "remedy": "核对当前环境的 CACHE_DB_CLEANUP_INTERVAL_MS",
+      "empty_allowed": false,
+      "group": "缓存",
+      "defaults": {
+        "local": "60000",
+        "test": "60000",
+        "production": "60000"
+      }
+    },
+    {
+      "key": "CACHE_DB_CLEANUP_BATCH_SIZE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "数据库缓存每批最多清理记录数，单位条；默认 1000，允许 1 至 10000，仅 database 模式生效。",
+      "remedy": "核对当前环境的 CACHE_DB_CLEANUP_BATCH_SIZE",
+      "empty_allowed": false,
+      "group": "缓存",
+      "defaults": {
+        "local": "1000",
+        "test": "1000",
+        "production": "1000"
+      }
+    },
+    {
+      "key": "CACHE_KEY_PREFIX",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "缓存隔离前缀，默认按应用和环境派生",
+      "remedy": "核对当前环境的 CACHE_KEY_PREFIX",
+      "empty_allowed": false,
+      "derive": "cache_prefix",
+      "group": "缓存",
+      "defaults": {}
     },
     {
       "key": "REDIS_HOST",
       "kind": "string",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "cache": [
           "redis"
@@ -267,26 +1095,30 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "Redis 地址",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "Redis 地址，按运行环境注入可访问的实例。",
+      "remedy": "核对当前环境的 REDIS_HOST",
+      "empty_allowed": false,
+      "group": "Redis 缓存",
+      "defaults": {
+        "local": "127.0.0.1"
+      }
     },
     {
       "key": "REDIS_PORT",
       "kind": "port",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "cache": [
           "redis"
@@ -296,29 +1128,32 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "Redis 端口",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "Redis 服务端口；容器内部固定为 6379。",
+      "remedy": "核对当前环境的 REDIS_PORT",
+      "empty_allowed": false,
+      "group": "Redis 缓存",
+      "defaults": {
+        "local": "6379",
+        "test": "6379",
+        "production": "6379"
+      }
     },
     {
       "key": "REDIS_DATABASE",
       "kind": "integer",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "cache": [
           "redis"
@@ -328,29 +1163,64 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "Redis 逻辑库",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "Redis 逻辑数据库编号；当前沿用 0。",
+      "remedy": "核对当前环境的 REDIS_DATABASE",
+      "empty_allowed": false,
+      "group": "Redis 缓存",
+      "defaults": {
+        "local": "0",
+        "test": "0",
+        "production": "0"
+      }
+    },
+    {
+      "key": "REDIS_KEY_PREFIX",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Redis key 隔离前缀；非敏感，默认按应用和环境区分；同应用实例一致，修改后需重新登录。",
+      "remedy": "核对当前环境的 REDIS_KEY_PREFIX",
+      "empty_allowed": false,
+      "derive": "cache_prefix",
+      "group": "Redis 缓存",
+      "defaults": {
+        "local": "java-backend-template:local:",
+        "test": "java-backend-template:test:",
+        "production": "java-backend-template:production:"
+      }
     },
     {
       "key": "REDIS_PASSWORD",
       "kind": "secret",
-      "sensitive": true,
       "scope": "runtime",
+      "sensitive": true,
       "when": {
         "cache": [
           "redis"
@@ -360,59 +1230,274 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "Redis 口令",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "Redis 登录密码；高敏感，由运行环境注入。",
+      "remedy": "核对当前环境的 REDIS_PASSWORD",
+      "empty_allowed": false,
+      "group": "Redis 缓存",
+      "defaults": {}
     },
     {
-      "key": "AUTH_LOGIN_MODE",
-      "kind": "enum",
-      "sensitive": false,
+      "key": "TOKEN_SECRET",
+      "kind": "secret",
       "scope": "runtime",
+      "sensitive": true,
       "when": {},
       "required": "blocking",
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "应用登录方式",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查",
+      "purpose": "本地签名密钥。敏感项，由运行环境注入。",
+      "remedy": "核对当前环境的 TOKEN_SECRET",
+      "empty_allowed": false,
+      "defaults": {},
+      "generate": "token",
+      "group": "认证与会话"
+    },
+    {
+      "key": "TOKEN_EXPIRE_MINUTES",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "登录固定有效期，单位分钟，默认 4320，仅影响新登录。",
+      "remedy": "核对当前环境的 TOKEN_EXPIRE_MINUTES",
+      "empty_allowed": false,
+      "group": "认证与会话",
+      "defaults": {
+        "local": "4320",
+        "test": "4320",
+        "production": "4320"
+      }
+    },
+    {
+      "key": "AUTH_COOKIE_PERSISTENT",
+      "kind": "boolean",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "网页会话是否跨浏览器重启保留，默认 true，共享终端建议关闭。",
+      "remedy": "核对当前环境的 AUTH_COOKIE_PERSISTENT",
+      "empty_allowed": false,
+      "group": "认证与会话",
+      "defaults": {
+        "local": "true",
+        "test": "true",
+        "production": "true"
+      }
+    },
+    {
+      "key": "AUTH_COOKIE_PATH",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "浏览器可见的 API 路径，默认 /api，子路径部署需同步调整。",
+      "remedy": "核对当前环境的 AUTH_COOKIE_PATH",
+      "empty_allowed": false,
+      "derive": "cookie_path",
+      "group": "认证与会话",
+      "defaults": {
+        "local": "/api",
+        "test": "/api",
+        "production": "/api"
+      }
+    },
+    {
+      "key": "AUTH_WEB_ORIGINS",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "浏览器精确来源，逗号分隔，生产须使用 HTTPS",
+      "remedy": "核对当前环境的 AUTH_WEB_ORIGINS",
+      "empty_allowed": false,
+      "derive": "web_origins",
+      "group": "认证与会话",
+      "defaults": {
+        "local": "http://127.0.0.1:15010,http://localhost:15010"
+      }
+    },
+    {
+      "key": "AUTH_IP_DENYLIST",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "登录 IP 黑名单，逗号分隔，留空不限制；取代原 sys_config 的 sys.login.blackIPList。",
+      "remedy": "核对当前环境的 AUTH_IP_DENYLIST",
+      "empty_allowed": true,
+      "group": "认证与会话",
+      "defaults": {}
+    },
+    {
+      "key": "AUTH_LOGIN_MODE",
+      "kind": "enum",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "登录模式，默认 local；接入时固定为 xinjing，关闭入口也保留该模式。",
+      "remedy": "核对当前环境的 AUTH_LOGIN_MODE",
+      "empty_allowed": false,
       "choices": [
         "local",
         "xinjing"
-      ]
+      ],
+      "derive": "login_mode",
+      "group": "认证与会话",
+      "defaults": {
+        "local": "local",
+        "test": "local",
+        "production": "local"
+      }
+    },
+    {
+      "key": "XJ_ENTRY_ENABLED",
+      "kind": "boolean",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "是否接受芯境首跳，默认关闭；仅接入后可启用。",
+      "remedy": "核对当前环境的 XJ_ENTRY_ENABLED",
+      "empty_allowed": false,
+      "group": "芯境认证",
+      "defaults": {
+        "local": "false",
+        "test": "false",
+        "production": "false"
+      }
     },
     {
       "key": "XJ_PUBLIC_KEY_FILE",
       "kind": "file",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "login_mode": [
           "xinjing"
@@ -422,26 +1507,28 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "芯境核验材料",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "本应用当前环境的 RSA 公钥文件路径，默认空，启用时只读挂载并注入。",
+      "remedy": "核对当前环境的 XJ_PUBLIC_KEY_FILE",
+      "empty_allowed": false,
+      "group": "芯境认证",
+      "defaults": {}
     },
     {
       "key": "XJ_KID",
       "kind": "string",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "login_mode": [
           "xinjing"
@@ -451,29 +1538,28 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "芯境核验材料",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "受信公钥编号，默认空，启用时必填。",
+      "remedy": "核对当前环境的 XJ_KID",
+      "empty_allowed": false,
+      "group": "芯境认证",
+      "defaults": {}
     },
     {
       "key": "XJ_AUDIENCE",
       "kind": "string",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "login_mode": [
           "xinjing"
@@ -483,29 +1569,28 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "芯境核验材料",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "受信票据受众，默认空，启用时由部署清单指定。",
+      "remedy": "核对当前环境的 XJ_AUDIENCE",
+      "empty_allowed": false,
+      "group": "芯境认证",
+      "defaults": {}
     },
     {
       "key": "XJ_RESOURCE_CODE",
       "kind": "string",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "login_mode": [
           "xinjing"
@@ -515,29 +1600,28 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "芯境核验材料",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "当前应用的资源编码，默认空，启用时必填。",
+      "remedy": "核对当前环境的 XJ_RESOURCE_CODE",
+      "empty_allowed": false,
+      "group": "芯境认证",
+      "defaults": {}
     },
     {
       "key": "XJ_FIRST_VISIT",
       "kind": "enum",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "login_mode": [
           "xinjing"
@@ -547,34 +1631,37 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "芯境首次访问策略",
-      "remedy": "选择已有首访策略，base_role 另须核准基础角色",
+      "purpose": "未关联主体的首次访问策略，默认 pending，可选 prelinked 或 base_role。",
+      "remedy": "核对当前环境的 XJ_FIRST_VISIT",
+      "empty_allowed": false,
       "choices": [
         "pending",
         "prelinked",
         "base_role"
-      ]
+      ],
+      "group": "芯境认证",
+      "defaults": {
+        "local": "pending",
+        "test": "pending",
+        "production": "pending"
+      }
     },
     {
       "key": "XJ_BASE_ROLE_KEY",
       "kind": "string",
-      "sensitive": true,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "login_mode": [
           "xinjing"
@@ -587,27 +1674,87 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "芯境首访基础角色",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "自动开通时的普通角色键，默认空，base_role 策略必填。",
+      "remedy": "核对当前环境的 XJ_BASE_ROLE_KEY",
+      "empty_allowed": false,
+      "group": "芯境认证",
+      "defaults": {}
+    },
+    {
+      "key": "XJ_LOCAL_MEMBER_IDS",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "接入后 test、production 允许本地密码登录的成员编号，逗号分隔，默认空。",
+      "remedy": "核对当前环境的 XJ_LOCAL_MEMBER_IDS",
+      "empty_allowed": true,
+      "group": "芯境认证",
+      "defaults": {}
+    },
+    {
+      "key": "AGENT_BRIDGE_ENABLED",
+      "kind": "boolean",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "是否启用助手对接，默认 false，未选助手时无需配置后两项。",
+      "remedy": "核对当前环境的 AGENT_BRIDGE_ENABLED",
+      "empty_allowed": false,
+      "derive": "bridge_enabled",
+      "group": "助手接入",
+      "defaults": {
+        "local": "false",
+        "test": "false",
+        "production": "false"
+      }
     },
     {
       "key": "AGENT_BRIDGE_APP_ID",
       "kind": "string",
-      "sensitive": false,
       "scope": "runtime",
+      "sensitive": false,
       "when": {
         "bridge": [
           "true"
@@ -617,29 +1764,29 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private",
-          "public"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private",
-          "public"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "助手绑定标识",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查"
+      "purpose": "绑定同环境 Agent 的显式 AGENT_ID，默认留空，开启时必填。",
+      "remedy": "核对当前环境的 AGENT_BRIDGE_APP_ID",
+      "empty_allowed": false,
+      "derive": "agent_id",
+      "group": "助手接入",
+      "defaults": {}
     },
     {
       "key": "AGENT_BRIDGE_TOKEN",
       "kind": "secret",
-      "sensitive": true,
       "scope": "runtime",
+      "sensitive": true,
       "when": {
         "bridge": [
           "true"
@@ -649,136 +1796,794 @@
       "sources": {
         "native": [
           "process",
-          "environment_private",
-          "private"
+          "environment_private"
         ],
         "compose": [
-          "container_process",
-          "container_private",
-          "environment_private",
-          "private"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "runtime_injection"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "服务间桥接令牌",
-      "remedy": "在本服务当前环境的私有覆盖中补齐后重查",
-      "generate": "bridge"
+      "purpose": "同项目桥接密钥。敏感项，由运行环境注入。",
+      "remedy": "核对当前环境的 AGENT_BRIDGE_TOKEN",
+      "empty_allowed": false,
+      "defaults": {},
+      "generate": "bridge",
+      "group": "助手接入"
     },
     {
-      "key": "DATABASE_MIGRATION_CREDENTIAL_FILE",
+      "key": "LOG_FILE",
       "kind": "file",
-      "sensitive": true,
-      "scope": "migration",
-      "when": {
-        "environment": [
-          "production"
-        ],
-        "action": [
-          "db-migrate"
-        ]
-      },
-      "required": "blocking",
-      "sources": {
-        "deployment": [
-          "migration_file"
-        ]
-      },
-      "purpose": "短时任务的独立迁移凭据",
-      "remedy": "仅向独立迁移任务提供受控文件"
-    },
-    {
-      "key": "FIRST_ADMIN_FILE",
-      "kind": "file",
-      "sensitive": true,
-      "scope": "first_admin",
-      "when": {
-        "action": [
-          "admin-init"
-        ]
-      },
-      "required": "deferred",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
       "sources": {
         "native": [
-          "admin_tty",
-          "admin_file"
+          "process",
+          "environment_private"
         ],
         "compose": [
-          "admin_tty",
-          "admin_file"
+          "process",
+          "environment_private"
         ],
         "deployment": [
-          "admin_tty",
-          "admin_file"
+          "process",
+          "environment_private"
         ]
       },
-      "purpose": "首管一次性输入或隐藏输入",
-      "remedy": "仅在待开通时由受控命令读取"
+      "purpose": "JSON 结构化日志文件路径，独立于服务控制台日志。",
+      "remedy": "核对当前环境的 LOG_FILE",
+      "empty_allowed": false,
+      "group": "日志",
+      "defaults": {
+        "local": "./.runtime/logs/java-backend.json.log",
+        "test": "./.runtime/test/logs/backend.log",
+        "production": "./.runtime/logs/backend.log"
+      }
+    },
+    {
+      "key": "LOG_CONSOLE_FORMAT",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "控制台结构化日志格式；留空表示 `.runtime/service.log` 使用普通可读日志。",
+      "remedy": "核对当前环境的 LOG_CONSOLE_FORMAT",
+      "empty_allowed": true,
+      "group": "日志",
+      "defaults": {
+        "test": "logstash",
+        "production": "logstash"
+      }
+    },
+    {
+      "key": "LOG_FILE_FORMAT",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "文件结构化日志格式；logstash 表示 JSON 结构化日志。",
+      "remedy": "核对当前环境的 LOG_FILE_FORMAT",
+      "empty_allowed": false,
+      "group": "日志",
+      "defaults": {
+        "local": "logstash",
+        "test": "logstash",
+        "production": "logstash"
+      }
+    },
+    {
+      "key": "TOMCAT_ACCEPT_COUNT",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Tomcat 等待连接队列长度；按当前开发机资源设置为 100。",
+      "remedy": "核对当前环境的 TOMCAT_ACCEPT_COUNT",
+      "empty_allowed": false,
+      "group": "服务器容量",
+      "defaults": {
+        "local": "100",
+        "test": "100",
+        "production": "100"
+      }
+    },
+    {
+      "key": "TOMCAT_MAX_CONNECTIONS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Tomcat 最大并发连接数；默认 1024 个连接。",
+      "remedy": "核对当前环境的 TOMCAT_MAX_CONNECTIONS",
+      "empty_allowed": false,
+      "group": "服务器容量",
+      "defaults": {
+        "local": "1024",
+        "test": "1024",
+        "production": "1024"
+      }
+    },
+    {
+      "key": "TOMCAT_CONNECTION_TIMEOUT",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Tomcat 连接超时时间。",
+      "remedy": "核对当前环境的 TOMCAT_CONNECTION_TIMEOUT",
+      "empty_allowed": false,
+      "group": "服务器容量",
+      "defaults": {
+        "local": "20s",
+        "test": "20s",
+        "production": "20s"
+      }
+    },
+    {
+      "key": "TOMCAT_MAX_THREADS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Tomcat 最大工作线程数；默认 64 个线程。",
+      "remedy": "核对当前环境的 TOMCAT_MAX_THREADS",
+      "empty_allowed": false,
+      "group": "服务器容量",
+      "defaults": {
+        "local": "64",
+        "test": "64",
+        "production": "64"
+      }
+    },
+    {
+      "key": "TOMCAT_MIN_SPARE_THREADS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Tomcat 最小空闲线程数。",
+      "remedy": "核对当前环境的 TOMCAT_MIN_SPARE_THREADS",
+      "empty_allowed": false,
+      "group": "服务器容量",
+      "defaults": {
+        "local": "8",
+        "test": "8",
+        "production": "8"
+      }
+    },
+    {
+      "key": "DB_POOL_INITIAL_SIZE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Druid 初始化连接数；开发机设置为 1。",
+      "remedy": "核对当前环境的 DB_POOL_INITIAL_SIZE",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "1",
+        "test": "1",
+        "production": "1"
+      }
+    },
+    {
+      "key": "DB_POOL_MIN_IDLE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Druid 最小空闲连接数；开发机设置为 1。",
+      "remedy": "核对当前环境的 DB_POOL_MIN_IDLE",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "1",
+        "test": "1",
+        "production": "1"
+      }
+    },
+    {
+      "key": "DB_POOL_MAX_ACTIVE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Druid 最大活动连接数；不得超过数据库连接预算。",
+      "remedy": "核对当前环境的 DB_POOL_MAX_ACTIVE",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "8",
+        "test": "8",
+        "production": "8"
+      }
+    },
+    {
+      "key": "DB_POOL_MAX_WAIT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "获取数据库连接最长等待时间；单位为毫秒。",
+      "remedy": "核对当前环境的 DB_POOL_MAX_WAIT_MS",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "10000",
+        "test": "10000",
+        "production": "10000"
+      }
+    },
+    {
+      "key": "DB_CONNECT_TIMEOUT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "PostgreSQL 建立连接超时时间；单位为毫秒。",
+      "remedy": "核对当前环境的 DB_CONNECT_TIMEOUT_MS",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "5000",
+        "test": "5000",
+        "production": "5000"
+      }
+    },
+    {
+      "key": "DB_SOCKET_TIMEOUT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "PostgreSQL 网络读写超时时间；单位为毫秒。",
+      "remedy": "核对当前环境的 DB_SOCKET_TIMEOUT_MS",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "30000",
+        "test": "30000",
+        "production": "30000"
+      }
+    },
+    {
+      "key": "DB_SLOW_SQL_MILLIS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "慢 SQL 统计阈值，单位毫秒，默认 1000。主库禁用原文日志。",
+      "remedy": "核对当前环境的 DB_SLOW_SQL_MILLIS",
+      "empty_allowed": false,
+      "group": "连接池",
+      "defaults": {
+        "local": "1000",
+        "test": "1000",
+        "production": "1000"
+      }
+    },
+    {
+      "key": "ASYNC_CORE_POOL_SIZE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "通用异步线程池核心线程数。",
+      "remedy": "核对当前环境的 ASYNC_CORE_POOL_SIZE",
+      "empty_allowed": false,
+      "group": "线程池",
+      "defaults": {
+        "local": "2",
+        "test": "2",
+        "production": "2"
+      }
+    },
+    {
+      "key": "ASYNC_MAX_POOL_SIZE",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "通用异步线程池最大线程数。",
+      "remedy": "核对当前环境的 ASYNC_MAX_POOL_SIZE",
+      "empty_allowed": false,
+      "group": "线程池",
+      "defaults": {
+        "local": "8",
+        "test": "8",
+        "production": "8"
+      }
+    },
+    {
+      "key": "ASYNC_QUEUE_CAPACITY",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "通用异步线程池队列容量；单位为任务数。",
+      "remedy": "核对当前环境的 ASYNC_QUEUE_CAPACITY",
+      "empty_allowed": false,
+      "group": "线程池",
+      "defaults": {
+        "local": "200",
+        "test": "200",
+        "production": "200"
+      }
+    },
+    {
+      "key": "ASYNC_KEEP_ALIVE_SECONDS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "通用异步线程池空闲存活时间；单位为秒。",
+      "remedy": "核对当前环境的 ASYNC_KEEP_ALIVE_SECONDS",
+      "empty_allowed": false,
+      "group": "线程池",
+      "defaults": {
+        "local": "60",
+        "test": "60",
+        "production": "60"
+      }
+    },
+    {
+      "key": "ASYNC_SHUTDOWN_AWAIT_SECONDS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "异步线程池停机等待时间；单位为秒。",
+      "remedy": "核对当前环境的 ASYNC_SHUTDOWN_AWAIT_SECONDS",
+      "empty_allowed": false,
+      "group": "线程池",
+      "defaults": {
+        "local": "30",
+        "test": "30",
+        "production": "30"
+      }
+    },
+    {
+      "key": "PYTHON_SERVICE_ENABLED",
+      "kind": "boolean",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "兼容外部 Python 能力服务；默认 false，接入时设为 true 并注入 PYTHON_SERVICE_BASE_URL 与 PYTHON_SERVICE_INTERNAL_TOKEN。",
+      "remedy": "核对当前环境的 PYTHON_SERVICE_ENABLED",
+      "empty_allowed": false,
+      "group": "Python 能力服务",
+      "defaults": {
+        "local": "false",
+        "test": "false",
+        "production": "false"
+      }
+    },
+    {
+      "key": "PYTHON_SERVICE_BASE_URL",
+      "kind": "url",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "兼容外部 worker 的基础地址，启用时按目标运行环境设置。",
+      "remedy": "核对当前环境的 PYTHON_SERVICE_BASE_URL",
+      "empty_allowed": false,
+      "group": "Python 能力服务",
+      "defaults": {
+        "local": "http://127.0.0.1:18081"
+      }
+    },
+    {
+      "key": "PYTHON_SERVICE_INTERNAL_TOKEN",
+      "kind": "secret",
+      "scope": "runtime",
+      "sensitive": true,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "调用外部 Python 服务的共享令牌，高敏感，启用时由运行环境注入。",
+      "remedy": "核对当前环境的 PYTHON_SERVICE_INTERNAL_TOKEN",
+      "empty_allowed": false,
+      "group": "Python 能力服务",
+      "defaults": {}
+    },
+    {
+      "key": "PYTHON_SERVICE_CONNECT_TIMEOUT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Java 连接 Python 服务的连接超时时间，单位毫秒；默认 3000。",
+      "remedy": "核对当前环境的 PYTHON_SERVICE_CONNECT_TIMEOUT_MS",
+      "empty_allowed": false,
+      "group": "Python 能力服务",
+      "defaults": {
+        "local": "3000",
+        "test": "3000",
+        "production": "3000"
+      }
+    },
+    {
+      "key": "PYTHON_SERVICE_READ_TIMEOUT_MS",
+      "kind": "integer",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "Java 等待 Python 服务响应的读取超时时间，单位毫秒；默认 30000。",
+      "remedy": "核对当前环境的 PYTHON_SERVICE_READ_TIMEOUT_MS",
+      "empty_allowed": false,
+      "group": "Python 能力服务",
+      "defaults": {
+        "local": "30000",
+        "test": "30000",
+        "production": "30000"
+      }
     }
   ],
-  "identity": [
-    {
-      "path": ".env.local",
-      "field": "PROJECT_ID",
-      "derive": "project_id",
-      "expected": "java-backend-template"
-    },
-    {
-      "path": ".env.local",
-      "field": "REDIS_KEY_PREFIX",
-      "derive": "cache_prefix",
-      "expected": "java-backend-template:local:"
-    },
-    {
-      "path": ".env.test",
-      "field": "PROJECT_ID",
-      "derive": "project_id",
-      "expected": "java-backend-template"
-    },
-    {
-      "path": ".env.test",
-      "field": "REDIS_KEY_PREFIX",
-      "derive": "cache_prefix",
-      "expected": "java-backend-template:test:"
-    },
-    {
-      "path": ".env.production",
-      "field": "PROJECT_ID",
-      "derive": "project_id",
-      "expected": "java-backend-template"
-    },
-    {
-      "path": ".env.production",
-      "field": "REDIS_KEY_PREFIX",
-      "derive": "cache_prefix",
-      "expected": "java-backend-template:production:"
-    },
-    {
-      "path": ".env.local",
-      "field": "DATABASE_URL",
-      "derive": "database_name",
-      "expected": "java_backend_template_local"
-    },
-    {
-      "path": ".env.local",
-      "field": "DATABASE_USERNAME",
-      "derive": "database_user",
-      "expected": "java_backend_template_local"
-    },
-    {
-      "path": "app-server/src/main/resources/application-local.yml",
-      "field": "DATABASE_URL",
-      "derive": "database_name",
-      "expected": "java_backend_template_local"
-    },
-    {
-      "path": "docs/database/create-database-and-user.template.sql",
-      "field": "DATABASE_URL",
-      "derive": "database_name",
-      "expected": "java_backend_template_local"
-    }
-  ],
+  "identity": [],
   "database": {
     "engine": "postgresql",
     "domains": [
@@ -793,10 +2598,10 @@
     ],
     "privileges": [
       "CONNECT",
-      "USAGE",
-      "CREATE (migration only)",
-      "SELECT (metadata)",
-      "object-specific DML"
+      "CREATE for missing schemas",
+      "USAGE and CREATE on approved schemas",
+      "ownership of managed objects",
+      "application DML"
     ],
     "timing": "启动前核对目标及版本，生产默认 validate",
     "rollback": "停止流量后按已审备份恢复，不自动降级",
@@ -807,5 +2612,6 @@
     "business_roots": [
       "app-business"
     ]
-  }
+  },
+  "business_inputs": []
 }

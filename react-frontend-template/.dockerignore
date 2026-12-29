@@ -2,7 +2,6 @@
 !package.json
 !package-lock.json
 !.npmrc
-!.env.production
 !tsconfig.json
 !tsconfig.build.json
 !vite.config.ts
@@ -25,3 +24,9 @@ public/**/.env*
 **/.runtime/
 **/*.pem
 **/*.key
+!startup.json
+**/.env*
+**/.startup
+**/.runtime
+**/*.key
+**/*.pem

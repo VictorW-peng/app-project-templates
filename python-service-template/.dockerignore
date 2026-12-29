@@ -1,10 +1,15 @@
 **
 !pyproject.toml
 !uv.lock
-!.env.production
 !src/**/*.py
 !uv.toml
 **/__pycache__/
 **/.venv*/
 **/.runtime/
 **/tests/
+!startup.json
+**/.env*
+**/.startup
+**/.runtime
+**/*.key
+**/*.pem

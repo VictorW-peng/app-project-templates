@@ -34,10 +34,7 @@ output/
 Thumbs.db
 Desktop.ini
 
-# Local private overrides
-**/.env.*.local
-**/.env.private
-
-# Archived machine configuration
-archive/**/.env.local
-archive/**/.env.production
+# Private environment and local startup records
+.env*
+!.env.example
+.startup/

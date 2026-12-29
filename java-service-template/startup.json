@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "template": "java-service",
   "profile": "service",
   "tools": [
@@ -18,11 +18,171 @@
     "stop",
     "status"
   ],
-  "inputs": [],
+  "inputs": [
+    {
+      "key": "PROJECT_ID",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "项目标识，按项目清单固定",
+      "remedy": "核对当前环境的 PROJECT_ID",
+      "empty_allowed": false,
+      "derive": "project_id",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "java-service-template",
+        "test": "java-service-template",
+        "production": "java-service-template"
+      }
+    },
+    {
+      "key": "APP_NAME",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "应用名称，按服务角色派生",
+      "remedy": "核对当前环境的 APP_NAME",
+      "empty_allowed": false,
+      "derive": "service_name",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "java-service-template",
+        "test": "java-service-template",
+        "production": "java-service-template"
+      }
+    },
+    {
+      "key": "SERVER_HOST",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "监听地址，开发默认仅本机",
+      "remedy": "核对当前环境的 SERVER_HOST",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "127.0.0.1",
+        "test": "0.0.0.0",
+        "production": "0.0.0.0"
+      }
+    },
+    {
+      "key": "SERVER_PORT",
+      "kind": "port",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "服务监听端口，默认按项目清单分配",
+      "remedy": "核对当前环境的 SERVER_PORT",
+      "empty_allowed": false,
+      "derive": "server_port",
+      "group": "运行与身份",
+      "defaults": {
+        "local": "15013",
+        "test": "15013",
+        "production": "15013"
+      }
+    },
+    {
+      "key": "SERVICE_LOG_LEVEL",
+      "kind": "string",
+      "scope": "runtime",
+      "sensitive": false,
+      "when": {},
+      "required": "optional",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "根日志级别；默认 info，非敏感；不记录请求参数、正文或授权头。",
+      "remedy": "核对当前环境的 SERVICE_LOG_LEVEL",
+      "empty_allowed": false,
+      "group": "运行与身份",
+      "defaults": {
+        "local": "info",
+        "test": "info",
+        "production": "info"
+      }
+    }
+  ],
   "identity": [],
   "database": null,
   "upgrade": {
     "light_managed": [],
     "business_roots": []
-  }
+  },
+  "business_inputs": []
 }

@@ -6,8 +6,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
-.env.*.local
-.env.private
 *.log
-.env
 .codex-temp/
+
+# Private environment and local startup records
+.env*
+!.env.example
+.startup/
