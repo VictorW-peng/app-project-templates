@@ -31,6 +31,9 @@ def test_independent_command_sources(tmp_path, monkeypatch):
     assert url.database == "private" and url.password == "a@b#$%=\\x"
     monkeypatch.setenv("DATABASE_NAME", "process")
     assert make_url(load().database.url).database == "process"
+    monkeypatch.setenv("DATABASE_NAME", "other?user=someone")
+    with pytest.raises(ValueError):
+        load()
     monkeypatch.setenv("DATABASE_NAME", "")
     with pytest.raises(ValueError):
         load()

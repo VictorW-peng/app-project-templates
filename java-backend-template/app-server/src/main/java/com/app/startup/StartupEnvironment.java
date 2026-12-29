@@ -65,7 +65,7 @@ public final class StartupEnvironment {
             throw new IllegalArgumentException("Invalid listener or project");
         }
         result.put("APP_JDBC_URL", jdbc(result));
-        for (String key : new String[]{"DATABASE_USERNAME", "DATABASE_PASSWORD", "DATABASE_TARGET_FILE", "TOKEN_SECRET"}) {
+        for (String key : new String[]{"DATABASE_USERNAME", "DATABASE_PASSWORD", "DATABASE_TARGET_FILE", "TOKEN_SECRET", "AUTH_WEB_ORIGINS"}) {
             required(result, key);
         }
         for (String key : new String[]{"ORACLE_ENABLED", "AGENT_BRIDGE_ENABLED", "PYTHON_SERVICE_ENABLED", "XJ_ENTRY_ENABLED"}) {

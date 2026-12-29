@@ -76,7 +76,6 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
     } finally { $process.Dispose() }
 }
 
-# PowerShell 5.1 removes empty process values. Keep precedence independently.
 function Read-State {
     $null = Assert-SafePath $script:StatePath
     if (-not (Test-Path -LiteralPath $script:StatePath)) { return $null }

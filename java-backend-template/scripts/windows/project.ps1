@@ -124,9 +124,9 @@ function Assert-BackendConfiguration([string]$Environment, [switch]$ReadOnly) {
     if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
     if ($env:PROJECT_ID -cnotmatch '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' -or !$env:DATABASE_TARGET_FILE) { throw 'Missing project or target file.' }
     if (-not $env:SERVER_HOST) { $env:SERVER_HOST = '127.0.0.1' }
-    if ($env:SERVER_HOST -ne '127.0.0.1') { throw 'Development scripts bind to 127.0.0.1.' }
+    if ($env:SERVER_HOST -notin @('127.0.0.1','0.0.0.0')) { throw 'Invalid SERVER_HOST.' }
     if ($env:SERVER_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:SERVER_PORT -gt 65535) { throw 'Invalid SERVER_PORT.' }
-    foreach ($key in @('DATABASE_HOST','DATABASE_NAME','DATABASE_PORT', 'DATABASE_USERNAME', 'DATABASE_PASSWORD', 'TOKEN_SECRET')) { Assert-Setting $key }
+    foreach ($key in @('DATABASE_HOST','DATABASE_NAME','DATABASE_PORT', 'DATABASE_USERNAME', 'DATABASE_PASSWORD', 'TOKEN_SECRET', 'AUTH_WEB_ORIGINS')) { Assert-Setting $key }
     if ($env:DATABASE_TYPE -cne 'postgresql' -or $env:DATABASE_HOST -cnotmatch '^[a-zA-Z0-9._:-]+$' -or $env:DATABASE_NAME -cnotmatch '^[a-zA-Z0-9_-]+$' -or $env:DATABASE_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:DATABASE_PORT -gt 65535) { throw 'Invalid PostgreSQL connection.' }
     if ($env:DATABASE_SSL_MODE -cnotin @('disable','prefer','require','verify-ca','verify-full')) { throw 'Invalid DATABASE_SSL_MODE.' }
     if ($env:DATABASE_SSL_MODE -like 'verify-*') {
@@ -208,9 +208,9 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             if (-not (Test-Path -LiteralPath (Join-Path $script:Root $jar) -PathType Leaf)) { throw 'Expected backend JAR is missing.' }
         }
         'start' {
-            Assert-BackendConfiguration $Environment
             Remove-Item Env:FIRST_ADMIN_FILE -ErrorAction SilentlyContinue
             Invoke-Maven @('-Dmaven.test.skip=true', 'package')
+            Assert-BackendConfiguration $Environment
             Start-OwnedService $script:Java @('-jar', (New-RunJar $jar)) $env:SERVER_HOST ([int]$env:SERVER_PORT) '/api/actuator/health/readiness' -Environment $Environment
         }
         default { throw 'Unsupported action.' }

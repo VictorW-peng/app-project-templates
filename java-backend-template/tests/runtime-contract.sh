@@ -19,7 +19,7 @@ reject() {
   fi
 }
 # This validator is offline. No Spring context, network client or scheduler is started.
-base=(DATABASE_HOST=invalid.invalid DATABASE_NAME=test DATABASE_USERNAME=fixture
+base=(AUTH_WEB_ORIGINS=https://example.invalid DATABASE_HOST=invalid.invalid DATABASE_NAME=test DATABASE_USERNAME=fixture
       DATABASE_PASSWORD=fixture TOKEN_SECRET=fixture CACHE_TYPE=database
       PYTHON_SERVICE_ENABLED=false APP_UPLOAD_DIR="$PWD")
 check "${base[@]}"

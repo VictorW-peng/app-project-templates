@@ -38,7 +38,6 @@ reject status test
 [[ "$(bash service.sh build)" == production ]]
 [[ "$(bash service.sh build test)" == test ]]
 printf '%s\n' 'VALUE=base' 'LITERAL=$(touch executed)' > .env.production
-echo 'VALUE=private' > .env.production
 echo fixture > app.jar
 [[ "$(env -u VALUE bash service.sh check production)" == default* ]]
 [[ "$(VALUE=process bash service.sh check production)" == process* ]]

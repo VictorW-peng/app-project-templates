@@ -36,7 +36,7 @@ read_backend_inputs() {
       fi
       case "$key" in
         APP_ENV|APP_ENV_FILE|FIRST_ADMIN_*|DATABASE_URL|DATABASE_MIGRATION_CREDENTIAL_FILE) fail 'Reserved input.' ;;
-        SERVER_HOST|SERVER_PORT|PROJECT_ID|AUTH_LOGIN_MODE|DATABASE_*|CACHE_TYPE|TOKEN_SECRET|REDIS_*|AGENT_BRIDGE_*|ORACLE_*|XJ_*|PYTHON_SERVICE_*|APP_UPLOAD_DIR|LOG_FILE)
+        SERVER_HOST|SERVER_PORT|PROJECT_ID|AUTH_WEB_ORIGINS|AUTH_LOGIN_MODE|DATABASE_*|CACHE_TYPE|TOKEN_SECRET|REDIS_*|AGENT_BRIDGE_*|ORACLE_*|XJ_*|PYTHON_SERVICE_*|APP_UPLOAD_DIR|LOG_FILE)
           if [[ ! -v "$key" ]]; then printf -v "$key" '%s' "$value"; fi ;;
       esac
     done < "$path"
@@ -47,7 +47,14 @@ read_backend_inputs() {
     CACHE_TYPE="${CACHE_TYPE-database}"
     DATABASE_NAME="${DATABASE_NAME-java_backend_template_local}"
   fi
-  DATABASE_HOST="${DATABASE_HOST-127.0.0.1}"
+  if [[ "$ENVIRONMENT" == local ]]; then
+    DATABASE_HOST="${DATABASE_HOST-127.0.0.1}"
+    AUTH_WEB_ORIGINS="${AUTH_WEB_ORIGINS-http://127.0.0.1:15010,http://localhost:15010}"
+  elif [[ "$ENVIRONMENT" == test ]]; then
+    DATABASE_NAME="${DATABASE_NAME-java_backend_template_test}"
+  else
+    DATABASE_NAME="${DATABASE_NAME-java_backend_template_prod}"
+  fi
   REDIS_HOST="${REDIS_HOST-127.0.0.1}"
   REDIS_PORT="${REDIS_PORT-6379}"
   XJ_FIRST_VISIT="${XJ_FIRST_VISIT-pending}"
@@ -57,12 +64,14 @@ validate_runtime() {
   read_backend_inputs
   [[ "${APP_ENV-}" == "$ENVIRONMENT" && "${SPRING_PROFILES_ACTIVE-$ENVIRONMENT}" == "$ENVIRONMENT" &&
      -z "${SPRING_PROFILES_INCLUDE:-}" ]] || fail "Conflicting APP_ENV or Spring environment."
-  export SERVER_PORT="${SERVER_PORT-15011}" SERVER_HOST="${SERVER_HOST-127.0.0.1}"
+  local bind=127.0.0.1
+  if [[ "$ENVIRONMENT" != local ]]; then bind=0.0.0.0; fi
+  export SERVER_PORT="${SERVER_PORT-15011}" SERVER_HOST="${SERVER_HOST-$bind}"
   [[ "$SERVER_PORT" =~ ^[1-9][0-9]{0,4}$ && "$SERVER_PORT" -le 65535 ]] || fail "Invalid SERVER_PORT."
   if [[ ${1-} == development ]]; then
     [[ "$ENVIRONMENT" == local && "$SERVER_HOST" == 0.0.0.0 ]] || fail "Invalid development container environment."
   else
-    [[ "$SERVER_HOST" == 127.0.0.1 || ( "$ENVIRONMENT" == production && "$SERVER_HOST" == 0.0.0.0 ) ]] \
+    [[ "$SERVER_HOST" == 127.0.0.1 || ( "$ENVIRONMENT" != local && "$SERVER_HOST" == 0.0.0.0 ) ]] \
       || fail "Invalid SERVER_HOST."
   fi
   required_value PROJECT_ID
@@ -103,6 +112,7 @@ validate_runtime() {
   required_value DATABASE_USERNAME
   required_value DATABASE_PASSWORD
   required_value TOKEN_SECRET
+  required_value AUTH_WEB_ORIGINS
   case "${CACHE_TYPE-redis}" in
     redis)
       required_value REDIS_HOST

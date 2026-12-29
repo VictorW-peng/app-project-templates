@@ -198,7 +198,7 @@ def connection_url(values: dict[str, str]) -> str:
         driver = "postgresql+psycopg"
         name = values.get("DATABASE_NAME")
         mode = values.get("DATABASE_SSL_MODE")
-        if not name or mode not in {"disable", "prefer", "require", "verify-ca", "verify-full"}:
+        if not name or not re.fullmatch(r"[a-zA-Z0-9_-]+", name) or mode not in {"disable", "prefer", "require", "verify-ca", "verify-full"}:
             raise ValueError("Check DATABASE_NAME and DATABASE_SSL_MODE")
         query = {"sslmode": mode}
         if mode in ("verify-ca", "verify-full"):
