@@ -141,7 +141,17 @@ def prepare(conn: Connection, environment: str, *, explicit=False, startup=False
     require(mode in {"auto", "validate"}, "permission")
     if not explicit and mode == "validate":
         conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-        pre.validate(conn)
+        if startup or "database_id" in approval:
+            pre.validate(conn)
+        else:
+            from app.db.startup.streams import validate
+            require(pre.owner and pre.domain, "history")
+            validate(conn, pre)
+            preflight(pre, approval)
+            checked = inspect(conn, environment)
+            require(checked.binding == approval and checked.route == pre.route and checked.owner == pre.owner)
+            validate(conn, checked)
+            persist(checked, approval, str(checked.owner["database_id"]))
         return
     require(approval["dedicated"], "permission")
     if startup:

@@ -73,7 +73,11 @@ def enroll(conn, settings):
         conn.exec_driver_sql("SET LOCAL lock_timeout='30s'")
         conn.exec_driver_sql("SELECT pg_advisory_xact_lock(1095782476,1)")
         conn.exec_driver_sql("SELECT pg_advisory_xact_lock(1095782476,2)")
-        inspect(conn, settings.app.env).validate(conn)
+        target = inspect(conn, settings.app.env)
+        if settings.database_migration_mode == "disabled":
+            target.external(conn)
+        else:
+            target.validate(conn)
         if ready(conn, settings):
             return
         link = not _local(settings)

@@ -133,6 +133,12 @@ class Target:
     streams: dict
     objects: list
 
+    def external(self, conn: Connection):
+        from app.db.startup.permissions import FRAMEWORK, access, tables
+        require(self.binding and self.owner and self.domain and
+                self.binding.get("database_id") == str(self.owner["database_id"]))
+        tables(conn, conn.scalar(text("SELECT session_user")), {k: access("table", v) for k, v in FRAMEWORK.items()})
+
     def validate(self, conn: Connection):
         require(self.owner and self.domain and self.binding and
                 self.binding.get("database_id") == str(self.owner["database_id"]))

@@ -17,7 +17,7 @@ public final class StartupCommand
         catch (Exception error) { return false; }
     }
 
-    private static void checkCurrent(java.sql.Connection c) throws Exception
+    static void checkCurrent(java.sql.Connection c) throws Exception
     {
         var target = new DatabaseTarget(c);
         if (!"disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE"))) target.validate(c);
@@ -37,7 +37,9 @@ public final class StartupCommand
     {
         System.out.println(ready ? "Database and administrator ready."
             : "Database validated. Administrator pending. Run admin-init.");
-        result(ready ? "ready" : "pending");
+        if ("disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE")))
+            result(ready ? "external" : "external-pending");
+        else result(ready ? "ready" : "pending");
     }
 
     public static int run(String action)
@@ -46,23 +48,28 @@ public final class StartupCommand
         {
             if ("db-migrate".equals(action))
             {
+                DatabaseTarget.require(!"disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE")), "permission");
                 Migration.prepare(c,true,false);
                 return 0;
             }
-            if ("prepare".equals(action) && "disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE")))
+            boolean external = "disabled".equals(StartupEnvironment.get("DATABASE_MIGRATION_MODE"));
+            if (external)
             {
-                c.setReadOnly(true);
-                checkCurrent(c);
-                DatabaseTarget.require(FirstAdmin.ready(c,FirstAdmin.channel()), "admin");
                 System.out.println("External database management. Version not verified.");
-                result("external");
-                return 0;
+                if ("db-prepare".equals(action) || "db-validate".equals(action))
+                {
+                    c.setReadOnly(true);
+                    checkCurrent(c);
+                    reportAdmin(FirstAdmin.ready(c, FirstAdmin.channel()));
+                    return 0;
+                }
             }
             if ("admin-init".equals(action) || "prepare".equals(action))
             {
-                if ("prepare".equals(action)) Migration.prepare(c,false,false);
+                if (!external && "prepare".equals(action)) Migration.prepare(c,false,false);
                 FirstAdmin.open(c);
                 System.out.println("First administrator and login channel verified.");
+                if (external) result("external");
                 return 0;
             }
             if ("db-prepare".equals(action))

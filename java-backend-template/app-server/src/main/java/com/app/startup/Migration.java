@@ -154,7 +154,18 @@ final class Migration
         require(Set.of("validate","auto").contains(mode),"config");
         if (!explicit && "validate".equals(mode))
         {
-            pre.validate(c);
+            if (startup || approved.database_id()!=null) pre.validate(c);
+            else
+            {
+                require(pre.registered,"history");
+                validate(c,pre);
+                preflight(pre,approved);
+                var checked = new DatabaseTarget(c);
+                require(approved.equals(checked.binding) && checked.route.equals(pre.route)
+                        && pre.id.equals(checked.id) && checked.registered,"target");
+                validate(c,checked);
+                persist(checked,approved,checked.id);
+            }
             c.setReadOnly(false);
             return;
         }

@@ -9,13 +9,8 @@ from app.system.first_admin import enroll, ready
 
 
 def external(conn, settings):
-    from app.db.startup.permissions import FRAMEWORK, access, tables
-    from sqlalchemy import text
     conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-    target = inspect(conn, settings.app.env)
-    require(target.binding and target.owner and target.domain and
-            target.binding.get("database_id") == str(target.owner["database_id"]), "target")
-    tables(conn, conn.scalar(text("SELECT session_user")), {k: access("table", v) for k, v in FRAMEWORK.items()})
+    inspect(conn, settings.app.env).external(conn)
 
 
 def healthy(engine, settings):
@@ -52,10 +47,13 @@ def result(state):
         print("startup-v1", state)
 
 
-def report_admin(available):
+def report_admin(available, *, external=False):
     print("Database and administrator ready." if available
           else "Database validated. Administrator pending. Run admin-init.")
-    result("ready" if available else "pending")
+    if external:
+        result("external" if available else "external-pending")
+    else:
+        result("ready" if available else "pending")
 
 
 def run(action: str) -> None:
@@ -75,13 +73,16 @@ def run(action: str) -> None:
                 prepare(conn, settings.app.env, explicit=True)
                 print("Migration finished and application privileges verified.")
                 return
-            if settings.database_migration_mode == "disabled" and action != "db-validate":
-                require(action == "prepare", "permission")
-                external(conn, settings)
-                require(ready(conn, settings), "admin")
+            if settings.database_migration_mode == "disabled":
                 print("External database management. Version not verified.")
-                result("external")
-                return
+                if action in {"admin-init", "prepare"}:
+                    enroll(conn, settings)
+                    result("external")
+                    return
+                if action in {"db-validate", "db-prepare"}:
+                    external(conn, settings)
+                    report_admin(ready(conn, settings), external=True)
+                    return
             if action in {"prepare", "db-prepare"}:
                 from app.db.startup.migration import prepare
                 prepare(conn, settings.app.env)

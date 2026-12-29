@@ -31,7 +31,8 @@ machine_result() {
       db-inspect:'startup-v1 registered') database=registered; verified='"target"'; next=db-prepare ;;
       db-inspect:'startup-v1 unregistered') database=unregistered; verified='"target"'; next=db-prepare; status=pending; code=target_unregistered ;;
       db-migrate:*) database=validated; verified='"database"'; next=db-validate ;;
-      prepare:'startup-v1 external') database=external; admin=ready; verified='"admin"'; next=start ;;
+      *:'startup-v1 external-pending') database=external; admin=pending; verified='"target"'; next=admin-init; status=pending; code=admin_pending ;;
+      *:'startup-v1 external') database=external; admin=ready; verified='"admin"'; next=start ;;
       prepare:'startup-v1 oracle') database=external; admin=not_applicable; next=start ;;
       prepare:*|admin-init:*|*:'startup-v1 ready') database=validated; admin=ready; verified='"database","admin"'; next=start ;;
       *:'startup-v1 pending') database=validated; admin=pending; verified='"database"'; next=admin-init; status=pending; code=admin_pending ;;

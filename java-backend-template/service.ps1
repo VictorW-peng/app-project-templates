@@ -17,7 +17,11 @@ function Write-StartupResult([int]$ExitCode, [string]$State) {
         if ($State -eq 'unregistered') { $r.status='pending'; $r.code='target_unregistered' }
     }
     elseif ($phase -eq 'db-migrate') { $r.databaseState='validated'; $r.verified=@('database'); $r.next='db-validate' }
-    elseif ($phase -eq 'prepare' -and $State -in @('external','oracle')) {
+    elseif ($State -eq 'external-pending') {
+        $r.databaseState='external'; $r.adminState='pending'; $r.verified=@('target')
+        $r.status='pending'; $r.code='admin_pending'; $r.next='admin-init'
+    }
+    elseif ($State -in @('external','oracle')) {
         $r.databaseState='external'; $r.next='start'
         if ($State -eq 'oracle') { $r.adminState='not_applicable' }
         else { $r.adminState='ready'; $r.verified=@('admin') }
@@ -90,7 +94,7 @@ $rc = 0
 try {
     $env:STARTUP_MACHINE_RESULT = '1'
     Invoke-WindowsAction -Action $Action -Environment $environmentName -Mode $mode *>&1 | ForEach-Object {
-        if ($_ -is [string] -and $_ -cmatch '^startup-v1 (ready|pending|registered|unregistered|external|oracle)$') {
+        if ($_ -is [string] -and $_ -cmatch '^startup-v1 (ready|pending|registered|unregistered|external|external-pending|oracle)$') {
             $state = $Matches[1]
         }
     }

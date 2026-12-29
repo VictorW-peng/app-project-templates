@@ -101,7 +101,7 @@ final class FirstAdmin
             execute(c,"SET LOCAL lock_timeout='30s'");
             execute(c,"SELECT pg_advisory_xact_lock(1095782476,1)");
             execute(c,"SELECT pg_advisory_xact_lock(1095782476,2)");
-            new DatabaseTarget(c).validate(c);
+            StartupCommand.checkCurrent(c);
             if (!ready(c,channel))
             {
                 boolean link = !passwordAllowed(channel,"pending");
