@@ -32,7 +32,7 @@ reject start bad
 reject restart production extra
 reject build unknown
 reject logs extra
-reject check local
+reject check invalid
 reject status test
 [[ "$(bash service.sh install)" == local ]]
 [[ "$(bash service.sh build)" == production ]]

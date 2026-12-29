@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 fail() { echo "$*" >&2; exit 1; }
-ENVIRONMENT=production
+ENVIRONMENT="${APP_ENV-production}"
+[[ "$ENVIRONMENT" =~ ^(test|production)$ ]] || fail "Invalid runtime environment."
+JAR=/app/app.jar
 source /app/runtime.sh
 validate_runtime
 [[ -r /app/app.jar ]] || fail "Missing application JAR."

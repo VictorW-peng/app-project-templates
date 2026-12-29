@@ -1,5 +1,7 @@
 # Windows 原生运维
 
+源码 install 同时打包本机预检需要的 JAR。check 仅通过 --listener 读取配置和检查目录，不启动 Spring、不连接数据库。clean 清除 JAR 后使用 build 恢复。
+
 在工程目录用 PowerShell 5.1 或 7 运行根入口。此目录只存内部实现和控制测试。Linux 与正式发布见 [交付指南](../../docs/delivery.md)。
 
 ```powershell

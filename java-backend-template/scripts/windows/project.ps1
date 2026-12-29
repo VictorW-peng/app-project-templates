@@ -74,97 +74,11 @@ function New-RunJar([string]$Path) {
     [IO.File]::Copy($source, $destination, $true)
     return $destination
 }
-function Import-JavaEnvironment([string]$Environment) {
-    $schema = Get-Content -LiteralPath 'startup.json' -Encoding UTF8 -Raw | ConvertFrom-Json
-    $file = if ($null -ne $env:APP_ENV_FILE) { $env:APP_ENV_FILE } else { ".env.$Environment" }
-    $private = @{}
-    if ($null -ne $env:APP_ENV_FILE -or (Test-Path -LiteralPath $file)) {
-        $path = Get-Item -Force -LiteralPath $file -ErrorAction Stop
-        if ($path.PSIsContainer -or $path.LinkType) { throw 'Invalid APP_ENV_FILE.' }
-        $data = [Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes($path.FullName)).Replace("`r`n","`n")
-        if ($data.Contains("`r") -or $data.Contains([char]0) -or $data.StartsWith([string][char]0xfeff,[StringComparison]::Ordinal)) { throw 'Invalid file encoding.' }
-        foreach ($line in $data.Split("`n")) {
-            if ($line -cmatch '^[ \t]*(#|$)') { continue }
-            if ($line -cnotmatch '^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=(.*)$') { throw 'Invalid assignment.' }
-            $key = $Matches[1]
-            $value = $Matches[2].Trim(" `t".ToCharArray())
-            if ($private.ContainsKey($key) -or $key -in @('APP_ENV','APP_ENV_FILE','FIRST_ADMIN_FILE','FIRST_ADMIN_PASSWORD','DATABASE_URL','DATABASE_MIGRATION_CREDENTIAL_FILE')) { throw 'Reserved or duplicate input.' }
-            if ($value.StartsWith("'") -or $value.StartsWith('"')) {
-                if ($value.Length -lt 2 -or $value[0] -ne $value[-1]) { throw 'Unmatched quote.' }
-                $value = $value.Substring(1,$value.Length-2)
-            }
-            $private[$key] = $value
-        }
-    }
-    foreach ($item in @($schema.inputs) + @($schema.business_inputs)) {
-        $key = $item.key
-        if ($key -eq 'FIRST_ADMIN_FILE') { continue }
-        $value = [Environment]::GetEnvironmentVariable($key, 'Process')
-        if ($null -eq $value) {
-            if ($private.ContainsKey($key)) { $value = $private[$key] }
-            elseif ($null -ne $item.defaults.PSObject.Properties[$Environment]) { $value = $item.defaults.$Environment }
-        }
-        if ($null -ne $value) {
-            if (!$item.empty_allowed -and !$value.Length) { throw "Empty $key." }
-            [Environment]::SetEnvironmentVariable($key, $value, 'Process')
-        }
-    }
-    if (($env:SPRING_PROFILES_ACTIVE -and $env:SPRING_PROFILES_ACTIVE -cne $Environment) -or $env:SPRING_PROFILES_INCLUDE) {
-        throw 'Conflicting Spring environment.'
-    }
-}
-function Assert-Setting([string]$Name) {
-    $value = [Environment]::GetEnvironmentVariable($Name, 'Process')
-    if ([string]::IsNullOrWhiteSpace($value) -or $value -match 'REPLACE_WITH_|placeholder|^local-development-only-') {
-        throw "Supply $Name at runtime."
-    }
-}
-function Assert-BackendConfiguration([string]$Environment, [switch]$ReadOnly) {
-    Import-JavaEnvironment $Environment
-    if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
-    if ($env:PROJECT_ID -cnotmatch '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' -or !$env:DATABASE_TARGET_FILE) { throw 'Missing project or target file.' }
-    if (-not $env:SERVER_HOST) { $env:SERVER_HOST = '127.0.0.1' }
-    if ($env:SERVER_HOST -notin @('127.0.0.1','0.0.0.0')) { throw 'Invalid SERVER_HOST.' }
-    if ($env:SERVER_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:SERVER_PORT -gt 65535) { throw 'Invalid SERVER_PORT.' }
-    foreach ($key in @('DATABASE_HOST','DATABASE_NAME','DATABASE_PORT', 'DATABASE_USERNAME', 'DATABASE_PASSWORD', 'TOKEN_SECRET', 'AUTH_WEB_ORIGINS')) { Assert-Setting $key }
-    if ($env:DATABASE_TYPE -cne 'postgresql' -or $env:DATABASE_HOST -cnotmatch '^[a-zA-Z0-9._:-]+$' -or $env:DATABASE_NAME -cnotmatch '^[a-zA-Z0-9_-]+$' -or $env:DATABASE_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:DATABASE_PORT -gt 65535) { throw 'Invalid PostgreSQL connection.' }
-    if ($env:DATABASE_SSL_MODE -cnotin @('disable','prefer','require','verify-ca','verify-full')) { throw 'Invalid DATABASE_SSL_MODE.' }
-    if ($env:DATABASE_SSL_MODE -like 'verify-*') {
-        Assert-Setting DATABASE_SSL_ROOT_CERT
-        if (-not (Test-Path -LiteralPath $env:DATABASE_SSL_ROOT_CERT -PathType Leaf)) { throw 'Invalid DATABASE_SSL_ROOT_CERT.' }
-    }
-    if ($env:CACHE_TYPE -eq 'redis') {
-        Assert-Setting REDIS_HOST
-        Assert-Setting REDIS_PASSWORD
-        if ($env:REDIS_PORT -notmatch '^[1-9][0-9]{0,4}$' -or [int]$env:REDIS_PORT -gt 65535) { throw 'Invalid REDIS_PORT.' }
-    } elseif ($env:CACHE_TYPE -ne 'database') { throw 'Invalid CACHE_TYPE.' }
-    if ($env:ORACLE_ENABLED -eq 'true') {
-        foreach ($key in @('ORACLE_DATABASE_URL', 'ORACLE_DATABASE_USERNAME', 'ORACLE_DATABASE_PASSWORD')) { Assert-Setting $key }
-    } elseif ($env:ORACLE_ENABLED -ne 'false') { throw 'Invalid ORACLE_ENABLED.' }
-    if ($env:PYTHON_SERVICE_ENABLED -eq 'true') {
-        Assert-Setting PYTHON_SERVICE_BASE_URL
-        Assert-Setting PYTHON_SERVICE_INTERNAL_TOKEN
-    } elseif ($env:PYTHON_SERVICE_ENABLED -ne 'false') { throw 'Invalid PYTHON_SERVICE_ENABLED.' }
-    Assert-Setting PROJECT_ID
-    if ($null -ne $env:DATABASE_MIGRATION_MODE -and $env:DATABASE_MIGRATION_MODE -cnotin @('auto','validate','disabled')) { throw 'Invalid DATABASE_MIGRATION_MODE.' }
-    if ($env:AGENT_BRIDGE_ENABLED -eq 'true') {
-        Assert-Setting AGENT_BRIDGE_APP_ID
-        Assert-Setting AGENT_BRIDGE_TOKEN
-    } elseif ($env:AGENT_BRIDGE_ENABLED -ne 'false') { throw 'Invalid AGENT_BRIDGE_ENABLED.' }
-    if ($env:XJ_ENTRY_ENABLED -eq 'true') {
-        if ($env:AUTH_LOGIN_MODE -ne 'xinjing') { throw 'Invalid AUTH_LOGIN_MODE.' }
-        foreach ($key in @('XJ_PUBLIC_KEY_FILE','XJ_KID','XJ_AUDIENCE','XJ_RESOURCE_CODE')) { Assert-Setting $key }
-        if (-not (Test-Path -LiteralPath $env:XJ_PUBLIC_KEY_FILE -PathType Leaf)) { throw 'Invalid XJ_PUBLIC_KEY_FILE.' }
-        if ($env:XJ_FIRST_VISIT -cnotin @('pending','prelinked','base_role')) { throw 'Invalid XJ_FIRST_VISIT.' }
-        if ($env:XJ_FIRST_VISIT -eq 'base_role') { Assert-Setting XJ_BASE_ROLE_KEY }
-    } elseif ($env:XJ_ENTRY_ENABLED -ne 'false') { throw 'Invalid XJ_ENTRY_ENABLED.' }
-    if ($ReadOnly) { return }
-    if (-not $env:APP_UPLOAD_DIR) { $env:APP_UPLOAD_DIR = './.runtime/uploads' }
-    $directory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($env:APP_UPLOAD_DIR)
-    $null = [IO.Directory]::CreateDirectory($directory)
-    $probe = Join-Path $directory ([IO.Path]::GetRandomFileName())
-    $handle = [IO.FileStream]::new($probe, 'CreateNew', 'Write', 'None', 4096, 'DeleteOnClose')
-    $handle.Dispose()
+function Get-BackendListener([string]$Jar) {
+    if (-not (Test-Path -LiteralPath $Jar -PathType Leaf)) { throw 'Missing application JAR. Run service.ps1 build.' }
+    $listener = Invoke-Tool $script:Java @('-jar', $Jar, '--listener') -Capture
+    if ($listener -cnotmatch '^([a-zA-Z0-9_.:-]+) ([1-9][0-9]{0,4})$') { throw 'Invalid listener.' }
+    return @($Matches[1], [int]$Matches[2])
 }
 
 function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mode, [switch]$CheckRegistry) {
@@ -186,13 +100,14 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         }
         'check' {
             Assert-MavenInstalled
-            Assert-BackendConfiguration $Environment -ReadOnly
+            $null = Get-BackendListener $jar
             Write-Output 'Configuration and toolchain checked. Database and external resources not contacted.'
         }
         'install' {
             $inputs = Get-MavenInputs
             Save-MavenInputs 'installing'
             Invoke-Maven @('--update-snapshots', 'dependency:go-offline')
+            Invoke-Maven @('-Dmaven.test.skip=true', 'package')
             if ($inputs -cne (Get-MavenInputs)) { throw 'Maven inputs changed during install. Repeat installation.' }
             Save-MavenInputs $inputs
         }
@@ -210,8 +125,9 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         'start' {
             Remove-Item Env:FIRST_ADMIN_FILE -ErrorAction SilentlyContinue
             Invoke-Maven @('-Dmaven.test.skip=true', 'package')
-            Assert-BackendConfiguration $Environment
-            Start-OwnedService $script:Java @('-jar', (New-RunJar $jar)) $env:SERVER_HOST ([int]$env:SERVER_PORT) '/api/actuator/health/readiness' -Environment $Environment
+            $runJar = New-RunJar $jar
+            $bind, $port = Get-BackendListener $runJar
+            Start-OwnedService $script:Java @('-jar', $runJar) $bind $port '/api/actuator/health/readiness' -Environment $Environment
         }
         default { throw 'Unsupported action.' }
     }

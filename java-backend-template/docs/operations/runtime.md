@@ -2,10 +2,10 @@
 
 ## 运行前提
 
-- 使用 Java 17。Linux 原生脚本依赖 Bash、flock、setsid、ps、curl 和 /proc。源码构建还需 JDK 17、Maven 3.9.x 和可用的 Maven Central 或本地缓存。
+- 使用 Java 17。Linux 原生脚本依赖 Bash、flock、setsid、ps、curl 和 /proc。源码安装在依赖准备后构建用于离线预检的应用 JAR，增加一次本机打包。清理 target 后先运行 build 恢复制品。check 与常驻启动通过同一 JAR 读取声明和监听地址。源码构建还需 JDK 17、Maven 3.9.x 和可用的 Maven Central 或本地缓存。
 - 配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 - `APP_ENV=production`。生产声明默认监听 0.0.0.0:15011，可通过 `SERVER_HOST`、`SERVER_PORT` 指定生产对外监听 0.0.0.0 和端口。避免额外激活 Spring profile。context-path 固定为 `/api`。
-- 注入 `DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_SSL_MODE`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 和 `TOKEN_SECRET`。默认 `CACHE_TYPE=redis`，准备 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。新版受控迁移包含缓存表，外管需另行准备。Oracle 默认关闭，启用时配置 ORACLE_DATABASE_URL、ORACLE_DATABASE_USERNAME 和 ORACLE_DATABASE_PASSWORD。三套标准配置保留兼容外部 worker 的开关，未使用时显式设 `PYTHON_SERVICE_ENABLED=false`，启用时提供实际地址和共享令牌。
+- 注入 `DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_SSL_MODE`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 和 `TOKEN_SECRET`。默认 `CACHE_TYPE=redis`，准备 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。新版受控迁移包含缓存表，外管需另行准备。Oracle 默认关闭，启用时配置 ORACLE_DATABASE_URL、ORACLE_DATABASE_USERNAME 和 ORACLE_DATABASE_PASSWORD。`startup.json` 与 `.env.example`保留兼容外部 worker 的开关，未使用时显式设 `PYTHON_SERVICE_ENABLED=false`，启用时提供实际地址和共享令牌。
 - 按[独立网页配置](../project-guide.md#独立网页的本地登录)注入 AUTH_WEB_ORIGINS 和浏览器可见的 API 路径。生产模板不含默认来源。源码 Compose 读取宿主提供的变量，发布 Compose 支持纯注入或按需挂载 APP_ENV_FILE。Spring 启动时检查来源，脚本预检不能代替此项。
 - 原生生产启动前，将 `APP_UPLOAD_DIR` 指向已创建并允许服务用户写入的外置绝对路径。切换版本时复用同一目录，提前验证备份和恢复。镜像使用 UID/GID 10001:10001，持久卷挂载到 `/app/data`，保留同一 Compose 项目名和卷。日志目录单独配置，存储数据不得放入构建目录。
 

@@ -80,14 +80,11 @@ if [[ "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect
   exec java -jar "$JAR" "--startup-action=$ACTION"
 fi
 if [[ "$ACTION" == check ]]; then
-  validate_runtime
   if [[ -f pom.xml ]]; then
     check_toolchain
     [[ -f "$RUNTIME/maven-inputs" && "$(maven_inputs)" == "$(<"$RUNTIME/maven-inputs")" ]] || fail 'Run bash service.sh install first.'
-  else check_java; fi
-  if [[ "$ENVIRONMENT" == production ]]; then
-    [[ -f pom.xml || -s app.jar ]] || fail 'Missing app.jar.'
-  fi
+  else check_java; JAR=app.jar; fi
+  validate_runtime
   echo 'Configuration and toolchain checked. Database and external resources not contacted.'
   exit 0
 fi

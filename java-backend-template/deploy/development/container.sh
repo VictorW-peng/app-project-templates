@@ -3,6 +3,7 @@
 set -euo pipefail
 fail() { echo "$*" >&2; exit 1; }
 ENVIRONMENT=local
+JAR=./app.jar
 source ./runtime.sh
 validate_runtime development
 [[ -r ./app.jar ]] || fail "Missing application JAR."

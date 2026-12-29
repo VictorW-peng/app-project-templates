@@ -15,6 +15,12 @@ public class AppApplication
     public static void main(String[] args)
     {
         var settings = com.app.startup.StartupEnvironment.load();
+        if (args.length == 1 && args[0].equals("--listener"))
+        {
+            com.app.startup.StartupEnvironment.checkPaths(settings);
+            System.out.println(settings.get("SERVER_HOST") + " " + settings.get("SERVER_PORT"));
+            return;
+        }
         if (args.length == 1 && args[0].startsWith("--startup-action="))
         {
             System.exit(com.app.startup.StartupCommand.run(args[0].substring("--startup-action=".length())));

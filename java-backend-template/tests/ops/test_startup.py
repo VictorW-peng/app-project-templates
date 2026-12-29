@@ -21,6 +21,9 @@ class StartupTests(unittest.TestCase):
                 (root / folder).mkdir()
                 name = "maven-settings.xml" if folder == ".mvn" else "pom.xml"
                 shutil.copy(ROOT / folder / name, root / folder / name)
+            jar = Path("app-server/target/java-backend-template.jar")
+            (root / jar.parent).mkdir()
+            shutil.copy(ROOT / jar, root / jar)
             private = "TOKEN_SECRET=fixture\nDATABASE_PASSWORD=fixture\nDATABASE_USERNAME=app\n"
             (root / ".env.local").write_text(private)
             command = (["pwsh", "-NoProfile", "-File", "service.ps1"] if os.name == "nt"
@@ -55,6 +58,13 @@ class StartupTests(unittest.TestCase):
                     cwd=root, env=env, check=True)
             installed = snapshot()
             check(0)
+            check(0, SERVER_HOST="192.168.10.25")
+            declaration = json.loads((root / "startup.json").read_bytes())
+            declaration["business_inputs"] = [dict(declaration["inputs"][0], key="BIZ_TOKEN", defaults={})]
+            (root / "startup.json").write_text(json.dumps(declaration))
+            self.assertIn("BIZ_TOKEN", check(1))
+            check(0, BIZ_TOKEN="fixture")
+            shutil.copy(ROOT / "startup.json", root)
             pom = root / "app-core/pom.xml"
             original = pom.read_bytes()
             pom.write_bytes(original + b" ")
