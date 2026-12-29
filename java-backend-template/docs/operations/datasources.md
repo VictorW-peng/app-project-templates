@@ -4,7 +4,7 @@
 
 ## 配置与启用
 
-`application-datasource.yml` 保存配置映射，`.env.local`、`.env.production` 提供变量契约。只有 `ORACLE_ENABLED=true` 才会创建 Oracle 连接池；关闭时无需 Oracle 地址或凭据。
+`application-datasource.yml` 保存配置映射，`startup.json` 和 `.env.example` 提供变量契约。只有 `ORACLE_ENABLED=true` 才会创建 Oracle 连接池；关闭时无需 Oracle 地址或凭据。
 
 | 环境变量 | 默认值 | 用途/要求 |
 | --- | --- | --- |

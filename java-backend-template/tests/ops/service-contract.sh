@@ -8,10 +8,10 @@ mkdir -p "$fixture/scripts/linux"
 cp service.sh "$fixture/"
 cp scripts/linux/service.sh "$fixture/scripts/linux/"
 cat > "$fixture/scripts/linux/project.sh" <<'PROJECT'
-validate_runtime() { echo "$VALUE"; }
+validate_runtime() { echo "${VALUE-default}"; }
 check_java() { :; }
 project_install() { echo "$ENVIRONMENT"; }
-project_prepare() { load_env "$ROOT/.env.$ENVIRONMENT"; echo "$VALUE"; }
+project_prepare() { echo "${VALUE-default}"; }
 project_build() { echo "$ENVIRONMENT"; }
 project_verify() { exit 9; }
 project_clean() { touch "$ROOT/cleaned"; }
@@ -38,9 +38,9 @@ reject status test
 [[ "$(bash service.sh build)" == production ]]
 [[ "$(bash service.sh build test)" == test ]]
 printf '%s\n' 'VALUE=base' 'LITERAL=$(touch executed)' > .env.production
-echo 'VALUE=override' > .env.production.local
+echo 'VALUE=private' > .env.production
 echo fixture > app.jar
-[[ "$(env -u VALUE bash service.sh check production)" == override* ]]
+[[ "$(env -u VALUE bash service.sh check production)" == default* ]]
 [[ "$(VALUE=process bash service.sh check production)" == process* ]]
 [[ ! -e executed ]]
 # The public machine protocol must never forward child output or diagnostics.
@@ -60,7 +60,7 @@ esac
 STUB
 chmod +x bin/java
 export PATH="$PWD/bin:$PATH"
-printf '%s\n' APP_ENV=local APP__ENV=local VALUE=private-noise > .env.local
+printf '%s\n' VALUE=private-noise > .env.local
 for action in check prepare admin-init db-inspect db-validate db-prepare db-migrate; do
   rc=0
   result=$(bash service.sh "$action" local --json 2>&1) || rc=$?

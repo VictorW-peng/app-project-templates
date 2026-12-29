@@ -23,8 +23,8 @@ Spring Boot 4 应用后端模板：认证基座 + `app-business` 业务承载。
 
 | 文件 | 用途 |
 | --- | --- |
-| `.env.local` / `.env.test` / `.env.production` | 可提交的三套默认值和占位配置，选择环境前核对资源地址与命名空间 |
-| `.env.<环境>.local` | Git 忽略的本机覆盖，不入包；进程变量、同环境覆盖、`.env.private`、标准文件依次取值 |
+| startup.json 和 .env.example | 公开声明与开发样例，真实输入只在本机或运行环境提供 |
+| .env.<环境> | 仅本服务的私有输入，进程值优先，缺省使用声明中的安全值 |
 | app-server/src/main/resources/application.yml | 基座公共配置 |
 | application-datasource.yml | 数据源公共装配 |
 | application-local.yml / application-test.yml / application-production.yml | 环境配置；test/production 默认关闭 Swagger |

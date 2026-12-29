@@ -16,4 +16,4 @@ Blocked by: 08 Java 核准与 Flyway
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+Windows JDK17 service.ps1 build local 与 verify 通过，check_delivery.py 核验打包 JAR、DBA 导出和 Compose 静态边界。app_loginj 真实 HTTP 检查在 PATH 的 JDK21 通过两轮冷启动、三头、子路径 Cookie、me、注销及撤销，Windows 启动器残留已核实并清理，测试改为直接用 JAVA_HOME。Linux 实际镜像分层、systemd、发布待验。

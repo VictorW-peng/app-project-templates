@@ -4,7 +4,7 @@
 
 ## 当前实现
 
-- [首次启动与生产交付](startup.md)提供独立迁移和显式 auto。2026-12-29 Windows 派生布局 verify 146 项，跳过 6 项，未失败。真实 PG17 验证分权首迁、框架 3 到 4 与业务流协同升级、中断续迁、菜单只读授权、工装查询及撤权即时生效。Windows CRLF 资源经 JAR 首迁写入的三个共享函数体与受审 LF 正文一致。JAR 内修订与 DBA 审阅导出一致。WSL 控制契约与 Compose 配置检查通过，发布夹具缺 Git 跳过。
+- [首次启动与生产交付](startup.md)改为单账号、v2 项目登记，独立变更或显式 auto 可在已绑定只读目标上执行。2026-12-29 Windows JDK 17 构建和 verify 通过，审阅导出对照 JAR 一致。PG17 专库验证首迁、首管、并发只读绑定和目标拒绝。登录夹具用 JDK 21 实测纯注入、显式文件、Cookie、me、退出和撤销。Linux 镜像与 systemd 待验。
 
 - Spring Boot 4 认证基座保留五个 Maven 模块、`/api/auth/*`、PostgreSQL 主库、可选 Oracle 和 Redis 或数据库缓存。新版 PostgreSQL 使用受控 Flyway 修订，Oracle 和外管模式仍由 DBA 独立负责结构与种子。
 - 统一入口 `service.sh` 和 `service.ps1` 管理开发 JAR。Linux 支持生产检查和运行，交付 `app.jar`。Dockerfile 从父子 POM 和源码构建，容器使用 JRE 17、15011 端口和 `/app/data` 持久卷。
@@ -16,7 +16,7 @@
 
 ## 最近验证
 
-- 2026-12-28，Windows 独立临时专库从空库 prepare、受控首管重跑、登录、me、退出及旧会话拒绝通过。另验结构已就绪后用 admin-init 恢复。Windows local 下以生产分权方式实测 db-migrate 和运行账号登录，派生业务升级只读拒绝旧版、升级后原首管保留、业务新增表按清单授权。真实芯境、Redis、Linux 生产未验。
+- 平台使用 3782c5d 配套 Agent 84a0e92 实测先后登记、首管、只读重启、登录与无模型分支。
 
 - 2026-12-28，Windows JDK 17，Flyway 11.14.1 在 PostgreSQL 17 专库完成三版首迁与重跑，只读检查历史、角色和待开通状态。构建 JAR 的 production 双账号短任务与接收端已在 PG17 验证，拒绝缺凭据与旧交接。Linux 原生托管与容器运行待验。
 
@@ -33,7 +33,7 @@
 
 ## 待验收
 
-- 新版 PostgreSQL 迁移的生产和跨仓验收待完成。
+- 最新提交的跨仓组合与 Linux 实际生产托管路径待验。
 
 - 选装芯境还需平台核验数据库并发、首管通道、真实首跳与公钥部署、代理日志保护和跨站新标签页。
 - 选装助手还需核验 DBA 权限增量、应用与环境绑定、代理隔离、真实会话及跨服务运行和历史复核。

@@ -77,7 +77,7 @@ app-business 已完成父 POM 的 modules/dependencyManagement 注册与 server 
 | 日志 | 普通业务开发入口 | 现有处理与配置位置 |
 | --- | --- | --- |
 | 应用授权与示例访问 | 在管理 Service 事务内或只读示例入口调用 AccessAudit | AccessAuditImpl 同步写 sys_oper_log，失败和拒绝使用独立事务 |
-| 程序运行与排障日志 | 在所属 Service/集成适配器用 SLF4J `Logger` 参数化记录必要上下文 | `app-server/src/main/resources/application.yml` 定义文件位置和结构化格式；`application-local.yml`、`application-test.yml`、`application-production.yml` 控制环境级别与格式；变量说明在工程根 `.env.local`、`.env.test`、`.env.production`，完整约定见[可观测性文档](operations/observability.md) |
+| 程序运行与排障日志 | 在所属 Service/集成适配器用 SLF4J `Logger` 参数化记录必要上下文 | `app-server/src/main/resources/application.yml` 定义文件位置和结构化格式；`application-local.yml`、`application-test.yml`、`application-production.yml` 控制环境级别与格式；变量说明在工程根 `.env.example` 和 `startup.json`，完整约定见[可观测性文档](operations/observability.md) |
 | 登录日志 | 一般业务不写；沿用基座认证流程 | AccessAudit 写登录日志表，与普通操作审计分开 |
 
 本工程当前使用白名单审计。禁止记录请求响应正文、原始异常、密码或凭据。审计字段和失败处理见[接口规范](api.md#8-操作日志)。

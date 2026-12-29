@@ -3,10 +3,10 @@
 ## 运行前提
 
 - 使用 Java 17。Linux 原生脚本依赖 Bash、flock、setsid、ps、curl 和 /proc。源码构建还需 JDK 17、Maven 3.9.x 和可用的 Maven Central 或本地缓存。
-- 配置依次采用进程变量、同环境本机覆盖、`.env.private` 和 `.env.<环境>`。按数据读取配置。正式包只带生产默认值，真实配置由进程环境或只读挂载提供。不得把密码写入 JDBC 地址或命令参数。
-- `APP_ENV=production`。原生默认监听 127.0.0.1:15011，可通过 `SERVER_ADDRESS`、`SERVER_PORT` 指定生产对外监听 0.0.0.0 和端口。避免额外激活 Spring profile。context-path 固定为 `/api`。
-- 注入 `DATABASE_URL`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 和 `TOKEN_SECRET`。默认 `CACHE_TYPE=redis`，准备 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。新版受控迁移包含缓存表，外管需另行准备。Oracle 默认关闭，启用时配置 ORACLE_DATABASE_URL、ORACLE_DATABASE_USERNAME 和 ORACLE_DATABASE_PASSWORD。三套标准配置保留兼容外部 worker 的开关，未使用时显式设 `PYTHON_SERVICE_ENABLED=false`，启用时提供实际地址和共享令牌。
-- 按[独立网页配置](../project-guide.md#独立网页的本地登录)注入 AUTH_WEB_ORIGINS 和浏览器可见的 API 路径。生产模板不含默认来源。源码 Compose 读取宿主提供的变量，发布 Compose 使用 APP_ENV_FILE。Spring 启动时检查来源，脚本预检不能代替此项。
+- 配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
+- `APP_ENV=production`。生产声明默认监听 0.0.0.0:15011，可通过 `SERVER_HOST`、`SERVER_PORT` 指定生产对外监听 0.0.0.0 和端口。避免额外激活 Spring profile。context-path 固定为 `/api`。
+- 注入 `DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_SSL_MODE`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 和 `TOKEN_SECRET`。默认 `CACHE_TYPE=redis`，准备 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。新版受控迁移包含缓存表，外管需另行准备。Oracle 默认关闭，启用时配置 ORACLE_DATABASE_URL、ORACLE_DATABASE_USERNAME 和 ORACLE_DATABASE_PASSWORD。三套标准配置保留兼容外部 worker 的开关，未使用时显式设 `PYTHON_SERVICE_ENABLED=false`，启用时提供实际地址和共享令牌。
+- 按[独立网页配置](../project-guide.md#独立网页的本地登录)注入 AUTH_WEB_ORIGINS 和浏览器可见的 API 路径。生产模板不含默认来源。源码 Compose 读取宿主提供的变量，发布 Compose 支持纯注入或按需挂载 APP_ENV_FILE。Spring 启动时检查来源，脚本预检不能代替此项。
 - 原生生产启动前，将 `APP_UPLOAD_DIR` 指向已创建并允许服务用户写入的外置绝对路径。切换版本时复用同一目录，提前验证备份和恢复。镜像使用 UID/GID 10001:10001，持久卷挂载到 `/app/data`，保留同一 Compose 项目名和卷。日志目录单独配置，存储数据不得放入构建目录。
 
 ## 可选芯境部署
@@ -29,9 +29,9 @@ bash service.sh run production
 
 ## 镜像与验收
 
-初始化器生成的开发 Compose 须显式选择 `build.target: development`。由 Compose 先加载公开 `.env.local`，再读取可选的私有 `.env.local.local`。开发组合固定 `APP_ENV=local`、`SERVER_ADDRESS=0.0.0.0` 和容器端口 15011，仅发布到宿主 127.0.0.1。外部端口变化时核对浏览器使用的 `AUTH_WEB_ORIGINS` 与 `AUTH_COOKIE_PATH`。原生 local 仍只监听回环。
+开发 Compose 选用 development 阶段，设置 APP_ENV=local、APP_CONTAINER=1、SERVER_HOST=0.0.0.0，端口仅发布到宿主回环。只挂本组件 .env.local 到 /run/config/local.env 并以 APP_ENV_FILE 选中。仅文件给出的数据库回环地址转换为 host.docker.internal，显式进程值优先，空值会阻断启动。常驻目标目录 /app/.startup/targets 只读，首次核准与重绑在专用短动作中另加 -f compose.prepare.yaml。实际容器路由须单独核准。
 
-公开默认中的数据库和 Redis 地址指向回环，占位口令无法通过预检。通过 Compose 运行时覆盖注入容器可达的 `DATABASE_URL`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 和 `TOKEN_SECRET`。默认 Redis 还需提供 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`，或由 DBA 预建缓存表后设置 `CACHE_TYPE=database`。开发容器支持 `check`，不测试实际连接。开发入口固定使用 local，默认构建和本工程 `compose.yaml` 仍使用末尾的 production 入口 `runtime`。
+开发默认数据库缓存。选 Redis 时另提供容器可达的 Redis 地址和凭据。Java 登录签名需要 TOKEN_SECRET。
 
 在源码目录可执行 `docker build -t java-backend-template:local .`，Dockerfile 按指定版本组合 Maven 和 JDK，先处理 POM 再编译应用。构建不需要数据库、Git 或已构建的 JAR。仅在注入获准配置后执行 `docker compose run --rm --no-deps app check` 和 `docker compose up -d --build`。本地 Compose 默认不接入外部 Python worker，固定容器监听 0.0.0.0:15011，仅映射宿主回环。正式部署使用版本包内的 Compose 和部署脚本。
 

@@ -27,7 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 COPY scripts/linux/runtime.sh ./
 RUN mkdir -p data .runtime/logs && chown -R 10001:10001 data .runtime
 COPY --from=builder /build/app-server/target/java-backend-template.jar ./app.jar
-ENV SERVER_ADDRESS=0.0.0.0 SERVER_PORT=15011 APP_UPLOAD_DIR=/app/data
+COPY startup.json ./
+ENV APP_CONTAINER=1 SERVER_HOST=0.0.0.0 SERVER_PORT=15011 APP_UPLOAD_DIR=/app/data
 USER 10001:10001
 EXPOSE 15011
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=3 \

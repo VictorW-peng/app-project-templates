@@ -34,4 +34,4 @@
 
 Oracle 扩展库使用独立 Druid 池及 Oracle SQL 检查，默认不创建；启用后的数据库健康检查会获取连接，因此 Oracle 故障会影响总体健康及 readiness。Oracle 的连接数和超时独立使用 `ORACLE_*` 变量，慢 SQL 阈值沿用 `DB_SLOW_SQL_MILLIS`；配置与事务限制见 [`多数据源接入`](datasources.md)。
 
-Spring Boot 使用优雅停机，默认等待 30 秒；异步线程池也等待在途任务。Tomcat、Druid、异步和调度线程池参数均可通过 `.env.local` 中列出的环境变量调整。默认值只是开发基线，生产值必须结合容器 CPU/内存、数据库连接上限和压测结果确定。
+Spring Boot 使用优雅停机，默认等待 30 秒；异步线程池也等待在途任务。Tomcat、Druid、异步和调度线程池参数均可通过 `.env.example` 中列出的环境变量调整。默认值只是开发基线，生产值必须结合容器 CPU/内存、数据库连接上限和压测结果确定。

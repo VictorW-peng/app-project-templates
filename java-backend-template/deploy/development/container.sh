@@ -8,7 +8,7 @@ validate_runtime development
 [[ -r ./app.jar ]] || fail "Missing application JAR."
 case "${1-run}" in
   check) exit 0 ;;
-  db-inspect|db-validate|db-prepare|admin-init|prepare) exec java -jar ./app.jar "--startup-action=$1" ;;
-  run) exec java -jar ./app.jar --spring.profiles.active=local ;;
+  db-inspect|db-validate|db-prepare|db-migrate|admin-init|prepare) exec java -jar ./app.jar "--startup-action=$1" ;;
+  run) exec java -jar ./app.jar ;;
   *) fail "Use run or check." ;;
 esac

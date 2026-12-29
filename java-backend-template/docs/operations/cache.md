@@ -18,10 +18,10 @@ database 模式不会创建 Redis 客户端，不需要 Redis 地址或密码，
 
 1. 新建环境先由 DBA 执行 [完整初始化](../database/postgresql-schema-and-seed.template.sql)，其中已包含缓存表，无需单独建表 SQL。表应由应用账号拥有，或由 DBA 授予 SELECT、INSERT、UPDATE、DELETE 权限。应用和工程脚本不会自动建表。
 2. 在维护窗口停止全部后端实例，设置 `CACHE_TYPE=database`。
-3. 设置新的 `CACHE_KEY_PREFIX`，同一应用所有实例保持一致。主库连接沿用 DATABASE_URL、DATABASE_USERNAME、DATABASE_PASSWORD。
+3. 设置新的 `CACHE_KEY_PREFIX`，同一应用所有实例保持一致。主库连接沿用 [首次启动](../startup.md) 的 DATABASE_* 字段。
 4. 所有实例使用对应环境的 `bash service.sh start local` 或生产启动流程启动，检查 readiness、登录、退出、字典和参数缓存刷新。
 
-源码中的 `.env.local` / `.env.production` 保持默认 Redis；只有修改开关并重启才切换。
+本地默认数据库缓存，测试和生产默认 Redis。显式选择后重启生效。
 
 ## 配置契约
 
