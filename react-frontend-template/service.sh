@@ -19,18 +19,19 @@ EOF
 invalid() { usage >&2; exit 2; }
 ACTION="${1:-help}"
 if (($#)); then shift; fi
-ENVIRONMENT=local
+ENVIRONMENT=${APP_ENV-local}
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
   run|start|restart|build|check)
     (( $# <= 1 )) || invalid
     if [[ "$ACTION" == build ]]; then
-      ENVIRONMENT=production
+      ENVIRONMENT=${APP_ENV-production}
       if (($#)); then BUILD_ENV_EXPLICIT=1; fi
     fi
     if (($#)); then ENVIRONMENT="$1"; fi
-    [[ "$ENVIRONMENT" =~ ^(local|test|production)$ ]] || invalid
+    [[ "$ENVIRONMENT" =~ ^(local|test|production)$ && "${APP_ENV-$ENVIRONMENT}" == "$ENVIRONMENT" ]] || invalid
+    export APP_ENV="$ENVIRONMENT"
     [[ "$ACTION" != check || "$ENVIRONMENT" == production ]] || invalid ;;
   install)
     if [[ "${1:-}" == production ]]; then ENVIRONMENT=production; shift; fi
@@ -44,6 +45,10 @@ if [[ "$ACTION" == logs ]]; then
   exec tail -n 100 -f -- "$CONTROL_LOG_FILE"
 fi
 lock_runtime
+if [[ "$ACTION" =~ ^(status|start|restart|run)$ && -e "$PID_FILE" ]]; then
+  record
+  if [[ ! -d "/proc/$leader" ]] && ! kill -0 -- "-$leader" 2>/dev/null; then stop_managed; fi
+fi
 case "$ACTION" in
   stop) stop_managed ;;
   status)

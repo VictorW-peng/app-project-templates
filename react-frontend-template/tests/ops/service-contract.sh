@@ -9,7 +9,7 @@ cp service.sh "$fixture/"
 cp scripts/linux/service.sh "$fixture/scripts/linux/"
 cat > "$fixture/scripts/linux/project.sh" <<'PROJECT'
 project_install() { echo "$ENVIRONMENT"; }
-project_prepare() { load_env "$ROOT/.env.$ENVIRONMENT"; echo "$VALUE"; }
+project_prepare() { echo "${VALUE-default}"; }
 project_build() { echo "$ENVIRONMENT"; }
 project_verify() { exit 9; }
 project_clean() { touch "$ROOT/cleaned"; }
@@ -36,8 +36,8 @@ reject status test
 [[ "$(bash service.sh build)" == production ]]
 [[ "$(bash service.sh build test)" == test ]]
 printf '%s\n' 'VALUE=base' 'LITERAL=$(touch executed)' > .env.production
-echo 'VALUE=override' > .env.production.local
-[[ "$(env -u VALUE bash service.sh check production)" == override* ]]
+echo 'VALUE=private' > .env.production
+[[ "$(env -u VALUE bash service.sh check production)" == default* ]]
 [[ "$(VALUE=process bash service.sh check production)" == process* ]]
 [[ ! -e executed ]]
 # Concurrent operations must not enter the project action.

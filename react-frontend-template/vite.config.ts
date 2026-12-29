@@ -3,7 +3,6 @@ import path from 'node:path';
 import { request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import {
@@ -94,7 +93,7 @@ export function forwardEntry(
   return true;
 }
 
-function runtimeConfigPlugin(environment: string, base: string, target: string): Plugin {
+function runtimeConfigPlugin(environment: string, base: string, target: string, project: string): Plugin {
   const configPath = path.join(
     frontendRoot,
     'runtime-config',
@@ -140,6 +139,11 @@ function runtimeConfigPlugin(environment: string, base: string, target: string):
         next();
       });
       server.middlewares.use(`${base}runtime-config.json`, (_request, response) => {
+        if (environment !== 'production') {
+          response.setHeader('X-App-Project', project);
+          response.setHeader('X-App-Env', environment);
+          response.setHeader('X-App-Service', 'react-frontend');
+        }
         response.statusCode = 200;
         response.setHeader('Content-Type', 'application/json; charset=utf-8');
         response.setHeader('Cache-Control', 'no-store');
@@ -149,23 +153,55 @@ function runtimeConfigPlugin(environment: string, base: string, target: string):
   };
 }
 
-export default defineConfig(({ mode }) => {
-  const environment = process.env.APP_ENV ?? (supportedEnvironments.has(mode) ? mode : 'local');
-  if (!supportedEnvironments.has(environment)) {
-    throw new Error(`Unsupported APP_ENV: ${environment}`);
+function inputs(environment: string, build: boolean): Record<string, string> {
+  const schema = JSON.parse(fs.readFileSync(path.join(frontendRoot, 'startup.json'), 'utf8'));
+  if (schema.schema_version !== 2 || schema.template !== 'react-frontend') throw new Error('Invalid startup.json.');
+  const file = new Map<string, string>();
+  const external = process.env.APP_ENV_FILE;
+  const source = path.resolve(frontendRoot, external ?? '.env.' + environment);
+  if (!build && (external !== undefined || (environment !== 'production' && fs.existsSync(source)))) {
+    if (!fs.lstatSync(source).isFile()) throw new Error('Invalid APP_ENV_FILE.');
+    const data = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+      .decode(fs.readFileSync(source)).replaceAll('\r\n', '\n');
+    if (data.startsWith('\ufeff') || data.includes('\0') || data.includes('\r')) {
+      throw new Error('Invalid environment file.');
+    }
+    for (const line of data.split('\n')) {
+      if (/^[ \t]*(#|$)/.test(line)) continue;
+      const entry = /^[ \t]*([A-Z][A-Z0-9_]*)[ \t]*=(.*)$/.exec(line);
+      if (!entry || file.has(entry[1]) || ['APP_ENV', 'APP_ENV_FILE', 'FIRST_ADMIN_FILE'].includes(entry[1])) {
+        throw new Error('Invalid or duplicate configuration key.');
+      }
+      let value = entry[2].replace(/^[ \t]+|[ \t]+$/g, '');
+      if (value.startsWith('"') || value.startsWith("'")) {
+        if (value.length < 2 || !value.endsWith(value[0])) throw new Error('Unmatched quote.');
+        value = value.slice(1, -1);
+      }
+      file.set(entry[1], value);
+    }
   }
-  // Vite normally loads .env.local in every mode. Here it is exclusively the local environment.
-  const values = parseEnv(fs.readFileSync(path.join(frontendRoot, `.env.${environment}`), 'utf8'));
-  for (const file of ['.env.private', `.env.${environment}.local`]) {
-    const source = path.join(frontendRoot, file);
-    if (fs.existsSync(source)) Object.assign(values, parseEnv(fs.readFileSync(source, 'utf8')));
+  const values: Record<string, string> = {};
+  for (const { key, defaults, empty_allowed } of schema.inputs) {
+    const value = build && key !== 'PUBLIC_PATH'
+      ? defaults[environment]
+      : process.env[key] ?? file.get(key) ?? defaults[environment];
+    if (value === '' && !empty_allowed) throw new Error('Empty ' + key);
+    if (value !== undefined) values[key] = value;
   }
-  Object.assign(values, process.env);
-  if (values.APP_ENV !== environment) throw new Error('Conflicting APP_ENV.');
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(values.PROJECT_ID)
+    || !/^[a-zA-Z0-9._:-]+$/.test(values.SERVER_HOST)
+    || !/^[1-9]\d{0,4}$/.test(values.SERVER_PORT)) throw new Error('Invalid project or listener.');
+  return values;
+}
 
-  const port = Number(values.FRONTEND_PORT ?? 15010);
+export default defineConfig(({ mode, command }) => {
+  const environment = process.env.APP_ENV ?? (supportedEnvironments.has(mode) ? mode : 'local');
+  if (!supportedEnvironments.has(environment)) throw new Error('Unsupported APP_ENV.');
+  const values = inputs(environment, command === 'build');
+
+  const port = Number(values.SERVER_PORT ?? 15010);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('FRONTEND_PORT must be an integer between 1 and 65535.');
+    throw new Error('SERVER_PORT must be an integer between 1 and 65535.');
   }
   const apiProxyTarget = values.API_PROXY_TARGET ?? 'http://127.0.0.1:15011';
   const agentProxyTarget = values.AGENT_PROXY_TARGET;
@@ -194,6 +230,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: paths.base,
     envDir: false,
+    envPrefix: [],
     resolve: {
       alias: { '@': path.resolve(frontendRoot, 'src') },
       dedupe: ['react', 'react-dom', 'antd', 'react-markdown'],
@@ -218,7 +255,7 @@ export default defineConfig(({ mode }) => {
         },
       },
       react(),
-      runtimeConfigPlugin(environment, paths.base, apiProxyTarget),
+      runtimeConfigPlugin(environment, paths.base, apiProxyTarget, values.PROJECT_ID),
     ],
     build: {
       manifest: true,
@@ -246,7 +283,7 @@ export default defineConfig(({ mode }) => {
     server: {
       // The Windows controller exclusively owns control.lock while probing Vite.
       watch: { ignored: ['**/.runtime/**'] },
-      host: values.FRONTEND_HOST ?? '127.0.0.1',
+      host: values.SERVER_HOST ?? '127.0.0.1',
       port,
       strictPort: true,
       proxy,

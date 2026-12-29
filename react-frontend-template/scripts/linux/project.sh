@@ -53,18 +53,18 @@ project_build() {
 }
 
 project_prepare() {
-    load_env "$ROOT/.env.$ENVIRONMENT"
-    [[ ${APP_ENV:-} == "$ENVIRONMENT" ]] || fail "Conflicting APP_ENV."
-    SERVICE_HOST=${FRONTEND_HOST:-127.0.0.1}
-    SERVICE_PORT=${FRONTEND_PORT:-15010}
-    export FRONTEND_HOST="$SERVICE_HOST" FRONTEND_PORT="$SERVICE_PORT"
+    export APP_ENV="$ENVIRONMENT"
     if [[ $ENVIRONMENT == production ]]; then
-        sh deploy/nginx/start.sh check
+        local listener
+        listener=$(sh deploy/nginx/start.sh check)
+        read -r SERVICE_HOST SERVICE_PORT <<< "$listener"
         COMMAND=(nginx -p "$ROOT/" -c .runtime/nginx/site.conf -e stderr)
         HEALTH_PATH="$(<dist/PUBLIC_PATH)runtime-config.json"
     else
         frontend_ready
-        HEALTH_PATH=$(node scripts/check-dev.mjs)
+        local listener
+        listener=$(node scripts/check-dev.mjs)
+        read -r SERVICE_HOST SERVICE_PORT HEALTH_PATH <<< "$listener"
         COMMAND=(node node_modules/vite/bin/vite.js --strictPort)
     fi
 }

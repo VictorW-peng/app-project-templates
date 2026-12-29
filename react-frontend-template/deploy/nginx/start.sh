@@ -8,11 +8,35 @@ case "${1:-}" in run|check) ;; *) fail 'Expected run or check.' ;; esac
 [ -s dist/index.html ] && [ -s dist/integration/manifest.json ] ||
     fail 'Missing frontend assets.'
 BASE=$(cat dist/PUBLIC_PATH)
-FRONTEND_HOST=${FRONTEND_HOST:-127.0.0.1}
-FRONTEND_PORT=${FRONTEND_PORT:-15010}
-API_PROXY_TARGET=${API_PROXY_TARGET:-http://127.0.0.1:15011}
-AGENT_PROXY_TARGET=${AGENT_PROXY_TARGET:-}
-export BASE FRONTEND_HOST FRONTEND_PORT API_PROXY_TARGET AGENT_PROXY_TARGET
+# Parse only the selected file, without shell expansion or Compose interpolation.
+file=/dev/null
+if [ "${APP_ENV_FILE+x}" ]; then
+    [ -f "$APP_ENV_FILE" ] && [ -r "$APP_ENV_FILE" ] && [ ! -L "$APP_ENV_FILE" ] || fail 'Invalid APP_ENV_FILE.'
+    file=$APP_ENV_FILE
+fi
+settings=$(jq -c -n --rawfile data "$file" --slurpfile schema startup.json '
+  def trim: gsub("^[ \\t]+|[ \\t]+$"; "");
+  def unquote:
+    if startswith("\"") or startswith("\u0027") then
+      if length > 1 and .[0:1] == .[-1:] then .[1:-1] else error("Invalid quote") end
+    else . end;
+  ($data | gsub("\r\n"; "\n")) as $text |
+  if ($text | startswith("\ufeff") or test("[\r\u0000]")) then error("Invalid encoding") else . end |
+  (reduce ($text | split("\n")[] | trim | select(. != "" and (startswith("#") | not))) as $line
+    ({}; ($line | index("=")) as $i |
+      ($line[0:$i] | trim) as $k |
+      if ($i == null or ($k | test("^[A-Z][A-Z0-9_]*$") | not) or has($k) or
+          ($k | IN("APP_ENV","APP_ENV_FILE","FIRST_ADMIN_FILE"))) then error("Invalid key")
+      else .[$k] = ($line[$i+1:] | trim | unquote) end)) as $private |
+  reduce $schema[0].inputs[] as $item ({};
+    $item.key as $k | .[$k] = (env[$k] // $private[$k] // $item.defaults.production))
+') || fail 'Invalid configuration.'
+SERVER_HOST=$(printf %s "$settings" | jq -er .SERVER_HOST)
+SERVER_PORT=$(printf %s "$settings" | jq -er .SERVER_PORT)
+API_PROXY_TARGET=$(printf %s "$settings" | jq -er .API_PROXY_TARGET) || fail 'Provide API_PROXY_TARGET.'
+AGENT_PROXY_TARGET=$(printf %s "$settings" | jq -r '.AGENT_PROXY_TARGET // ""')
+unset settings
+export BASE SERVER_HOST SERVER_PORT API_PROXY_TARGET AGENT_PROXY_TARGET
 
 # Only allow validated literals in the generated Nginx directives.
 jq -e '
@@ -22,8 +46,8 @@ jq -e '
   .app.env == "production" and .permissions.localDefaults == [] and
   (.api.baseUrl | type == "string") and
   (env.BASE | test("^/([A-Za-z0-9_-]+/)*\\z")) and
-  (env.FRONTEND_HOST | test("^[A-Za-z0-9._-]+\\z")) and
-  (env.FRONTEND_PORT | port) and (env.API_PROXY_TARGET | origin) and
+  (env.SERVER_HOST | test("^[A-Za-z0-9._-]+\\z")) and
+  (env.SERVER_PORT | port) and (env.API_PROXY_TARGET | origin) and
   (env.AGENT_PROXY_TARGET == "" or (env.AGENT_PROXY_TARGET | origin))
 ' dist/runtime-config.json >/dev/null || fail 'Invalid production config, listener or proxy target.'
 
@@ -61,8 +85,10 @@ dir=.runtime/nginx
 mkdir -p "$dir"
 [ -z "$(find "$dir" -type l -print -quit)" ] || fail 'Unexpected link in nginx runtime directory.'
 conf="$dir/site.conf"
-envsubst '${BASE} ${FRONTEND_HOST} ${FRONTEND_PORT} ${API_PROXY_TARGET} ${AGENT_LOCATION} ${TLS_SETTINGS} ${XJ_GATE}' \
+envsubst '${BASE} ${SERVER_HOST} ${SERVER_PORT} ${API_PROXY_TARGET} ${AGENT_LOCATION} ${TLS_SETTINGS} ${XJ_GATE}' \
     < deploy/nginx/site.conf.template > "$conf.next"
 mv "$conf.next" "$conf"
+printf '%s\n' "$SERVER_PORT" > "$dir/port"
 nginx -t -p "$PWD/" -c "$conf" -e stderr
+printf '%s %s\n' "$SERVER_HOST" "$SERVER_PORT"
 if [ "$1" = run ]; then exec nginx -p "$PWD/" -c "$conf" -e stderr; fi

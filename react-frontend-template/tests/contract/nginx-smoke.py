@@ -44,7 +44,7 @@ def smoke(image, base, config, upstream):
     target = f"http://127.0.0.1:{upstream.server_port}"
     container = docker(
         "run", "-d", "--rm", "--pull=never", "--network=host",
-        "-e", "FRONTEND_HOST=127.0.0.1", "-e", f"FRONTEND_PORT={port}",
+        "-e", "SERVER_HOST=127.0.0.1", "-e", f"SERVER_PORT={port}",
         "-e", f"API_PROXY_TARGET={target}", "-e", f"AGENT_PROXY_TARGET={target}",
         "-v", f"{config}:/app/dist/runtime-config.json:ro", image,
     )

@@ -4,7 +4,7 @@
 
 需要 Nginx、jq 和 envsubst。默认端口 15010。核对 `dist/PUBLIC_PATH` 与实际站点路径，确认 `dist/runtime-config.json` 只包含公开配置，按环境设置 `API_PROXY_TARGET` 和可选的 `AGENT_PROXY_TARGET`。用站点路径下的 `runtime-config.json` 检查服务。
 
-检查 .env.production 的非敏感默认值，通过进程环境注入实际配置。禁止把真实凭据写回交付包。先在新目录完成安装和预检。
+检查 startup.json 声明，通过进程注入或 APP_ENV_FILE 指定本服务专用的可读文件。禁止把真实凭据写回交付包。先在新目录完成安装和预检。
 
 ```bash
 bash service.sh install production

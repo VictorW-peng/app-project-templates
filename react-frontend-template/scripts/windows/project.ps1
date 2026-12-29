@@ -63,13 +63,10 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         }
         'start' {
             Assert-NodeReady
-            Import-DataEnv (Join-Path $script:Root ".env.$Environment") -Required
-            if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
-            if (-not $env:FRONTEND_HOST) { $env:FRONTEND_HOST = '127.0.0.1' }
-            if (-not $env:FRONTEND_PORT) { $env:FRONTEND_PORT = '15010' }
-            $health = Invoke-Tool $script:Node @('scripts/check-dev.mjs') -Capture
+            $env:APP_ENV = $Environment
+            $listen, $port, $health = (Invoke-Tool $script:Node @('scripts/check-dev.mjs') -Capture).Trim().Split(' ')
             Start-OwnedService $script:Node @('node_modules/vite/bin/vite.js', '--strictPort') `
-                $env:FRONTEND_HOST ([int]$env:FRONTEND_PORT) -HealthPath $health -Environment $Environment
+                $listen ([int]$port) -HealthPath $health -Environment $Environment
         }
         'clean' { Remove-Outputs @('dist', '.vite', 'coverage', 'test-results', 'playwright-report', 'tsconfig.app.tsbuildinfo', 'tsconfig.node.tsbuildinfo'); Write-Output 'Frontend outputs cleaned; dependencies, configuration and runtime retained.' }
         default { throw 'Unsupported action.' }

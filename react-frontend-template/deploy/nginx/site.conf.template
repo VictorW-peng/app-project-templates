@@ -15,7 +15,7 @@ http {
     scgi_temp_path .runtime/nginx/scgi;
 
     server {
-        listen ${FRONTEND_HOST}:${FRONTEND_PORT};
+        listen ${SERVER_HOST}:${SERVER_PORT};
         root dist;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

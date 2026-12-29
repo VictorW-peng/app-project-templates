@@ -105,7 +105,7 @@ describe('project scaffold shape', () => {
       'tsconfig.build.json',
       'vite.config.ts',
       'index.html',
-      '.env.production',
+      'startup.json',
     ]);
     checkInputs(beforeBuild, 'scripts/', [
       'scripts/check-bundle-budget.mjs',

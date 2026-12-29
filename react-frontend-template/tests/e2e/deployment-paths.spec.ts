@@ -10,7 +10,11 @@ test('application prefix survives navigation and refresh', async ({ page }) => {
     (response) => new URL(response.url()).pathname === `${prefix}runtime-config.json`,
   );
   await page.goto(`${prefix}app`);
-  expect((await configResponse).headers()['content-type']).toContain('application/json');
+  const headers = (await configResponse).headers();
+  expect(headers['content-type']).toContain('application/json');
+  expect(headers['x-app-env']).toBe(process.env.APP_ENV ?? 'local');
+  expect(headers['x-app-project']).toBe(process.env.PROJECT_ID ?? 'react-frontend-template');
+  expect(headers['x-app-service']).toBe('react-frontend');
   await signIn(page);
   await expect(page.getByText('定位夹具')).toBeVisible();
   expect(

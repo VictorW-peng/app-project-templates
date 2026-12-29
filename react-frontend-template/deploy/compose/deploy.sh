@@ -38,20 +38,18 @@ verify_image() {
 }
 
 compose() {
-  docker compose --env-file /dev/null -p "$RELEASE_NAME" -f "$ROOT/compose.yaml" "$@"
+  local -a files=(-f "$ROOT/compose.yaml")
+  if [[ -v APP_ENV_FILE ]]; then
+    [[ "$APP_ENV_FILE" == /* && -f "$APP_ENV_FILE" && -r "$APP_ENV_FILE" ]] || fail 'Invalid APP_ENV_FILE.'
+    files+=(-f "$ROOT/compose.file.yaml")
+  fi
+  docker compose --env-file /dev/null -p "$RELEASE_NAME" "${files[@]}" "$@"
 }
 
 check_release() {
   verify_image
   if [[ -n "${HOST_PORT:-}" ]]; then
     [[ "$HOST_PORT" =~ ^[1-9][0-9]{0,4}$ && "$HOST_PORT" -le 65535 ]] || fail 'Invalid HOST_PORT.'
-  fi
-  export APP_ENV_FILE="${APP_ENV_FILE:-$ROOT/../.env.production}"
-  [[ "$APP_ENV_FILE" == /* && -f "$APP_ENV_FILE" && -r "$APP_ENV_FILE" ]] ||
-    fail 'APP_ENV_FILE must be an absolute, readable production configuration path.'
-  if grep -Eq '^[[:space:]]*(export[[:space:]]+)?APP_ENV[[:space:]]*=' "$APP_ENV_FILE" &&
-     grep -E '^[[:space:]]*(export[[:space:]]+)?APP_ENV[[:space:]]*=' "$APP_ENV_FILE" | grep -Ev "=[[:space:]]*(['\"]?)production\\1[[:space:]]*$" >/dev/null; then
-    fail 'Conflicting environment in production configuration.'
   fi
   export FRONTEND_RUNTIME_CONFIG="${FRONTEND_RUNTIME_CONFIG:-$ROOT/../runtime-config.json}"
   [[ "$FRONTEND_RUNTIME_CONFIG" == /* && -f "$FRONTEND_RUNTIME_CONFIG" && -r "$FRONTEND_RUNTIME_CONFIG" ]] ||

@@ -16,4 +16,4 @@ Blocked by: 02 五模板公开声明与私有边界
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+Windows service.ps1 verify 通过，含 api:check、typecheck、lint、lint:styles、npm test。显式不可用 APP_ENV_FILE 与 VITE_LEAK 标记下 service.ps1 build production 分别构建 / 和 /tools/，预算通过且 dist 扫描无标记。Playwright 在独立端口运行 deployment-paths、host 共 3 项通过，含三头、模拟登录、子路径导航与刷新。Linux Nginx 和镜像待验。

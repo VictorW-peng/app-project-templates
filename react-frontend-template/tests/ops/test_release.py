@@ -81,6 +81,7 @@ class ReleaseTests(unittest.TestCase):
         (self.app / "scripts/linux/project.sh").write_text(
             'project_package() { echo "$ENVIRONMENT" > "$1/artifact"; }\n'
         )
+        (self.app / "scripts/linux/.env.production").write_text("probe")
         (self.app / "scripts/linux/.env.private").write_text("not for release")
         (self.app / "scripts/linux/.venv-windows").mkdir()
         (self.app / "scripts/linux/.venv-windows/cache").write_text("excluded")
@@ -117,6 +118,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue((root / "scripts/check-bundle-budget.mjs").is_file())
             self.assertTrue((root / "scripts/bundle-budget.mjs").is_file())
             self.assertFalse((root / "sibling").exists())
+            self.assertFalse((root / "scripts/linux/.env.production").exists())
             self.assertFalse((root / "scripts/linux/.env.private").exists())
             self.assertFalse((root / "scripts/linux/.venv-windows").exists())
             if sys.platform.startswith("linux"):
