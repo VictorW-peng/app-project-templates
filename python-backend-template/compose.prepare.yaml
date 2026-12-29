@@ -1,0 +1,4 @@
+services:
+  app:
+    volumes:
+      - ${DATABASE_TARGET_DIR:-./.startup/targets}:/app/.startup/targets:rw

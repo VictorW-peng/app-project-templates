@@ -16,9 +16,7 @@ REQUIRED_PATHS = (
     "AGENTS.md",
     "README.md",
     "build.env",
-    ".env.local",
-    ".env.test",
-    ".env.production",
+    ".env.example",
     "pyproject.toml",
     "uv.lock",
     "service.sh",
@@ -92,7 +90,7 @@ IGNORED_DIRECTORIES = {
     "__pycache__",
 }
 SCANNED_SUFFIXES = {".md", ".py", ".toml", ".sh", ".ps1", ".sql", ".json", ".lock", ".cs"}
-SCANNED_NAMES = {".env.local", ".env.test", ".env.production", "build.env", ".gitattributes", ".gitignore"}
+SCANNED_NAMES = {".env.example", "build.env", ".gitattributes", ".gitignore"}
 
 
 def _should_scan(path: Path) -> bool:
@@ -146,7 +144,7 @@ class TemplateContractTests(unittest.TestCase):
         )
         self.assertIn("不属于最终业务项目", guide)
         self.assertIn("--scope application", guide)
-        self.assertIn("AUTH__COOKIE_PATH", guide)
+        self.assertIn("AUTH_COOKIE_PATH", guide)
         agents = (TEMPLATE_ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("tests-template", agents)
 

@@ -1,16 +1,43 @@
 services:
   app:
     build: .
-    env_file:
-      - .env.production
     environment:
-      APP__ENV: production
-      DATABASE_TARGET_FILE: /app/.runtime/targets/production.json
-      SERVER__HOST: "0.0.0.0"
-      SERVER__PORT: "15012"
-      DATABASE__URL:
-      AUTH__WEB_ORIGINS:
+      APP_ENV: production
+      APP_CONTAINER: "1"
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "15012"
+      DATABASE_TARGET_FILE: /app/.startup/targets/production.json
+      PROJECT_ID:
+      APP_NAME:
+      APP_SERVICE_VERSION:
+      APP_API_PREFIX:
+      SCHEDULER_ENABLED:
+      SCHEDULER_INTERVAL_SECONDS:
+      DATABASE_TYPE:
+      DATABASE_HOST:
+      DATABASE_PORT:
+      DATABASE_NAME:
+      DATABASE_USERNAME:
+      DATABASE_PASSWORD:
+      DATABASE_SSL_MODE:
+      DATABASE_MIGRATION_MODE:
+      DATABASE_SSL_ROOT_CERT:
+      DATABASE_SCHEMA:
+      DATABASE_POOL_SIZE:
+      DATABASE_MAX_OVERFLOW:
+      DATABASE_POOL_TIMEOUT_SECONDS:
+      DATABASE_POOL_RECYCLE_SECONDS:
+      DATABASE_POOL_PRE_PING:
+      DATABASE_CONNECT_TIMEOUT_SECONDS:
+      DATABASE_SERVICE_NAME:
+      AGENT_BRIDGE_ENABLED:
+      AGENT_BRIDGE_APP_ID:
+      AGENT_BRIDGE_TOKEN:
       AUTH_LOGIN_MODE:
+      AUTH_EXPIRE_MINUTES:
+      AUTH_COOKIE_PERSISTENT:
+      AUTH_COOKIE_PATH:
+      AUTH_WEB_ORIGINS:
       XJ_ENTRY_ENABLED:
       XJ_PUBLIC_KEY_FILE:
       XJ_KID:
@@ -19,12 +46,13 @@ services:
       XJ_FIRST_VISIT:
       XJ_BASE_ROLE_KEY:
       XJ_LOCAL_MEMBER_IDS:
-      AGENT_BRIDGE_ENABLED: "${AGENT_BRIDGE_ENABLED:-false}"
-      AGENT_BRIDGE_APP_ID:
-      AGENT_BRIDGE_TOKEN:
-      DATABASE__SCHEMA: "${DATABASE__SCHEMA:-app}"
-      SCHEDULER__ENABLED: "${SCHEDULER__ENABLED:-false}"
+      OBSERVABILITY_METRICS_ENABLED:
+      OBSERVABILITY_METRICS_PATH:
+      OBSERVABILITY_METRICS_NAMESPACE:
+      OBSERVABILITY_LOG_LEVEL:
+      OBSERVABILITY_LOG_FORMAT:
+      OBSERVABILITY_SERVICE_VERSION:
     volumes:
-      - ${DATABASE_TARGET_DIR:-./.runtime/targets}:/app/.runtime/targets:ro
+      - ${DATABASE_TARGET_DIR:-./.startup/targets}:/app/.startup/targets:ro
     ports:
       - "127.0.0.1:15012:15012"

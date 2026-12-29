@@ -2,9 +2,9 @@
 
 将每个版本解压到独立目录，在包含 service.sh 和 release.json 的目录执行命令。核对 release.json 中的应用、版本及模板来源。使用普通服务账户，确保该目录可创建 .runtime，具备 Bash、flock、setsid、ps、curl、awk 和 GNU 核心工具。
 
-需要 Python 3.13 和 uv。默认端口 15012，探针 `/health/readiness`。注入 `DATABASE__URL` 和实际 schema，确认调度职责。`DEPENDENCY_MODE` 为 wheels 时使用包内 Linux x86_64 依赖，index 时需要可用依赖源。
+需要 Python 3.13 和 uv。默认端口 15012，探针 `/health/readiness`。注入数据库分字段配置 和实际 schema，确认调度职责。`DEPENDENCY_MODE` 为 wheels 时使用包内 Linux x86_64 依赖，index 时需要可用依赖源。
 
-检查 .env.production 的非敏感默认值，通过进程环境注入实际配置。禁止把真实凭据写回交付包。先在新目录完成安装和预检。
+检查 startup.json 声明，通过进程注入或 APP_ENV_FILE 指定本服务专用的可读文件。禁止把真实凭据写回交付包。先在新目录完成安装和预检。
 
 ```bash
 bash service.sh install production

@@ -1,0 +1,11 @@
+services:
+  app:
+    environment:
+      APP_ENV_FILE: /run/config/environment
+    volumes:
+      - type: bind
+        source: "${APP_ENV_FILE:?specify a readable configuration file}"
+        target: /run/config/environment
+        read_only: true
+        bind:
+          create_host_path: false

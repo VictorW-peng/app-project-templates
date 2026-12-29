@@ -17,18 +17,21 @@ Thick 模式访问，应由项目单独设计客户端库安装和初始化流�
 
 ## 2. 配置契约
 
-- `DATABASE__URL` 必须显式使用表中列出的驱动，不能使用隐式默认驱动。
-- `DATABASE__SCHEMA` 是 ORM 中逻辑 schema `app` 对应的实际 schema。
-- PostgreSQL 基线固定使用 `app` schema，因此 `DATABASE__SCHEMA=app`。
+- PostgreSQL 连接分开提供 DATABASE_TYPE、DATABASE_HOST、DATABASE_PORT、DATABASE_NAME、DATABASE_USERNAME、DATABASE_PASSWORD 和 DATABASE_SSL_MODE。口令按原值传入，无需 URL 编码。TLS 可选 disable、prefer、require、verify-ca、verify-full。两种验证模式还需提供容器或原生进程可读的 DATABASE_SSL_ROOT_CERT。
+- `DATABASE_SCHEMA` 是 ORM 中逻辑 schema `app` 对应的实际 schema。
+- PostgreSQL 基线固定使用 `app` schema，因此 `DATABASE_SCHEMA=app`。
 - Oracle 不创建用户或 tablespace；部署前由 DBA 创建用户并授权。通常把
-  `DATABASE__SCHEMA` 设置为 URL 中的 Oracle 用户名。
+  `DATABASE_SCHEMA` 设置为 Oracle 用户名。
 - URL、密码、钱包、证书和客户端库路径只由目标环境注入，不提交到仓库。
 
-Oracle Thin URL 示例：
+Oracle Thin 配置示例
 
 ```dotenv
-DATABASE__URL=oracle+oracledb://appuser:replace-me@oracle-host:1521/?service_name=APP_PDB
-DATABASE__SCHEMA=appuser
+DATABASE_TYPE=oracle
+DATABASE_HOST=oracle-host
+DATABASE_PORT=1521
+DATABASE_SERVICE_NAME=APP_PDB
+DATABASE_SCHEMA=appuser
 ```
 
 ## 3. SQL 与模型规则

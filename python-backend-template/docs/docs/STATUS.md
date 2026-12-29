@@ -4,7 +4,7 @@
 
 ## 当前实现
 
-- [首次启动与交付](../startup.md)已覆盖 PostgreSQL 开通、版本和两条生产路径。2026-12-29 Windows verify 186 通过、18 跳过，模板 7 通过。实测 PG17 框架 003 到 004 与业务流协同升级、失败回滚、授权与撤权。index 与 cp313 wheels 构建通过，WSL 禁网 Python 3.13 容器用 30 个 wheel 安装并加载修订。完整应用镜像、正式发布和生产托管未实测。
+- [首次启动与交付](../startup.md)使用 v2 单账号登记。2026-12-29 Windows verify 187 通过、18 跳过，模板 7 通过。PG17 专库实测空库与预建 app、首管、只读绑定并发、错误目标拒绝。纯注入和指定文件均经真实登录、Cookie 子路径、me、退出和撤销测试。index 原生包无私有文件。Linux 完整镜像、wheels、发布和托管待验。
 
 - [芯境首跳](../guide.md#按需接入芯境)默认未接。选配支持登记待授权、免密码开通、核实关联、预关联和基础角色准入。独立 `--scope xinjing` 导出两条路径三个操作，基础契约不变。两种数据库均有可选增量输入，代理和真实环境需独立联验。
 
@@ -13,14 +13,14 @@
 - 提供成员、角色与权限管理 9 项操作和只读工装台账。变更和成功审计共用事务。专库用 prepare 完成结构与唯一首管，外管保留 [DBA 流程](../database/README.md)。按[指南](../guide.md)配置并用 `--scope application` 导出 React 所需的 12 条路径和 14 个操作。
 - 每次登录独立生成非凭据 UUIDv4 引用。[助手复核](../guide.md#按需接入助手)默认关闭，启用后仅开放内部解析、决定和在用工装查询，按原登录复核当前权限。网页与内部查询共用结构化台账。
 - 服务端口 15012；包名与服务名标识为 `python-backend-template`，指标命名空间 `python_react_template` 保持为派生时需替换的模板标识；公开本机配置示例使用 `app_service_platform_local`，派生时按目标专库配置。
-- 新版 PostgreSQL 使用受控的 Alembic 修订。三份 `.env.<环境>` 只含可提交占位值，Windows 使用 `.venv-windows/`。
+- 新版 PostgreSQL 受控执行 Alembic 修订。startup.json 声明，.env.example 仅作示例，Windows 使用 .venv-windows/。
 - `tests-template/` 维护模板自身契约测试（目录结构、旧标识清零、模板边界），不进入目标业务项目。
 
-- Linux、Windows 使用 `service.sh`、`service.ps1`。生产环境使用 Linux 原生运行包或容器镜像。应用从标准环境文件和进程变量读取配置，生产拒绝模板口令，后台启动按数据库就绪判断。预检不运行调度器。
+- Linux、Windows 分别使用 service.sh、service.ps1。生产使用 Linux 原生包或容器，纯进程注入或由 APP_ENV_FILE 选择组件专用的只读文件。
 
 ## 最近验证
 
-- 2026-12-28，Windows 专库首建与同版重启、历史和基础角色验证通过。Alembic 1.20.1 与两个依赖已纳入锁，准备升级前需重新安装。另一个专库实测 prepare、重试 admin-init、启动、登录、身份、退出与旧会话拒绝，Windows local 以迁移和运行账号分权实测 db-migrate、登录及独立业务修订升级，新增表只授予清单权限，原首管保留。production 短任务和只读接收端已实测异址同库与旧交接拒绝。Linux 生产托管和芯境联验待做。
+- 平台联验 4f4d4b3 配套 Agent 7efc800，两种登记顺序、首管、只读重启、HTTP 登录与无模型分支通过。后续提交须重跑最终组合。
 
 - 2026-12-28，Windows 隔离副本对 PostgreSQL 17 专库只读检查空库成功，校验因缺版本拒绝，未创建对象。
 

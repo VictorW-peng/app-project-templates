@@ -11,7 +11,7 @@ cat > "$fixture/venv/bin/python" <<'STUB'
 #!/bin/sh
 set -eu
 case "$1" in
-  scripts/check_config.py) test "$2" = "$APP__ENV" && touch "$MARKER" ;;
+  scripts/check_config.py) test "$2" = "$APP_ENV" && test -n "$DATABASE_HOST" && touch "$MARKER" && printf '%s\n%s\n' "$SERVER_HOST" "$SERVER_PORT" ;;
   -m) test -f "$MARKER" && test "$*" = "-m uvicorn app.main:app --host 0.0.0.0 --port 15012" && touch "$MARKER.run" ;;
   *) exit 1 ;;
 esac
@@ -21,8 +21,8 @@ container() {
   local script=$1 profile=$2
   shift 2
   rm -f -- "$fixture/checked" "$fixture/checked.run"
-  env -i PATH="$PATH" MARKER="$fixture/checked" APP__ENV="$profile" SERVER__HOST=0.0.0.0 \
-    SERVER__PORT=15012 DATABASE__URL=postgresql+psycopg://fixture@db.invalid/test \
+  env -i PATH="$PATH" MARKER="$fixture/checked" APP_ENV="$profile" SERVER_HOST=0.0.0.0 \
+    SERVER_PORT=15012 DATABASE_HOST=db.invalid \
     "$@" sh "$script" "$fixture/venv"
 }
 dev=deploy/development/container.sh
@@ -32,7 +32,7 @@ if container scripts/start.sh local; then exit 1; fi
 container "$dev" local
 test -f "$fixture/checked.run"
 if container "$dev" production || container "$dev" test; then exit 1; fi
-for invalid in SERVER__HOST=127.0.0.1 DATABASE__URL= DATABASE__URL=postgresql+psycopg://app:replace-me@localhost/db; do
+for invalid in SERVER_HOST=127.0.0.1 DATABASE_HOST=; do
   if container "$dev" local "$invalid" 2>/dev/null; then exit 1; fi
 done
 grep -Fxq 'FROM base AS development' Dockerfile
@@ -44,7 +44,7 @@ cp service.sh "$fixture/"
 cp scripts/linux/service.sh "$fixture/scripts/linux/"
 cat > "$fixture/scripts/linux/project.sh" <<'PROJECT'
 project_install() { echo "$ENVIRONMENT"; }
-project_prepare() { load_env "$ROOT/.env.$ENVIRONMENT"; echo "$VALUE"; }
+project_prepare() { echo "${VALUE-default}"; }
 project_build() { echo "$ENVIRONMENT"; }
 project_verify() { exit 9; }
 project_clean() { touch "$ROOT/cleaned"; }
@@ -71,8 +71,8 @@ reject status test
 [[ "$(bash service.sh build)" == production ]]
 [[ "$(bash service.sh build test)" == test ]]
 printf '%s\n' 'VALUE=base' 'LITERAL=$(touch executed)' > .env.production
-echo 'VALUE=override' > .env.production.local
-[[ "$(env -u VALUE bash service.sh check production)" == override* ]]
+echo 'VALUE=private' > .env.production
+[[ "$(env -u VALUE bash service.sh check production)" == default* ]]
 [[ "$(VALUE=process bash service.sh check production)" == process* ]]
 [[ ! -e executed ]]
 # The public machine protocol must never forward child output or diagnostics.
@@ -92,7 +92,7 @@ esac
 STUB
 chmod +x bin/java
 export PATH="$PWD/bin:$PATH"
-printf '%s\n' APP_ENV=local APP__ENV=local VALUE=private-noise > .env.local
+printf '%s\n' VALUE=private-noise > .env.local
 for action in check prepare admin-init db-inspect db-validate db-prepare db-migrate; do
   rc=0
   result=$(bash service.sh "$action" local --json 2>&1) || rc=$?

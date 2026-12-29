@@ -4,7 +4,7 @@ if [[ ${2:-} == --load && $# == 3 && "$3" != /* ]]; then set -- "$1" "$2" "$PWD/
 cd "$(dirname -- "$0")"
 ROOT="$(pwd -P)"
 fail() { echo "$*" >&2; exit 1; }
-usage() { fail "Usage: bash deploy.sh prepare (--pull | --load FILE) | check | activate | activate-auto"; }
+usage() { fail "Usage: bash deploy.sh prepare (--pull | --load FILE) | check | activate"; }
 [[ -r release.env ]] || fail 'Missing release.env'
 declare -A release=()
 while IFS='=' read -r key value || [[ -n "$key" ]]; do
@@ -38,23 +38,18 @@ verify_image() {
 }
 
 compose() {
-  docker compose --env-file /dev/null -p "$RELEASE_NAME" -f "$ROOT/compose.yaml" "$@"
+  local -a files=(-f "$ROOT/compose.yaml")
+  if [[ -v APP_ENV_FILE ]]; then
+    [[ "$APP_ENV_FILE" == /* && -f "$APP_ENV_FILE" && -r "$APP_ENV_FILE" ]] || fail 'Invalid APP_ENV_FILE.'
+    files+=(-f "$ROOT/compose.file.yaml")
+  fi
+  docker compose --env-file /dev/null -p "$RELEASE_NAME" "${files[@]}" "$@"
 }
 
 check_release() {
   verify_image
   if [[ -n "${HOST_PORT:-}" ]]; then
     [[ "$HOST_PORT" =~ ^[1-9][0-9]{0,4}$ && "$HOST_PORT" -le 65535 ]] || fail 'Invalid HOST_PORT.'
-  fi
-  export APP_ENV_FILE="${APP_ENV_FILE:-$ROOT/../.env.production}"
-  [[ "$APP_ENV_FILE" == /* && -f "$APP_ENV_FILE" && -r "$APP_ENV_FILE" ]] ||
-    fail 'APP_ENV_FILE must be an absolute, readable production configuration path.'
-  if grep -Eq '^[[:space:]]*(export[[:space:]]+)?APP__ENV[[:space:]]*=' "$APP_ENV_FILE" &&
-     grep -E '^[[:space:]]*(export[[:space:]]+)?APP__ENV[[:space:]]*=' "$APP_ENV_FILE" | grep -Ev "=[[:space:]]*(['\"]?)production\\1[[:space:]]*$" >/dev/null; then
-    fail 'Conflicting environment in production configuration.'
-  fi
-  if grep -Eq '^[[:space:]]*(export[[:space:]]+)?(FIRST_ADMIN_FILE|DATABASE_MIGRATION_CREDENTIAL_FILE)[[:space:]]*=' "$APP_ENV_FILE"; then
-    fail 'Do not put one-time pointers in the runtime configuration.'
   fi
   compose config --quiet || fail 'Invalid production Compose configuration.'
   compose run --rm --no-deps -T --pull never app python scripts/check_config.py production </dev/null >/dev/null 2>&1 ||
@@ -72,25 +67,6 @@ case "${1:-}" in
       [[ "$loaded" == "Loaded image: $RELEASE_IMAGE" ]] || fail 'Unexpected archive image.'
     else usage; fi
     verify_image ;;
-  activate-auto)
-    [[ $# == 1 && "${DATABASE_MIGRATION_MODE-}" == auto ]] || usage
-    secret="${DATABASE_MIGRATION_CREDENTIAL_FILE:?Supply the migration credential path}"
-    unset DATABASE_MIGRATION_CREDENTIAL_FILE FIRST_ADMIN_FILE
-    [[ "$secret" == /* && -f "$secret" && ! -L "$secret" && "$secret" != *:* ]] || fail 'Require an absolute private credential path.'
-    check_release
-    real_secret=$(realpath -e "$secret")
-    target_dir=$(realpath -e "${DATABASE_TARGET_DIR:-$ROOT/.runtime/targets}")
-    [[ "$real_secret" != "$target_dir/"* ]] || fail 'Credential must be outside the runtime target mount.'
-    {
-      if compose run --rm --no-deps -T --pull never -e DATABASE_MIGRATION_MODE=auto \
-          -v "$target_dir:/app/.runtime/targets:rw" -v "$secret:/run/migration.json:ro" -e DATABASE_MIGRATION_CREDENTIAL_FILE=/run/migration.json \
-          app python -m app.bootstrap.database db-handoff </dev/null; then
-        printf 'done\n'
-      else
-        printf 'failed\n'
-        exit 1
-      fi
-    } | compose run --rm --no-deps --service-ports -T --pull never -e DATABASE_MIGRATION_MODE=auto app ;;
   check|activate)
     [[ $# == 1 ]] || usage
     check_release

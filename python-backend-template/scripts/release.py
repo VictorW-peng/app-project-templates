@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
 NAME = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
-COMMON = ("startup.json", "service.sh", ".env.production", "template.json", "application.json")
+COMMON = ("startup.json", "service.sh", "template.json", "application.json")
 INPUTS = (
     *COMMON,
     "Dockerfile",
@@ -95,6 +95,14 @@ def metadata(tag):
     }
 
 
+def private(path):
+    return (
+        any(part.startswith(".env") or part in {".startup", ".runtime"} for part in path.parts)
+        or path.suffix.lower() in {".key", ".pem", ".p12", ".pfx", ".jks", ".local"}
+        or path.name in {"first-admin.json", "first_admin.json"}
+    )
+
+
 def export_inputs(tree, root):
     # Read only this program's files from the tag, never local overlays or sibling programs.
     repo = git("rev-parse", "--show-toplevel")
@@ -115,7 +123,7 @@ def export_inputs(tree, root):
                 if member.isdir():
                     continue
                 require(member.isfile(), "Only ordinary files are allowed in release inputs")
-                if (path.name.startswith(".env") and path != Path(".env.production")) or any(
+                if private(path) or any(
                     item in path.parts
                     for item in (
                         ".git",
@@ -170,7 +178,7 @@ def native_package(root, work, release):
             require(not path.is_symlink(), "Linked package entry")
             if path.is_file():
                 require(
-                    path.name not in (".env", ".env.private") and not path.name.endswith(".local"),
+                    not private(path),
                     "Private configuration in native package",
                 )
                 out.add(path, arcname=path.relative_to(package), recursive=False)
@@ -264,7 +272,7 @@ def release_application(args):
         review = stage / "dba-review"
         shutil.copytree(root / "src/app/db/startup", review / "src/app/db/startup")
         shutil.copyfile(root / "docs/startup.md", review / "README.md")
-        for name in ("compose.yaml", "deploy.sh"):
+        for name in ("compose.yaml", "compose.file.yaml", "compose.prepare.yaml", "deploy.sh"):
             shutil.copyfile(root / "deploy/compose" / name, stage / name)
         (stage / "release.env").write_text(
             "".join(f"{k}={v}\n" for k, v in release.items()), encoding="utf-8"

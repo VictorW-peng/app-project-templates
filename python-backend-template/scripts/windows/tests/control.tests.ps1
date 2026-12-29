@@ -61,7 +61,7 @@ while ($true) {
     Check (-not (Test-Path -LiteralPath $StatePath)) 'Stop retained active record.'
     Stop-OwnedService
     $state.processId = 2147483000; Write-Utf8 $StatePath ($state | ConvertTo-Json)
-    Stop-OwnedService
+    Invoke-WindowsAction status
     Check (-not (Test-Path -LiteralPath $StatePath)) 'Stale record not removed.'
     $self = Get-CimInstance Win32_Process -Filter "ProcessId = $PID"
     $state.processId = $PID; $state.created = $self.CreationDate.ToUniversalTime().Ticks.ToString(); $state.executable = $self.ExecutablePath

@@ -7,7 +7,7 @@
 | 分类 | 内容 | 目标项目处理 |
 | --- | --- | --- |
 | 模板专用 | `docs/docs/template-initialization.md`、`tests-template/` | 不复制 |
-| 必须保留 | `startup.json`、`docs/startup.md`、 `.gitattributes`、`.gitignore`、`src/`、`scripts/`、`deploy/`、`tests/`、`docs/guide.md`、`docs/docs/development.md`、`docs/database/`、`docs/standards/`、`pyproject.toml`、`uv.lock`、三份 `.env.<环境>`、启停构建脚本 | 完整复制 |
+| 必须保留 | `startup.json`、`docs/startup.md`、 `.gitattributes`、`.gitignore`、`src/`、`scripts/`、`deploy/`、`tests/`、`docs/guide.md`、`docs/docs/development.md`、`docs/database/`、`docs/standards/`、`pyproject.toml`、`uv.lock`、`.env.example`、启停构建脚本 | 完整复制 |
 | 必须改写 | `AGENTS.md`、`README.md`、`docs/README.md`、`docs/docs/README.md` 中的项目身份说明 | 以模板为基础改成真实项目事实 |
 | 目标重建 | `docs/docs/STATUS.md` | 目标项目从自己的实际结果开始记录，不复制模板状态内容 |
 | 外部系统 | 外部镜像、运行目录与数据库实例 | 不复制；任务明确要求时单独关联 |
@@ -37,7 +37,7 @@ docs/standards/           项目数据库兼容与 SQL Mapper 约定
 docs/docs/                改写索引与开发指南；STATUS 由目标重建
 src/、scripts/、tests/、deploy/
 pyproject.toml、uv.lock
-.env.local、.env.test、.env.production
+.env.example、startup.json、compose.file.yaml、compose.prepare.yaml
 service.sh、service.ps1、Dockerfile、.dockerignore、compose.yaml、template.json、startup.json、build.env
 standards/                按上述范围从公共库复制并改写索引
 ```
@@ -55,7 +55,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 外部交付项目及服务器运行目录
 ```
 
-已跟踪的 `.env.local`、`.env.test`、`.env.production` 和 `build.env` 是非敏感环境模板，需要复制。它们只能保存占位值和可提交默认值；真实凭据通过进程环境或目标运行环境注入。
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 ## 3. 目标项目必须保留的 AI 能力
 
@@ -66,7 +66,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 - 保留 `scripts/export_openapi.py` 与应用路由、成员及角色授权、示例台账、双库 SQL 和测试。初始化不执行导出。后续联验用 `--scope application` 同步 React 的 12 条路径与 14 个操作。
 - 默认保留 `AGENT_BRIDGE_ENABLED=false`。选用助手时按[使用指南](../guide.md)固定应用绑定，运行环境注入独立令牌。内部路由不进入公开文档。保留本地回归，公共 JSON 向量仅由模板测试读取。
 - 默认保留 `AUTH_LOGIN_MODE=local` 和 `XJ_ENTRY_ENABLED=false`。选用[芯境首跳](../guide.md#按需接入芯境)时，固定部署模式、受众和资源，确认公钥挂载、首管通道与数据库增量。另用 `--scope xinjing` 导出选配操作，保留基座契约。切勿复制实际公钥、名单或票据。
-- 维持 `APP__API_PREFIX=/api`，按站点调整 `AUTH__COOKIE_PATH` 和 `AUTH__WEB_ORIGINS`。生产来源通过运行环境提供。保留 `AUTH__EXPIRE_MINUTES` 和 `AUTH__COOKIE_PERSISTENT`，应用标识与环境用于隔离登录。
+- 维持 `APP_API_PREFIX=/api`，按站点调整 `AUTH_COOKIE_PATH` 和 `AUTH_WEB_ORIGINS`。生产来源通过运行环境提供。保留 `AUTH_EXPIRE_MINUTES` 和 `AUTH_COOKIE_PERSISTENT`，应用标识与环境用于隔离登录。
 - `tests/`、验证脚本、构建脚本和锁文件：保证 AI 修改后能自检。
 - 保留 `/api/auth/*` 下的 login、me、logout、password 四个操作及契约测试。登录 JSON 仅接受 `username` 和 `password`。行为变化时先写失败测试，再修改实现并核对 OpenAPI 和实际响应。
 
@@ -77,7 +77,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 3. 将目标 `AGENTS.md` 改写成真实项目最高级契约：写明项目定位，保留架构、数据库边界、脚本与验证规则，删除模板初始化章节及对本文的引用；继续链接 `docs/docs/development.md`。
 4. 将目标 `README.md` 与 `docs/README.md`、`docs/docs/README.md` 的标题、定位、模块说明和运行说明改成项目事实，删除模板初始化内容及对本文的引用。
 5. 根据项目标识按下方默认规则推导所有技术名称，再搜索 `python-backend-template`、`python_react_template` 和示例数据库名（`python_backend_template`）统一替换；不要要求用户重复填写可推导字段。
-6. 只对 `uv.lock`、`pyproject.toml`、三份 `.env.<环境>`、`src/` 配置默认值和测试断言中的项目身份做定点文本替换，不刷新依赖解析，也不运行代码生成器；这是初始化阶段针对项目身份的有限例外。
+6. 只对 `uv.lock`、`pyproject.toml`、`.env.example`、`src/` 配置默认值和测试断言中的项目身份做定点文本替换，不刷新依赖解析，也不运行代码生成器；这是初始化阶段针对项目身份的有限例外。
 7. 保留 `tests/` 作为目标项目的回归基线，替换其中的模板身份断言后即可使用；`tests-template/` 不复制。
 8. 后端通过进程、IDE 或目标密钥管理注入真实连接；禁止把凭据写入已跟踪配置，也不要发明代码不会读取的配置文件。
 9. 只做静态核对：目标清单完整、禁止项未复制、项目标识替换完成。不得在目标项目安装依赖、启动服务、连接数据库、运行 lint/test/`bash service.sh verify`、生成 OpenAPI、编译或构建。
@@ -110,7 +110,7 @@ node_modules/、覆盖率、测试报告、缓存和日志
 
 把创建目录直接作为最终项目根目录，不再追加项目名称。根据项目名称自动生成英文 kebab-case 项目标识，并按初始化指南的固定规则推导后端包名和服务名、指标命名空间及示例数据库名称。开始修改前一次性列出推导结果，不逐项询问。如果目标目录已存在且非空，停止并请求确认，不覆盖现有项目。
 
-只复制 .gitattributes、.gitignore、AGENTS.md、README.md、src/、scripts/、tests/、deploy/、Dockerfile、.dockerignore、compose.yaml、template.json、docs/delivery.md、docs/STATUS.md、docs/guide.md、docs/docs/development.md、docs/README.md、docs/docs/、docs/database/、docs/standards/、pyproject.toml、uv.lock、三份 .env.<环境>、build.env 和启停构建脚本，并按初始化指南复制所用公共规范到目标根 standards/，改写索引与链接。
+只复制 .gitattributes、.gitignore、AGENTS.md、README.md、src/、scripts/、tests/、deploy/、Dockerfile、.dockerignore、compose.yaml、template.json、docs/delivery.md、docs/STATUS.md、docs/guide.md、docs/docs/development.md、docs/README.md、docs/docs/、docs/database/、docs/standards/、pyproject.toml、uv.lock、startup.json、.env.example、compose.file.yaml、compose.prepare.yaml、build.env 和启停构建脚本，并按初始化指南复制所用公共规范到目标根 standards/，改写索引与链接。
 不要复制 docs/docs/template-initialization.md、tests-template/、模板 .git、依赖、构建产物、运行目录、缓存、日志、私有环境覆盖、真实凭据或外部交付项目。
 
 把目标 AGENTS.md、README.md 和 docs 索引改写为真实项目文档，删除模板初始化内容及对本文的引用，继续使用 docs/docs/development.md。统一更新所有项目标识以及锁文件、配置默认值、测试断言中的项目身份；仅做定点文本修改，不安装依赖，不刷新锁文件，不运行代码生成器。

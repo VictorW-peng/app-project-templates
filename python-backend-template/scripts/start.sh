@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 
+test "${APP_ENV-production}" = production || exit 2
 export APP_ENV=production
 BACKEND_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
 VENV_ROOT="${1:?virtual environment path is required}"

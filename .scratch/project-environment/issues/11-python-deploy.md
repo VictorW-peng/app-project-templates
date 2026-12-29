@@ -16,4 +16,4 @@ Blocked by: 09 Python 核准与 Alembic
 
 ## Comments
 
-待记录实际命令、结果、限制与剩余验收。
+Windows service.ps1 verify 187 通过、18 跳过、模板 7 通过。service.ps1 build production 显式 index 模式，未提供任何私有文件。check_delivery.py 通过源码及发布 Compose 静态组合、原生包与发布过滤检查。check_login.py 在 app_loginp 专库通过纯进程和显式外部文件冷启动、只读绑定及真实登录。Linux Docker 实际镜像分层、wheels、systemd 和发布待验。

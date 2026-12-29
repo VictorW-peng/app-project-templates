@@ -282,6 +282,8 @@ def test_clean_refuses_linked_outputs_before_removal(tmp_path: Path) -> None:
 def test_build_only_keeps_runtime_files_and_non_secret_defaults(tmp_path: Path) -> None:
     backend = _prepare_backend(tmp_path)
     files = {
+        "startup.json": "{}",
+        "docs/startup.md": "Review",
         "src/app/main.py": "app = object()\n",
         "scripts/start.sh": "#!/bin/sh\nexit 0\n",
         "docs/README.md": "[Guide](guide.md)\n",
@@ -324,8 +326,8 @@ exit 1
     assert result.returncode == 0, result.stderr
     artifact = backend / "dist"
     assert not (artifact / "tests").exists()
-    assert (artifact / ".env.production").read_text() == "APP__ENV=production\n"
-    for name in (".env", ".env.production.local", "docs", "wheels"):
+    assert (artifact / "startup.json").is_file()
+    for name in (".env", ".env.production.local", ".env.production", "docs/guide.md", "wheels"):
         assert not (artifact / name).exists()
     for name in ("service.sh", "scripts/linux/project.sh", "scripts/start.sh", "requirements.txt"):
         assert (artifact / name).is_file()

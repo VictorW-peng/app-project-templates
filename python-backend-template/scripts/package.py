@@ -14,7 +14,7 @@ def assemble(output: Path, environment: str, mode: str, uv: str) -> None:
         raise ValueError("Select Python 3.13.x.")
     files = [
         "startup.json", "docs/startup.md",
-        "pyproject.toml", "uv.lock", "README.md", f".env.{environment}",
+        "pyproject.toml", "uv.lock", "README.md",
         "service.sh", "scripts/start.sh", "scripts/check_dependency_lock.py",
         "scripts/check_config.py", "scripts/linux/service.sh", "scripts/linux/project.sh",
     ]
@@ -25,7 +25,9 @@ def assemble(output: Path, environment: str, mode: str, uv: str) -> None:
     sources.extend((ROOT / "src/app/db/startup").rglob("*.json"))
     for source in sources:
         relative = source.relative_to(ROOT)
-        if {"tests", "__pycache__"}.intersection(relative.parts):
+        if ({"tests", "__pycache__", ".runtime", ".startup"}.intersection(relative.parts)
+                or any(part.startswith(".env") for part in relative.parts)
+                or source.name in {"first-admin.json", "first_admin.json"}):
             continue
         if source.resolve() != source or source.is_symlink():
             raise ValueError("Linked files are not supported in a native package")

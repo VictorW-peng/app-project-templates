@@ -13,7 +13,7 @@
 
 ## 初始化顺序
 
-1. 仅用于全新独立环境。PostgreSQL 使用专用数据库，固定 `DATABASE__SCHEMA=app`。Oracle 使用 DBA 预置用户及对应 schema，按 SQL*Plus 脚本执行，先确认用户和目标。两套结构均将自增起点设为 100，1–99 留给指定种子。
+1. 仅用于全新独立环境。PostgreSQL 使用专用数据库，固定 `DATABASE_SCHEMA=app`。Oracle 使用 DBA 预置用户及对应 schema，按 SQL*Plus 脚本执行，先确认用户和目标。两套结构均将自增起点设为 100，1–99 留给指定种子。
 2. DBA 审核后先执行对应结构，检查表、索引、约束和运行账号的最小读写权限。Oracle 的 DDL 会提交，执行前准备独立回退方案。禁止向已有业务库重放上述输入。
 3. 部署方指定唯一首管。在受控环境通过隐藏输入读取初始密码，调用 `app.system.security.hash_password` 生成带随机盐的 scrypt 散列。密码非全空白、8–256 字符且不超过 72 个 UTF-8 字节。仅向 DBA 安全交付散列。不得在命令参数、日志、Git、工单及模板中保存真实值。
 4. DBA 在受保护的临时副本中按数据库字面量规则转义并替换 `REPLACE_WITH_ADMIN_USERNAME` 和 `REPLACE_WITH_ADMIN_PASSWORD_HASH`，检查无未替换项、关闭回显和语句正文记录、遇错即停。账号 1–30 字符，不能含首尾空白。核对后一次执行种子，失败按事务回滚并排查。不得依赖首访用户创建管理员。

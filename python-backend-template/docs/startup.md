@@ -2,7 +2,13 @@
 
 ## 开发和测试
 
-从模板复制时保留 startup.json、三份公开环境配置、脚本、迁移资源与业务计划。用稳定的 PROJECT_ID 关联同一项目。应用由环境提供方取得专库、受审路由及账号，不建库或创建角色。开发者只在私有覆盖或进程中补齐配置。Windows 原生使用 .\service.ps1，支持 local 与 test。以下命令在服务根目录运行。
+保留 startup.json、.env.example、脚本、迁移资源和业务计划。PROJECT_ID 在同一项目内保持稳定。由环境提供方准备专库、受控路由和单个应用登录。禁止建库、创建角色、接管存量数据或改写已发布修订。Windows 使用服务目录下的 service.ps1，原生运行限 local 和 test。
+
+配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
+
+PostgreSQL 连接分开提供 DATABASE_TYPE、DATABASE_HOST、DATABASE_PORT、DATABASE_NAME、DATABASE_USERNAME、DATABASE_PASSWORD 和 DATABASE_SSL_MODE。口令按原值传入，无需 URL 编码。TLS 可选 disable、prefer、require、verify-ca、verify-full。两种验证模式还需提供容器或原生进程可读的 DATABASE_SSL_ROOT_CERT。
+
+根据浏览器实际源填写 AUTH_WEB_ORIGINS，多个来源用英文逗号分隔。公开路径 /tools/ 对应 AUTH_COOKIE_PATH=/tools/api。Cookie 名为 app_session_<APP_NAME>_<APP_ENV>。调试探针保留正文，另回 X-App-Project、X-App-Env、X-App-Service，生产不附加。
 
 ```bash
 bash service.sh install
@@ -23,21 +29,23 @@ DATABASE_TARGET_FILE 是私有目标文件。首次非交互部署由提供方�
 {"format":1,"project_id":"sample","environment":"production","instance_id":"reviewed-host","database_name":"sample_prod","dedicated":true,"domains":["application"],"approved_routes":[{"host":"db.example.invalid","port":5432,"server_addr":"192.0.2.4","server_port":5432,"database_oid":10001}]}
 ```
 
-只有首次核准可缺 database_id。首次空库分配 UUID 并写回。迁移方需有私有目录写入权限，运行方只读核准后的目标。Linux 原生双用户首迁前由部署方设专用组，仅含迁移和运行两个用户。目标目录归迁移用户及该组，权限 0750，核准文件同属主和组，权限 0640。原子写回保留该组只读权限。迁移凭据另存于运行方不可进入的目录，权限 0600。禁止共享给其他用户。后续生产升级使用既有绑定。失去绑定或与 project_meta 登记不符时停止，核准原路由、项目、实例和 UUID 后再恢复。不要删除登记重新开始。
+默认文件为 .startup/targets/<环境>.json。首次核准可省略 database_id，禁止设为 null。准备前先核对原批准与文件系统原子替换能力，未满足时不执行 DDL。提交后写回 UUID。若中断，核对原批准后再执行同版 db-migrate，沿用库内 UUID。已绑定且一致时不试写目录。
+
+后台与助手各保留独立目标文件，共用同环境的应用登录。项目登记 format_version=2，application_role 必须匹配实际登录。拒绝旧协议和未知对象。若基础设施同时预建了助手空域，受控批准方可在后端文件的 approved_empty_schemas 列出 agentscope、agent_app。缺省为空。预留域必须为空，属主为应用、当前库所有者或 pg_database_owner，应用须有 USAGE、CREATE。不得借预留域接管已有对象。登记后核对完整归属、版本、历史和清单。
 
 ## 生产部署和回退
 
 - 默认 validate。先备份数据库、身份与部署配置，在隔离目标演练恢复，核准发布窗口并隔离写流量。用 db-inspect production 核实归属，以 db-validate production 比较版本、结构、角色和首管。待开通时仅数据库校验可完成。旧库无登记或含未解释对象时停止，由 DBA 另行评估接管，禁止伪造历史。
-- 独立路径由部署方只给一次性任务注入 DATABASE_MIGRATION_CREDENTIAL_FILE，指向受保护且无链接的 UTF-8 JSON。仅允许 driver、host、port、database、username、password、ssl。driver 用 postgresql+psycopg，port 是整数，ssl 取 disable、require、verify-ca 或 verify-full。 任务还需正常运行连接。用 bash service.sh db-migrate production，成功后撤除迁移输入，再用运行账号复验并按需 admin-init production，最后按原入口启动。镜像短命令用 python -m app.bootstrap.database 加动作名，只给迁移任务挂独立文件，首次登记还需目标目录可写。
-- 持续 auto 必须每次托管重启都提供独立迁移身份。Linux 原生由受信部署启动器以 root 运行 bash service.sh run production，显式设置 DATABASE_MIGRATION_MODE=auto，设置两个非 root 账号 SERVICE_MIGRATION_USER、SERVICE_RUNTIME_USER，安装 util-linux 的 runuser。迁移文件仅任务账号可读，服务账号须不可读。不要给常驻账号提权。生产 auto 使用这一前台入口由外部监督器管理，不用后台 start 或 restart。
-- 发布 Compose 用 DATABASE_TARGET_DIR 挂载受控目录，内有 production.json。生产默认 activate 保持只读校验。显式 auto 在切离旧实例后由监督器前台运行 bash deploy.sh activate-auto，进程设置 DATABASE_MIGRATION_MODE=auto 和迁移文件指针。只给短任务挂载独立文件，权限须允许镜像 UID 10001 读取。常驻容器仅只读挂载目标目录。短任务与运行方通过专用管道和当前登录持有的随机锁交接，任务退出成功后运行方重新只读核验。禁止在常规配置中放两种一次性指针，禁止重用任务输出。切回 validate 时撤除迁移身份、重走普通入口。
+- 当前环境只用一个应用登录。独立 db-migrate 在 validate 下仍可运行。先核实数据库 CREATE 权限或已批准的预建域权限，再按需开通首管。生产登录需要管理本应用对象，validate 只约束工具行为。业务访问、审计、成员与助手授权仍由应用控制。
+- 显式 DATABASE_MIGRATION_MODE=auto 时，Linux 托管服务和容器每次冷启动均核验已绑定目标、持锁检查并执行增量。无增量则不重写。常驻服务不接收首管文件。默认 validate 拒绝空库与待迁移状态。独立运行无需额外交接进程。
+- Compose 通过 DATABASE_TARGET_DIR 指定宿主目录。常驻卷只读。首次审批投递 production.json 后，给同一组合追加 -f compose.prepare.yaml，仅对短任务开放写回。服务目录外的文件用 compose.file.yaml 只读挂载。避免使用 env_file 解析秘密。启动、重启均由受控部署入口管理。
 - 发布后核实探针、实际登录通道、查询、权限与审计。失败时停止放量，保留脱敏阶段和实际工具历史。确认旧版兼容后才回切。否则恢复备份到另行批准的目标，核准身份、路由和数据后重新校验。禁止自动降级、删表、清空历史、补写成功标记或重放业务种子。
 - 显式 disabled 由外部管理，版本未经验证，仍需正常访问和有效首管。Oracle 继续既有 DBA 流程，不使用 PostgreSQL 自动迁移。
 
 ## DBA 审阅材料
 
-仅审阅。不要把单个 SQL 文件直接导入目标。真实执行经同版 db-migrate 或受控 auto，按实际成功起点只应用其后的已审版本。固定库锁 (1095782476,1) 串行复核，首管另取 (1095782476,2)。不同连接双向核验随机锁。project-meta.sql 初次建立受管域，approve_domain 固定迁移与运行登录，begin_stream 和 finish_stream 记录授权目标与实际完成状态。其他域追加须事先批准，不跨域代写。运行账号无 DDL 和登记写权，历史只读，审计不得改写。新增表逐个列出允许操作，禁止默认全表授权。每次升级同时审查对象清单、角色权限、依赖与回退条件。
+仅供审阅。不要将单个 SQL 直接导入目标。库锁 (1095782476,1) 串行复核，首管另取 (1095782476,2)。同一事务或交叉核验过的物理连接执行同库操作。project-meta.sql 初次建立 v2 登记，approve_domain 核对当前登录，begin_stream 和 finish_stream 记录目标和完成状态。另一方可先登记，追加前验证已登记服务与历史。每次升级同时审查受管对象清单、实际权限、依赖和回退条件。
 
-Python 3.13.x 使用 Alembic 1.20.1、Mako 1.4.3（均为 MIT）及 MarkupSafe 3.0.4（BSD-3-Clause）。Linux x86_64 cp313 的这三个新增 wheel 共约 365 KiB。默认离线包需连同 wheels 目录交付，index 模式在目标机使用获准依赖源。审阅 src/app/db/startup 下的 001.sql、002.sql、003.sql、004.sql、framework/versions、shape.json、objects-*.json、permissions.py 和 runtime-role.sql。空库到 001 为应用表、基础权限和序列，001 到 002 为芯境，002 到 003 为助手可分配权限，003 到 004 加入首管保留号双向约束。框架和业务分别写 app.alembic_version、app.alembic_business_version，使用同一受检事务。business/plan.json 初始为空，在 business/versions 新增独立线性 Alembic 修订，按顺序填写 revision、objects、grants、framework。
+Python 3.13.x 使用 Alembic 1.20.1、Mako 1.4.3（均为 MIT）及 MarkupSafe 3.0.4（BSD-3-Clause）。Linux x86_64 cp313 的这三个新增 wheel 共约 365 KiB。默认离线包需连同 wheels 目录交付，index 模式在目标机使用获准依赖源。审阅 src/app/db/startup 下的 001.sql、002.sql、003.sql、004.sql、framework/versions、shape.json、objects-*.json、permissions.py 和 ownership.sql、schema-owners.sql、agent-streams.sql 和 functions.sql。空库到 001 为应用表、基础权限和序列，001 到 002 为芯境，002 到 003 为助手可分配权限，003 到 004 加入首管保留号双向约束。框架和业务分别写 app.alembic_version、app.alembic_business_version，使用同一受检事务。business/plan.json 初始为空，在 business/versions 新增独立线性 Alembic 修订，按顺序填写 revision、objects、grants、framework。
 
-业务计划为数组，每项 objects 是该版本完整对象清单，按框架清单的 kind、object_name、parent_name 格式列出包括约束与索引在内的所有对象。grants 按对象名列出大写操作，表用逗号分隔的 DML，视图与物化视图只用 SELECT。显式序列按需列 USAGE 或 USAGE,SELECT，标识列隐式序列默认不给权限。增量版本同时核对收窄和新增的授权。framework 列出非空兼容版本，实际起点按原登记依赖检查，待执行和最终业务修订按目标框架检查。兼容性变化须新增修订，不得改写旧声明。框架变更列结构时，先将原结构存入 shape.json 的 frameworkRevisions 下各受影响的旧版本键，再更新 framework。旧数据存在保留号冲突时须经 DBA 审核处置，禁止自动修复。先在派生测试库演练，再随下一版交付。框架更新不得覆盖已有业务计划和修订。空业务流不创建虚假历史。
+业务计划为数组，每项 objects 是该版本完整对象清单，按框架清单的 kind、object_name、parent_name 格式列出包括约束与索引在内的所有对象。grants 按对象名列出大写操作，表用逗号分隔的 DML，视图与物化视图只用 SELECT。显式序列按需列 USAGE 或 USAGE,SELECT，标识列隐式序列默认不给权限。增量版本核对必需操作，不自动授予权限。framework 列出非空兼容版本，实际起点按原登记依赖检查，待执行和最终业务修订按目标框架检查。兼容性变化须新增修订，不得改写旧声明。框架变更列结构时，先将原结构存入 shape.json 的 frameworkRevisions 下各受影响的旧版本键，再更新 framework。旧数据存在保留号冲突时须经 DBA 审核处置，禁止自动修复。先在派生测试库演练，再随下一版交付。框架更新不得覆盖已有业务计划和修订。空业务流不创建虚假历史。

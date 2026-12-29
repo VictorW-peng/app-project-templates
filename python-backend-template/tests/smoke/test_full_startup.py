@@ -20,7 +20,9 @@ def test_full_startup_exposes_runtime_surfaces_and_dev_artifacts(monkeypatch) ->
     assert metrics.status_code == 200
     assert scheduler.status_code == 200
     assert scheduler.json()["jobs"] == []
-    assert (project_root / ".env.local").exists()
-    assert (project_root / ".env.production").exists()
-    assert "DATABASE__URL" in (project_root / "README.md").read_text(encoding="utf-8")
+    assert readiness.headers["X-App-Env"] == "local"
+    assert readiness.headers["X-App-Service"] == "python-backend"
+    assert readiness.headers["X-App-Project"] == app.state.app_state.settings.project_id
+    assert (project_root / ".env.example").exists()
+    assert "DATABASE_HOST" in (project_root / "startup.json").read_text(encoding="utf-8")
     assert "Prometheus" in (project_root / "README.md").read_text(encoding="utf-8")

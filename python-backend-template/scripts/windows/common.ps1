@@ -57,7 +57,7 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
     $info.Arguments = (@($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' ')
     $info.WorkingDirectory = $script:Root
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
-    foreach ($item in @('FIRST_ADMIN_FILE','DATABASE_MIGRATION_CREDENTIAL_FILE')) { $info.EnvironmentVariables.Remove($item) }
+    foreach ($item in @('FIRST_ADMIN_FILE')) { $info.EnvironmentVariables.Remove($item) }
     $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
     $process = New-Object Diagnostics.Process
     $process.StartInfo = $info
@@ -91,7 +91,7 @@ function Import-DataEnv([string]$Path, [switch]$Required) {
         if ($line -match '^\s*(#|$)') { continue }
         if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') { throw 'Invalid configuration assignment.' }
         $key = $Matches[1]; $value = $Matches[2].Trim()
-        if ($key -in @('FIRST_ADMIN_FILE','DATABASE_MIGRATION_CREDENTIAL_FILE')) { throw 'One-time file pointers cannot be stored in environment files.' }
+        if ($key -in @('FIRST_ADMIN_FILE')) { throw 'One-time file pointers cannot be stored in environment files.' }
         if ($seen.ContainsKey($key)) { throw "Duplicate configuration key: $key" }
         $seen[$key] = $true
         if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
@@ -102,7 +102,7 @@ function Import-DataEnv([string]$Path, [switch]$Required) {
         }
         if (-not $script:LoadedKeys.ContainsKey($key)) {
             $script:LoadedKeys[$key] = $true
-            if ($value.Length -eq 0 -and $key -in @('PROJECT_ID','DATABASE_TARGET_FILE','DATABASE_MIGRATION_MODE','DATABASE_PASSWORD','DATABASE__URL')) {
+            if ($value.Length -eq 0 -and $key -in @('PROJECT_ID','DATABASE_TARGET_FILE','DATABASE_MIGRATION_MODE','DATABASE_PASSWORD')) {
                 throw "Empty configuration key: $key"
             }
             [Environment]::SetEnvironmentVariable($key, $value, 'Process')
@@ -323,6 +323,13 @@ function Invoke-WindowsAction([string]$Action, [string]$Environment = 'local', [
         Set-Location -LiteralPath $script:Root
         if ($Action -notin @('verify','install','clean','status','stop','logs')) { $env:APP_ENV = $Environment }
         if ($Action -eq 'stop') { Stop-OwnedService; return }
+        if ($Action -in @('status','start','restart','run')) {
+            $state = Read-State
+            if ($state -and -not (Get-OwnedProcess $state)) {
+                if (Get-Process -Id $state.processId -ErrorAction SilentlyContinue) { throw 'Cannot confirm stale record.' }
+                Stop-OwnedService
+            }
+        }
         if ($Action -eq 'status') { Show-ServiceStatus; return }
         if ($Action -in @('run','start','restart','cli')) {
             if ($Environment -notin @('local','test')) { throw 'Unsupported Windows runtime environment.' }

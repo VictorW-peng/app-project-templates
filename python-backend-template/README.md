@@ -21,8 +21,8 @@ FastAPI 应用后端源码模板，提供认证、业务分层、PostgreSQL/Orac
 
 ## 运行形态
 
-- 服务端口 15012（`SERVER__PORT`）；环境只有 local、test、production。
-- 分组配置使用双下划线，例如 `DATABASE__URL`、`APP__API_PREFIX`。助手服务间配置沿用 `AGENT_BRIDGE_*`。变量用途见 `.env.local`、`.env.test`、`.env.production` 内的中文注释，真实凭据由运行环境注入。
+- 服务端口 15012（`SERVER_PORT`）；环境只有 local、test、production。
+- 配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 - 分层固定为 `API -> AppState -> Repository/Service -> Database`，`src/app/bootstrap/` 是唯一 Composition Root。
 - 不包含 Alembic 或自动建表；数据库结构与种子由 DBA 按 [docs/database/README.md](docs/database/README.md) 审核执行。
 - 数据库代码遵循 [PostgreSQL 数据库使用规范 v1.1](../standards/database/postgresql-database-standard-v1.1.md) 与 [PostgreSQL 与 Oracle 数据库兼容标准](docs/standards/database-compatibility-standard.md)。
@@ -39,7 +39,7 @@ Linux 使用 Python 3.13 和 uv，Windows 先读 [PowerShell 指南](scripts/win
 | 验证 | `bash service.sh verify` | `.\service.ps1 verify` |
 | 构建 | `bash service.sh build production` | `.\service.ps1 build production` |
 
-本地镜像执行 `docker build -t python-backend:local .`，不需要预先打包。注入 DATABASE__URL 后使用 `docker compose up -d --build`。容器内监听 0.0.0.0:15012，宿主默认仅映射回环。Linux 原生运行、依赖模式和调度归属见 [使用指南](docs/guide.md)。正式发布与回退见 [交付说明](docs/delivery.md)。
+本地镜像执行 `docker build -t python-backend:local .`，不需要预先打包。注入 数据库分字段配置 后使用 `docker compose --env-file /dev/null up -d --build`。容器内监听 0.0.0.0:15012，宿主默认仅映射回环。Linux 原生运行、依赖模式和调度归属见 [使用指南](docs/guide.md)。正式发布与回退见 [交付说明](docs/delivery.md)。
 
 ## 文档
 
