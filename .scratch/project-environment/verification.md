@@ -29,3 +29,25 @@
 - 按数据库写入边界复查，补足同名异义约束和对端未知修订的拒绝。cf4e424 引入审核清单与目录核对。两后端各自携带静态副本，参考 Agent 84a0e92，未改变 v2 SQL 接口。后续新增合法修订需同步审核清单。
 - 按启动与交付路径复查，修复控制器失效记录、校验入口与进程默认值差异、连接字段注入和根开发 Compose。b6f49ae 提供 React development、非特权缓存目录、默认生产 Nginx 及独立 Java 环境选择。2c422e2 补测 Vite 直接处理 public 目录的路径，模拟嵌套环境文件时原先未拒绝。修复后两种入口均在公开资源扫描阶段拒绝私有文件及链接。
 - 平台提供的早期组合实测为 Java 3782c5d 配 Agent 84a0e92、Python 4f4d4b3 配 Agent 7efc800。平台反馈通过双序同库追加、首管幂等、只读重启、登录、三头和无模型 401/503。目录收紧后的固定版与最新 Agent、初始化器组合仍需平台复验。上述本仓测试没有覆盖该组合。
+
+## 首轮修复与复验入口
+
+以下为实施方在 f3de5ad 基础上的回归记录。[首轮原文](review.md)保留原结论，编号交原评审增量复验。各脚本使用隔离副本或平台指定的 PG17 专库。数据库写入用例只适用于对应的新夹具。
+
+| 编号与提交 | 变更与实测边界 |
+| --- | --- |
+| R01 c2133a2 | [登录回归](check_login.py)先在专库建立基线，再向应用域加入外管表。内置模式拒绝漂移，disabled 拒绝 db-migrate，允许只读探查、核验及持锁开通首管。Java 先 admin-init，Python 先 prepare，重试幂等。两端从待开通转为可用，仍明确版本未经内置验证。每端分别以纯注入和指定文件在回环冷启，实测三头、登录、子路径 Cookie、me、退出和撤销，Java 使用 JDK 17。按平台 115bde5，validate 仅在准备动作完整只读核验后恢复已批准目标缺失的 database_id，普通启动及 db-validate 不写回。此处实联在后续输出标记调整与其余修复之前。 |
+| R02 9c27b5a | 两端独立发布默认空的 agent-business.json。只有随代码审核的域名、修订、框架依赖与对象目录一致才接受已登记业务域，空预留另查 approved_empty_schemas。[双序回归](check_peer.py)用真实 JAR 与 Python 命令分别验证应用先行、对端先行，四个 PG17 库均保持同一项目绑定。未授权、未知表和历史漂移均被拒绝。对端目录由测试构造，未运行 Agent。 |
+| R03 1aa0fca | [导出回归](check_delivery.py)复现缺少 build.env 时 git archive 退出 128，修复后 4 项通过，含两套隔离仓临时标签导出。移开可选文件时 React 默认与 /tools/ 生产构建通过预算，Python 后端 index 默认与显式 production 构建通过。已恢复原文件。 |
+| R04 36a2baa | Java 后端三个入口复用 JAR --listener。源码初次安装增加打包，清理后须先 build。Windows tests/ops/test_startup.py 两项、Git Bash tests/runtime-contract.sh 与 [配置用例](check_inputs.py)覆盖派生身份和端口、具体内网地址、缺失 REDIS_HOST 及业务输入。真实 Linux 服务控制与首次联网安装待验。 |
+| R05 79f283d、36a2baa | 五端合并框架与业务声明，按条件检查阻塞项和生产延迟项，首管独立。平台 115bde5 的普通未知键忽略规则与保留键拒绝规则分开处理。[配置用例](check_inputs.py)两项覆盖四端加载器和 Vite 实例，前端 proxy-declarations.test.mjs 10 项通过。Nginx 空值、保留键和必填检查改动尚未实跑 jq。 |
+| R06 030ba39、36a2baa | [Windows 回归](check_windows.py)在 PowerShell 5.1、7 上覆盖五工程显式空 APP_ENV，共 10 例均退出 2。5.1 父进程经控制器到五个替身服务保留三个显式空值。 |
+| R07 cfab952 | Java 与 Python 配置测试覆盖仅 local 开发容器改写来自文件、未被进程覆盖的回环地址。test 和 production 保持原值。Vite 外部文件指定 /tools/、进程显式置空代理目标时真实健康探测通过。 |
+| R08 a701fa5、36a2baa | 修正受影响复制清单、示例库名与运行指引，复查旧文案及相对链接。 |
+| R09 79f283d | 两个 Java 工程按类文件位置限定查找组件根，ComponentRootTest 和不同工作目录 JAR 监听测试通过。 |
+| R10 290376a | [协议回归](check_protocol.py)先复现意外列授权被接受，再用 PG17 回滚事务验证四种登记顺序、列与公共授权、函数 STRICT 漂移拒绝。 |
+
+Windows 五工程分别运行 `./service.ps1 verify`，控制器各 21 项通过。Java 后端 142 通过、6 跳过，独立服务 7 通过。Python 后端 189 通过、18 跳过，模板 7 通过，独立服务 17 通过、11 跳过。React 的 API、类型、代码与样式通过，Node 72 项、Vitest 161 项通过。另跑 Playwright 子路径与宿主 3 项，登录使用模拟接口。[声明校验](check_contract.py)两项及 43 个受跟踪 Shell 脚本的 Git Bash 语法检查通过。
+
+- R11 待验。本机未提供 Docker 和 jq。本轮没有执行 Linux 镜像与分层扫描、Nginx 运行时、真实 Compose、systemd、wheels 收集和正式发布。临时标签仅用于测试导出。
+- R12 分版本记录。平台计划第八节记录应用 b6f49ae 配 Agent 6bf1c34 的 PG17 双序新库与原库复验，初始化器 fedca29 的 Java 17 组合及 ec1d43d 配应用 f3de5ad 和 Agent 6bf1c34 的 Python 与轻量组合，覆盖 HTTP、浏览器、无模型及生命周期场景。这些证据早于本轮修复。修复后真实三仓固定版本、真实业务域、TLS、Oracle、交互确认与取消、故障中断及克隆误接、Git 与升级仍待平台按计划核验。
