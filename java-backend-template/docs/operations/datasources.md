@@ -21,7 +21,7 @@
 
 服务名连接格式：`jdbc:oracle:thin:@//host:1521/service_name`；已有 SID 实例可使用 `jdbc:oracle:thin:@host:1521:SID`。服务名/SID、版本、字符集、时区及账号权限以 DBA 提供的信息为准。不要将示例直接当作真实地址。
 
-驱动为 `com.oracle.database.jdbc:ojdbc11`，版本由当前 Spring Boot 4.0.3 BOM 管理（23.9.0.25.07），使用官方 Maven Central。驱动依赖通过本项目安装脚本准备，工具链和依赖源按项目约定维护。未获得实际 Oracle 版本前不声明已完成数据库兼容验证。
+驱动为 `com.oracle.database.jdbc:ojdbc11`，版本由当前 Spring Boot 4.0.3 BOM 管理（23.9.0.25.07），默认通过阿里云 Maven Central 镜像下载。驱动依赖通过本项目安装脚本准备，工具链和依赖源按项目约定维护。未获得实际 Oracle 版本前不声明已完成数据库兼容验证。
 
 Oracle 独立使用 `SELECT 1 FROM DUAL` 校验连接、Oracle StatFilter/WallFilter，禁止多语句执行；不会继承 PostgreSQL 的 SQL 检查器。慢 SQL 阈值沿用 `DB_SLOW_SQL_MILLIS`。基座主库及原有 SLAVE 配置保持原有路径，SLAVE 不用于代替 Oracle。
 

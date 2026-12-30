@@ -4,6 +4,7 @@
 
 ## 当前实现
 
+- 源码和 Docker 构建默认通过阿里云 HTTPS 镜像下载 Maven Central 依赖。Windows JDK 17 上执行 `./service.ps1 verify`，控制脚本 28 项通过，Java 测试 147 项通过、6 项跳过。WSL CentOS 10 生产镜像构建通过。
 - local、test 的准备和启动复用未变化的 JAR。Windows PowerShell 5.1 与 7 都通过离线 `verify`，控制器 28 项、Java 147 项通过，另有 6 项跳过。隔离工程实测安装后 `prepare` 和 `start` 跳过打包，缺少指定配置文件仍阻断。实包检查确认删除的资源不再入包。WSL CentOS10 通过 Bash 替身回归，覆盖初始化器改名工程。本轮未连库或启动后端常驻服务。
 - 首次确认和 `db-inspect` 优先显示配置生效后的连接入口，额外标注与入口不同的 PostgreSQL 服务端地址。首次开通管理员时先显示密码要求，校验失败后说明原因并只重问密码。连接、绑定和密码规则不变。
 - Windows JDK 17 离线 `verify` 通过，Java 测试 147 项通过、6 项跳过，Windows 控制脚本 21 项通过。新增回归覆盖地址转换、端口映射、IPv6 直连、密码重输、UTF-8 字节上限和取消输入。

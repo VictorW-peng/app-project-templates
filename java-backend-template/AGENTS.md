@@ -18,7 +18,7 @@ Windows 使用 `./service.ps1`，先读 [Windows 入口](scripts/windows/README.
 ## 源码边界
 
 - 本工程根是 Maven 多模块源码：`app-common`（公共无业务语义类型）、`app-core`（安全、缓存、数据源等基础设施）、`app-system`（认证支撑的用户、角色、菜单权限与登录日志持久化）、`app-server`（启动聚合与认证 Controller）、`app-business`（自定义业务）。`target/` 和 `.runtime/` 是生成物。
-- 后端工具链要求 JDK 17 与 Maven 3.9.x，构建镜像钉 JDK 17.0.20 与 Maven 3.9.16 以保证可复现；脚本默认使用 `.mvn/maven-settings.xml` 中的官方 Maven Central 源和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
+- 后端工具链要求 JDK 17 与 Maven 3.9.x，构建镜像钉 JDK 17.0.20 与 Maven 3.9.16 以保证可复现；脚本默认使用 `.mvn/maven-settings.xml` 中的阿里云 Maven Central 镜像和当前用户的 `.m2/repository`，不绑定特定服务器或用户名。升级前须在维护者指定的隔离 Linux 验证环境完成安装、构建、测试和启停验证，并同步 README 与依赖缓存。
 - 禁止自动建库、创建数据库账号、接管无归属旧库或修复业务数据。仅新版项目可在受控入口核对 PostgreSQL 主库归属后用 Flyway 持锁执行获准修订。测试和生产默认 validate，独立迁移与显式 auto 共用当前环境的应用账号，首管仅由受控命令开通。Oracle 和 [既有 DBA 输入](docs/database/README.md) 仍由 DBA 管理。安装、构建、检查、探针、打包和默认测试不写库。
 - 本工程维护 Dockerfile、部署模板与交付脚本。外部部署、代理和服务器运行目录仍需单独授权。
 

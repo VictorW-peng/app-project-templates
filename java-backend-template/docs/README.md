@@ -58,7 +58,7 @@ Linux 启停依赖 /proc、setsid 等工具；Windows 使用自己的[脚本与�
 
 install 默认使用 --update-snapshots（-U），重查缺失 release 与更新 SNAPSHOT，保留已下载依赖。先修复仓库、代理、证书或网络问题再重试；-U 不能修复实际 401/403、超时、不存在的版本，也不保证替换损坏 JAR。定位具体坐标后处理对应缓存，不删除整个 .m2/repository；离线模式 -o 不能补齐缺失依赖。
 
-保留项目 .mvn/maven-settings.xml，默认官方 Maven Central 和当前用户 .m2/repository。需要独立缓存时可设置 `MAVEN_ARGS='-s .mvn/maven-settings.xml -Dmaven.repo.local=/绝对/缓存目录'`；该变量替代默认参数，继续使用项目源时保留 -s。脚本不修改全局 Maven 设置。参数说明见[Maven CLI](https://maven.apache.org/ref/3.9.16/maven-embedder/cli.html)。
+源码脚本和 Docker 构建默认使用项目 [`.mvn/maven-settings.xml`](../.mvn/maven-settings.xml) 中的阿里云 Maven Central 镜像，本地缓存位于当前用户的 `.m2/repository`。需要独立缓存时可设置 `MAVEN_ARGS='-s .mvn/maven-settings.xml -Dmaven.repo.local=/绝对/缓存目录'`；该变量替代默认参数，继续使用项目源时保留 -s。脚本不修改全局 Maven 设置。参数说明见[Maven CLI](https://maven.apache.org/ref/3.9.16/maven-embedder/cli.html)。
 
 ## 文档维护边界
 

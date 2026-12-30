@@ -2,7 +2,7 @@
 
 ## 从源码开发
 
-使用 JDK 17 和 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），默认读取 `.mvn/maven-settings.xml`，依赖缓存放在当前用户目录。Linux 需要 Bash、flock、setsid、curl、ps 和 /proc。Windows 使用同名动作，把 `bash service.sh` 换成 `./service.ps1`，只在 local、test 启动开发实例。
+使用 JDK 17 和 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），默认使用 [`.mvn/maven-settings.xml`](../.mvn/maven-settings.xml) 中的阿里云 Maven Central 镜像，依赖缓存放在当前用户的 `.m2/repository`。Linux 需要 Bash、flock、setsid、curl、ps 和 /proc。Windows 使用同名动作，把 `bash service.sh` 换成 `./service.ps1`，只在 local、test 启动开发实例。
 
 ```bash
 bash service.sh install
@@ -33,7 +33,7 @@ bash service.sh check production
 bash service.sh run production
 ```
 
-镜像从两个固定版本的构建阶段组合 JDK 与 Maven，运行层只保留 JRE、探针、配置检查和 JAR。构建需要基础镜像、系统软件源及 Maven Central 可达。容器通过 `docker compose run --rm --no-deps app check` 检查配置和应用文件。
+镜像从两个固定版本的构建阶段组合 JDK 与 Maven，运行层只保留 JRE、探针、配置检查和 JAR。构建时需要能拉取基础镜像、访问系统软件源和项目配置的阿里云 Maven Central 镜像。容器通过 `docker compose run --rm --no-deps app check` 检查配置和应用文件。
 
 切换旧项目之前，用原版本命令确认并停止原实例，保留旧目录和外置配置。升级失败时用所属新版本的 `stop` 停止新实例，切回旧目录和配置后重新启动并检查健康。外部流水线需同步更新命令。
 

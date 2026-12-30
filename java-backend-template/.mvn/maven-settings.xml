@@ -5,12 +5,12 @@
   <!-- 缓存跟随当前用户；隔离构建可通过 -Dmaven.repo.local 显式覆盖。 -->
   <localRepository>${user.home}/.m2/repository</localRepository>
 
-  <!-- 项目级默认 Maven 源：统一走官方 Maven Central，避免依赖机器全局配置。 -->
+  <!-- 源码和 Docker 构建默认使用阿里云的 Maven Central 镜像。 -->
   <mirrors>
     <mirror>
-      <id>central</id>
-      <name>Maven Central</name>
-      <url>https://repo.maven.apache.org/maven2/</url>
+      <id>alimaven</id>
+      <name>Aliyun Central</name>
+      <url>https://maven.aliyun.com/repository/central/</url>
       <mirrorOf>*</mirrorOf>
     </mirror>
   </mirrors>
