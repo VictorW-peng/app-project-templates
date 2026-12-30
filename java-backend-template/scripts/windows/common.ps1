@@ -262,6 +262,10 @@ function Start-OwnedService([string]$File, [string[]]$Arguments, [string]$Listen
 
 function Remove-Outputs([string[]]$Names) {
     Assert-Stopped
+    Remove-CheckedOutputs $Names
+}
+
+function Remove-CheckedOutputs([string[]]$Names) {
     $targets = @($Names | ForEach-Object { Assert-SafePath (Join-Path $script:Root $_) })
     # Check all descendants before deleting anything. Never traverse a junction during recursive deletion.
     foreach ($target in $targets) {

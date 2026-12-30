@@ -10,10 +10,10 @@ project_install() {
     return
   fi
   resolve_dependencies
-  compile_jar
+  compile_jar build
 }
 
-project_build() { compile_jar; }
+project_build() { compile_jar build; }
 
 project_package() {
   resolve_dependencies
@@ -24,6 +24,7 @@ project_package() {
 }
 
 project_verify() {
+  bash tests/ops/jar-reuse.sh
   check_toolchain
   local path
   for path in app-system/src/main/resources/mapper app-core/src/main/resources/cache app-business/src/main/resources/mapper; do
@@ -45,7 +46,7 @@ project_prepare() {
   if [[ ! -f pom.xml ]]; then
     JAR=app.jar
   elif [[ "$ENVIRONMENT" != production ]]; then
-    compile_jar
+    compile_jar reuse
     # A running JVM can still read its old inode while a restart is being prepared.
     cp --remove-destination -- "$JAR" "${JAR%/*}/run.jar"
     JAR="${JAR%/*}/run.jar"

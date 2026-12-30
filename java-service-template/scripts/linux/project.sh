@@ -3,18 +3,12 @@ source "$ROOT/scripts/linux/toolchain.sh"
 source "$ROOT/scripts/linux/runtime.sh"
 JAR=target/java-service-template.jar
 
-compile_jar() {
-  check_toolchain
-  "${MAVEN[@]}" -Dmaven.test.skip=true package
-  [[ -s "$JAR" ]] || fail "Expected Spring Boot JAR is missing."
-}
-
 project_install() {
   if [[ ! -f pom.xml ]]; then
     check_java
     [[ -s app.jar && -r app.jar ]] || fail "Missing app.jar."
   elif [[ "$ENVIRONMENT" == production ]]; then
-    compile_jar
+    compile_jar build
   else
     check_toolchain
     "${MAVEN[@]}" -DskipTests test-compile
@@ -23,7 +17,7 @@ project_install() {
 
 project_package() {
   local dest="$1"
-  compile_jar
+  compile_jar "${2:-package}"
   cp -- "$JAR" "$dest/app.jar"
   cp -- docs/operations.md "$dest/README.md"
 }
@@ -35,11 +29,12 @@ project_build() {
   for output in dist/app.jar dist/startup.json dist/README.md; do
     [[ ! -L "$output" && ! -d "$output" ]] || fail "Unsafe build output."
   done
-  project_package dist
+  project_package dist build
   cp -- startup.json dist/startup.json
 }
 
 project_verify() {
+  bash tests/ops/jar-reuse.sh
   bash tests/runtime-contract.sh
   check_toolchain
   bash tests/clean-contract.sh
@@ -54,7 +49,7 @@ project_prepare() {
   if [[ ! -f pom.xml ]]; then
     JAR=app.jar
   elif [[ "$ENVIRONMENT" != production ]]; then
-    compile_jar
+    compile_jar reuse
     # A running JVM can still read its old inode while a restart is being prepared.
     cp --remove-destination -- "$JAR" "${JAR%/*}/run.jar"
     JAR="${JAR%/*}/run.jar"

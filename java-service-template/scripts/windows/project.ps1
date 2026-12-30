@@ -1,3 +1,6 @@
+. (Join-Path $PSScriptRoot 'jar.ps1')
+$script:JarModules = @('.')
+
 function Get-MavenTools {
     $mvn = Require-Tool 'mvn.cmd'
     $mavenHome = Split-Path -Parent (Split-Path -Parent $mvn)
@@ -13,6 +16,7 @@ function Get-MavenTools {
     $script:MavenPrefix += @('-classpath', $boot[0].FullName, "-Dclassworlds.conf=$mavenHome/bin/m2.conf", "-Dmaven.home=$mavenHome",
         "-Dmaven.multiModuleProjectDirectory=$script:Root", 'org.codehaus.plexus.classworlds.launcher.Launcher')
     $version = Invoke-Tool $java ($script:MavenPrefix + @('--version')) -Capture
+    $script:MavenVersion = $version
     if ($version -notmatch 'Apache Maven 3\.9\.\d+(?:\s|$)' -or $version -notmatch 'Java version: 17\.') { throw 'Use JDK 17 and Maven 3.9.x; the build image pins 17.0.20 and 3.9.16.' }
     $script:MavenArgs = @('--batch-mode', '--no-transfer-progress')
     if ($env:MAVEN_ARGS) { $script:MavenArgs += @($env:MAVEN_ARGS -split '\s+' | Where-Object { $_ }) }
@@ -42,7 +46,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         'install' { Invoke-Maven @('-DskipTests', 'test-compile') }
         'verify' { Invoke-Maven @('verify') }
         'build' {
-            Invoke-Maven @('-Dmaven.test.skip=true', 'package')
+            Invoke-JarPackage $jar
             $dist = Assert-SafePath (Join-Path $script:Root 'dist')
             $null = [IO.Directory]::CreateDirectory($dist)
             foreach ($name in @('app.jar', 'startup.json', 'README.md')) { $null = Assert-SafePath (Join-Path $dist $name) }
@@ -51,7 +55,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             [IO.File]::Copy((Join-Path $script:Root 'docs/operations.md'), (Join-Path $dist 'README.md'), $true)
         }
         'start' {
-            Invoke-Maven @('-Dmaven.test.skip=true', 'package')
+            Invoke-JarPackage $jar -Reuse
             $runJar = New-RunJar $jar
             $listener = Invoke-Tool $script:Java @('-jar', $runJar, '--listener') -Capture
             if ($listener -notmatch '^([a-zA-Z0-9_.:-]+) ([0-9]+)$') { throw 'Invalid listener.' }

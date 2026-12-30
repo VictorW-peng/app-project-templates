@@ -13,7 +13,9 @@
 .\service.ps1 run local
 ```
 
-`run` 前台运行，Ctrl+C 停服。后台管理用下列命令。启动完成后显示实际监听 PID，`logs` 跟随最近 100 行，Ctrl+C 只退出查看。
+`run` 前台运行，Ctrl+C 停服。`run`、`start` 和 `restart` 核对构建输入、JAR 与 `.runtime/windows/jar-build` 中的记录，命中时显示 `Reusing unchanged application JAR.`。改代码或运行配置后用 `restart local`。要强制打包，停服后执行 `build`。
+
+后台管理用下列命令。启动完成后显示实际监听 PID，`logs` 跟随最近 100 行，Ctrl+C 只退出查看。
 
 ```powershell
 .\service.ps1 start test

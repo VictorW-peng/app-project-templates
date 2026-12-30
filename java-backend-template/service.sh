@@ -100,7 +100,10 @@ if [[ "$ACTION" == prepare || "$ACTION" == admin-init || "$ACTION" == db-inspect
   [[ "$APP_ENV" == "$ENVIRONMENT" ]] || fail "Conflicting APP_ENV."
   if [[ ! -f pom.xml ]]; then JAR=app.jar; fi
   check_java
-  if [[ "$ACTION" == prepare && -f pom.xml && "$ENVIRONMENT" != production ]]; then compile_jar; fi
+  if [[ "$ACTION" == prepare && -f pom.xml && "$ENVIRONMENT" != production ]]; then
+    lock_runtime
+    compile_jar reuse
+  fi
   exec java -jar "$JAR" "--startup-action=$ACTION"
 fi
 if [[ "$ACTION" == check ]]; then

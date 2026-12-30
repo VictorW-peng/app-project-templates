@@ -48,7 +48,9 @@ Spring Boot 4 应用后端模板：认证基座 + `app-business` 业务承载。
 | 构建 JAR | bash service.sh build production | ./service.ps1 build production |
 | 清理产物 | bash service.sh clean | ./service.ps1 clean |
 
-开发启动打包后运行单 JVM。`build` 跳过测试编译与执行，完整测试使用 `verify`。源码产物为 `app-server/target/java-backend-template.jar`。Linux 先执行 `install` 准备依赖，若 POM 或 Maven 配置变更需重跑以刷新 `.runtime/maven-inputs`。源码生产运行从 `bash service.sh install production` 开始，正式原生包使用 `app.jar`。
+首次 `install` 准备依赖并生成 `app-server/target/java-backend-template.jar`。Windows 与 Linux 源码下的 `prepare`、`run`、`start`、`restart` 在 local 和 test 复用匹配的 JAR。主源码、资源、Maven 构建输入变化，或 JAR 缺失、被替换时会重新打包。修改工程或模块 POM、`.mvn/maven-settings.xml` 后，先停服并重新执行 `install`。
+
+改代码或运行配置后用 `restart local` 让新进程加载变更。只改 `.env.local` 无需打包。重复 `start local` 会保留已就绪的同一实例。`build` 强制打包并跳过测试，完整测试使用 `verify`。源码生产运行从 `bash service.sh install production` 开始，正式原生包使用 `app.jar`。
 
 Linux 启停依赖 /proc、setsid 等工具；Windows 使用自己的[脚本与进程记录](../scripts/windows/README.md)，不混用 Linux 依赖/运行状态。当前验证与工具链边界见[工程状态](STATUS.md)，脚本存在不等于本机已完成运行验收。
 

@@ -98,6 +98,49 @@ while ($true) {
     Check ($env:TEMPLATE_WINDOWS_TEST -eq 'before') 'Caller environment was not restored.'
     Check ((Get-Location).Path -eq $directoryBefore) 'Caller directory was not restored.'
     Remove-Item Env:TEMPLATE_WINDOWS_TEST
+    # Exercise the real packaging decision in this disposable project, without Maven.
+    . (Join-Path $source 'project.ps1')
+    $script:MavenVersion = 'test toolchain'
+    $script:packages = 0
+    $jarName = 'output/target/example.jar'
+    $classes = Join-Path $fixture "$($script:JarModules[0])/target/classes"
+    $main = Join-Path $fixture "$($script:JarModules[0])/src/main"
+    foreach ($dir in @((Join-Path $fixture '.mvn'),$main,$classes)) {
+        $null = [IO.Directory]::CreateDirectory($dir)
+    }
+    foreach ($module in @('.') + $script:JarModules) {
+        $null = [IO.Directory]::CreateDirectory((Join-Path $fixture $module))
+        Write-Utf8 (Join-Path $fixture "$module/pom.xml") 'pom'
+    }
+    $resource = Join-Path $main 'example.txt'
+    Write-Utf8 $resource 'v1'
+    function Invoke-Maven([string[]]$Arguments) {
+        if ($Arguments[-1] -ne 'package' -or (Test-Path -LiteralPath $classes)) { throw 'Stale classes or wrong Maven goal.' }
+        $script:packages++
+        if ($script:packages -eq 5) { throw 'Simulated package failure.' }
+        $null = [IO.Directory]::CreateDirectory((Join-Path $fixture 'output/target'))
+        Write-Utf8 (Join-Path $fixture $jarName) "package $script:packages"
+    }
+    Invoke-JarPackage $jarName
+    Write-Utf8 (Join-Path $fixture '.env.local') 'KEEP=2'
+    Invoke-JarPackage $jarName -Reuse
+    Check ($script:packages -eq 1) 'Expected reuse despite runtime changes.'
+    $timestamp = [IO.File]::GetLastWriteTimeUtc($resource)
+    Write-Utf8 $resource 'v2'
+    [IO.File]::SetLastWriteTimeUtc($resource, $timestamp)
+    Invoke-JarPackage $jarName -Reuse
+    Check ($script:packages -eq 2) 'Same timestamp hid changed contents.'
+    [IO.File]::Delete($resource)
+    Invoke-JarPackage $jarName -Reuse
+    Check ($script:packages -eq 3) 'Deleted resource did not trigger packaging.'
+    Write-Utf8 (Join-Path $fixture $jarName) 'replaced'
+    Invoke-JarPackage $jarName -Reuse
+    Check ($script:packages -eq 4) 'Replaced JAR was reused.'
+    Must-Fail { Invoke-JarPackage $jarName }
+    Check (-not (Test-Path -LiteralPath (Join-Path $script:Runtime 'jar-build'))) 'Failed packaging retained a receipt.'
+    Invoke-JarPackage $jarName -Reuse
+    Check ($script:packages -eq 6) 'Failed package was not retried.'
+
     Write-Output "Windows lifecycle/cleanup contracts: $count passed."
 } finally {
     if (Test-Path -LiteralPath (Join-Path $fixture '.runtime/windows/service.json')) {

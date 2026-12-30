@@ -13,7 +13,9 @@ bash service.sh run local
 
 前台用 Ctrl+C 结束。后台用 `bash service.sh start test`，通过 `status` 查看状态、`logs` 跟随日志。退出日志跟随不停止服务。更新代码用 `restart test`，停止用 `stop`。后台检查实际监听进程及 `/health`，停止前检查 PID、创建时间、目录和进程标记。身份不符时保留记录，不按端口停止未知进程。
 
-`install` 编译主程序和测试，`verify` 执行平台契约和 Maven 测试。`build production` 跳过测试编译和执行，生成 `dist/app.jar`、所选环境默认值和运行说明。开发启动会重新打包。停止后执行 `clean` 仅清理 target 和 dist，保留配置、日志和运行记录。
+`install` 编译主程序和测试，`verify` 执行平台契约和 Maven 测试。`build production` 强制打包，跳过测试编译和执行，生成 `dist/app.jar`、`startup.json` 和运行说明。停止后执行 `clean` 仅清理 target 和 dist，保留配置、日志和运行记录。
+
+在 local 和 test 环境，`run`、`start`、`restart` 首次需要 JAR 时打包，之后只在主源码、资源、POM、工程 Maven 配置等构建输入变化，或 JAR 缺失、被替换、缺少复用记录时重新打包。重复 `start` 会保留已就绪的同一实例。改代码或运行配置后用 `restart local` 加载变更，只改 `.env.local` 无需打包。
 
 ## 配置与健康
 

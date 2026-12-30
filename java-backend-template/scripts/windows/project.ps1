@@ -1,7 +1,10 @@
+. (Join-Path $PSScriptRoot 'jar.ps1')
+$script:JarModules = @('app-common','app-core','app-system','app-business','app-server')
+
 function Get-MavenInputs {
     # Compare the exact public inputs used by this installation. Keep Windows state separate from Linux.
-    $lines = foreach ($name in @('pom.xml','app-common/pom.xml','app-core/pom.xml','app-system/pom.xml',
-                                 'app-business/pom.xml','app-server/pom.xml','.mvn/maven-settings.xml')) {
+    $poms = @($script:JarModules | ForEach-Object { "$_/pom.xml" })
+    $lines = foreach ($name in @('pom.xml') + $poms + '.mvn/maven-settings.xml') {
         $file = Assert-SafePath (Join-Path $script:Root $name)
         if (-not [IO.File]::Exists($file)) { throw 'Missing Maven build input.' }
         $name + ':' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
@@ -54,6 +57,7 @@ function Get-MavenTools {
     $script:MavenPrefix += @('-classpath', $boot[0].FullName, "-Dclassworlds.conf=$mavenHome/bin/m2.conf", "-Dmaven.home=$mavenHome",
         "-Dmaven.multiModuleProjectDirectory=$script:Root", 'org.codehaus.plexus.classworlds.launcher.Launcher')
     $version = Invoke-Tool $java ($script:MavenPrefix + @('--version')) -Capture
+    $script:MavenVersion = $version
     if ($version -notmatch 'Apache Maven 3\.9\.\d+(?:\s|$)' -or $version -notmatch 'Java version: 17\.') { throw 'Use JDK 17 and Maven 3.9.x; the build image pins 17.0.20 and 3.9.16.' }
     $script:MavenArgs = @('--batch-mode', '--no-transfer-progress')
     if ($env:MAVEN_ARGS) { $script:MavenArgs += @($env:MAVEN_ARGS -split '\s+' | Where-Object { $_ }) }
@@ -93,7 +97,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
     switch ($Action) {
         { $_ -in @('prepare','admin-init','db-inspect','db-prepare','db-migrate','db-validate') } {
             if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
-            if ($Action -eq 'prepare') { Invoke-Maven @('-Dmaven.test.skip=true', 'package') }
+            if ($Action -eq 'prepare') { Invoke-JarPackage $jar -Reuse }
             if (-not (Test-Path -LiteralPath $jar)) { throw 'Build the application JAR first.' }
             # JDK 17 uses the console input code page for prompts. PowerShell can switch only output to UTF-8.
             $previousInput = $null
@@ -118,7 +122,7 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             $inputs = Get-MavenInputs
             Save-MavenInputs 'installing'
             Invoke-Maven @('--update-snapshots', 'dependency:go-offline')
-            Invoke-Maven @('-Dmaven.test.skip=true', 'package')
+            Invoke-JarPackage $jar
             if ($inputs -cne (Get-MavenInputs)) { throw 'Maven inputs changed during install. Repeat installation.' }
             Save-MavenInputs $inputs
         }
@@ -129,13 +133,10 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             }
             Invoke-Maven @('verify')
         }
-        'build' {
-            Invoke-Maven @('-Dmaven.test.skip=true', 'package')
-            if (-not (Test-Path -LiteralPath (Join-Path $script:Root $jar) -PathType Leaf)) { throw 'Expected backend JAR is missing.' }
-        }
+        'build' { Invoke-JarPackage $jar }
         'start' {
             Remove-Item Env:FIRST_ADMIN_FILE -ErrorAction SilentlyContinue
-            Invoke-Maven @('-Dmaven.test.skip=true', 'package')
+            Invoke-JarPackage $jar -Reuse
             $runJar = New-RunJar $jar
             $bind, $port = Get-BackendListener $runJar
             Start-OwnedService $script:Java @('-jar', $runJar) $bind $port '/api/actuator/health/readiness' -Environment $Environment

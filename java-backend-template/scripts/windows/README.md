@@ -1,6 +1,6 @@
 # Windows 原生运维
 
-源码 install 同时打包本机预检需要的 JAR。check 仅通过 --listener 读取配置和检查目录，不启动 Spring、不连接数据库。clean 清除 JAR 后使用 build 恢复。
+源码 `install` 同时打包本机预检需要的 JAR。`prepare`、`run`、`start` 和 `restart` 会核对构建输入和 JAR，命中时显示 `Reusing unchanged application JAR.`。只改运行配置可直接 `restart local`。要强制打包，停服后执行 `build`。`check` 仅通过 `--listener` 读取配置和检查目录，不启动 Spring、不连接数据库，缺少 JAR 时需先恢复。
 
 在工程目录用 PowerShell 5.1 或 7 运行根入口。此目录只存内部实现和控制测试。Linux 与正式发布见 [交付指南](../../docs/delivery.md)。
 
@@ -17,7 +17,7 @@
 .\service.ps1 run local
 ```
 
-安装完成后只在 .runtime/windows/maven-inputs 保存项目的公开 Maven 输入快照。check 只读比对主工程、五模块 POM 与项目 Maven 配置。缺少收据、输入变化或链接时停止，确认来源后重跑 install。不要把凭据写入 POM 或项目 Maven 配置。
+安装完成后在 `.runtime/windows/maven-inputs` 保存项目的公开 Maven 输入快照。`check` 只读比对主工程、五模块 POM 与项目 Maven 配置。缺少收据、输入变化或链接时停止，确认来源后重跑 `install`。不要把凭据写入 POM 或项目 Maven 配置。单独的 `.runtime/windows/jar-build` 记录上次成功打包的状态，删除后下次开发启动会重新打包。
 
 当 PowerShell 输出使用 UTF-8、控制台输入仍用其他编码时，JDK 17 可能显示乱码。数据库交互命令会临时将控制台输入切换为 UTF-8，命令结束后恢复原编码，无需手动切换代码页。
 
