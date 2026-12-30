@@ -19,6 +19,8 @@
 
 安装完成后只在 .runtime/windows/maven-inputs 保存项目的公开 Maven 输入快照。check 只读比对主工程、五模块 POM 与项目 Maven 配置。缺少收据、输入变化或链接时停止，确认来源后重跑 install。不要把凭据写入 POM 或项目 Maven 配置。
 
+当 PowerShell 输出使用 UTF-8、控制台输入仍用其他编码时，JDK 17 可能显示乱码。数据库交互命令会临时将控制台输入切换为 UTF-8，命令结束后恢复原编码，无需手动切换代码页。
+
 `run` 前台运行，Ctrl+C 停服。后台管理用下列命令。启动完成后显示实际监听 PID，`logs` 跟随最近 100 行，Ctrl+C 只退出查看。
 
 ```powershell

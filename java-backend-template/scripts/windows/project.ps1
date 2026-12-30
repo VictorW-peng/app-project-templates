@@ -95,8 +95,19 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
             if ($env:APP_ENV -cne $Environment) { throw 'Conflicting APP_ENV.' }
             if ($Action -eq 'prepare') { Invoke-Maven @('-Dmaven.test.skip=true', 'package') }
             if (-not (Test-Path -LiteralPath $jar)) { throw 'Build the application JAR first.' }
-            & $script:Java -jar $jar "--startup-action=$Action"
-            if ($LASTEXITCODE) { throw 'Database action failed.' }
+            # JDK 17 uses the console input code page for prompts. PowerShell can switch only output to UTF-8.
+            $previousInput = $null
+            try {
+                if ($env:STARTUP_MACHINE_RESULT -ne '1' -and -not [Console]::IsInputRedirected -and
+                    [Console]::OutputEncoding.CodePage -eq 65001 -and [Console]::InputEncoding.CodePage -ne 65001) {
+                    $previousInput = [Console]::InputEncoding
+                    [Console]::InputEncoding = [Console]::OutputEncoding
+                }
+                & $script:Java -jar $jar "--startup-action=$Action"
+                if ($LASTEXITCODE) { throw 'Database action failed.' }
+            } finally {
+                if ($null -ne $previousInput) { [Console]::InputEncoding = $previousInput }
+            }
         }
         'check' {
             Assert-MavenInstalled
