@@ -5,10 +5,13 @@ import { createAuthEvents } from './auth-events';
 const entryFailures = ['pending', 'denied', 'disabled', 'error'] as const;
 export type EntryFailure = (typeof entryFailures)[number];
 
+const idleRecheckMs = 5 * 60 * 1000;
+const activityEvents = ['pointerdown', 'keydown', 'click', 'submit', 'input'] as const;
+
 export type SessionSnapshot =
   | { status: 'isolated'; result: EntryFailure; submitting: boolean }
   | { status: 'anonymous'; signedOut?: boolean }
-  | { status: 'checking'; pending?: Promise<void> }
+  | { status: 'checking' }
   | { status: 'logging-in' | 'logging-out' }
   | { status: 'failed' | 'logout-failed'; error: ApiError }
   | {
@@ -38,7 +41,6 @@ export function createBrowserSession(options: {
   api: AuthApi;
   xinjing?: { base: string; allowLocal: boolean };
   reset: () => void;
-  capture: () => () => void;
 }) {
   const events = createAuthEvents();
   const subscribers = new Set<() => void>();
@@ -49,22 +51,20 @@ export function createBrowserSession(options: {
   let snapshot: SessionSnapshot = { status: 'checking' };
   let previousId: number | undefined;
   let revision = 0;
-  type Candidate = { user: AuthUser; expiresAt: number; restore: () => void };
-  let pendingAccess: Candidate | undefined;
+  let lastActivityAt = 0;
+  let silent: Promise<boolean> | undefined;
   let requests = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
 
-  function update(next: SessionSnapshot, restore?: () => void) {
+  function update(next: SessionSnapshot) {
     snapshot = next;
-    // 恢复订阅会发起受保护请求，须先确认新身份，再通知页面渲染。
-    restore?.();
     for (const subscriber of subscribers) subscriber();
   }
 
-  // 每轮核验仍取消旧请求并清空公开缓存。只有例行复核可保留一份隔离的数据。
-  function begin(next: SessionSnapshot, candidate?: Candidate) {
-    pendingAccess = candidate;
+  // 切换状态时取消旧请求并清缓存。即使底层忽略 abort，也只接受当前批次的结果。
+  function begin(next: SessionSnapshot) {
+    silent = undefined;
     clearTimeout(timer);
     requests.abort();
     requests = new AbortController();
@@ -89,7 +89,7 @@ export function createBrowserSession(options: {
     timer = setTimeout(() => scheduleExpiry(expiresAt), Math.min(remaining, 2_147_483_647));
   }
 
-  async function verify(deniedPath?: string, mode: 'hard' | 'focus' | 'return' = 'hard') {
+  async function verify(deniedPath?: string) {
     if (
       disposed ||
       snapshot.status === 'isolated' ||
@@ -99,30 +99,8 @@ export function createBrowserSession(options: {
       return;
     // 退出未确认时，通知仅触发复核。同一成员仍保持遮挡，不能恢复旧页面。
     const failedLogout = snapshot.status === 'logout-failed' ? snapshot : undefined;
-    // 仅聚焦和从管理返回业务允许同人同权复用；广播、主动复核、到期与权限拒绝都切断旧绑定。
-    let candidate: Candidate | undefined;
-    if (mode !== 'hard') {
-      if (snapshot.status === 'authenticated' && snapshot.expiresAt > Date.now()) {
-        candidate = {
-          user: snapshot.user,
-          expiresAt: snapshot.expiresAt,
-          restore: options.capture(),
-        };
-      } else if (pendingAccess && pendingAccess.expiresAt > Date.now()) {
-        candidate = pendingAccess;
-      }
-    }
-    let resume: (() => void) | undefined;
-    const pending =
-      mode === 'focus' && candidate
-        ? new Promise<void>((resolve) => {
-            resume = resolve;
-          })
-        : undefined;
-    if (!candidate && (snapshot.status === 'authenticated' || pendingAccess)) {
-      events.emit({ type: 'invalidated' });
-    }
-    const signal = begin(failedLogout ?? { status: 'checking', pending }, candidate);
+    if (snapshot.status === 'authenticated') events.emit({ type: 'invalidated' });
+    const signal = begin(failedLogout ?? { status: 'checking' });
     const started = Date.now();
     try {
       const { user, expires_in } = await options.api.me();
@@ -131,24 +109,17 @@ export function createBrowserSession(options: {
       if (expiresAt <= Date.now()) throw new DOMException('Expired response', 'TimeoutError');
       const previous = previousId;
       if (failedLogout && user.id === previous) return signal;
-      const restore =
-        candidate && candidate.expiresAt > Date.now() && sameAccess(candidate.user, user)
-          ? candidate.restore
-          : undefined;
-      if (!restore) {
-        revision++;
-        if (candidate && previous === user.id) events.emit({ type: 'invalidated' });
-      }
+      revision++;
       if (previous !== undefined && previous !== user.id) events.emit({ type: 'switch' });
       previousId = user.id;
-      const next: SessionSnapshot = {
+      lastActivityAt = Date.now();
+      update({
         status: 'authenticated',
         user,
         revision,
         expiresAt,
         ...(deniedPath && user.id === previous ? { deniedPath } : {}),
-      };
-      update(next, restore);
+      });
       scheduleExpiry(expiresAt);
       if (previous === undefined) events.emit({ type: 'login' });
     } catch (cause) {
@@ -157,22 +128,54 @@ export function createBrowserSession(options: {
       if (isSessionExpired(error)) {
         anonymous();
       } else {
-        if (candidate) options.reset();
         update({ status: failedLogout ? 'logout-failed' : 'failed', error });
         events.emit({ type: 'restore-failed' });
       }
+    }
+  }
+
+  // 闲置 5 分钟后首次有效交互触发静默核验：保留现场，受保护请求等待结果后决定放行或取消。
+  async function silentCheck(
+    baseline: Extract<SessionSnapshot, { status: 'authenticated' }>,
+  ): Promise<boolean> {
+    const signal = requests.signal;
+    const started = Date.now();
+    try {
+      const { user, expires_in } = await options.api.me();
+      if (signal.aborted || disposed) return false;
+      const expiresAt = started + expires_in * 1000;
+      if (expiresAt <= Date.now()) throw new DOMException('Expired response', 'TimeoutError');
+      if (baseline.expiresAt > Date.now() && sameAccess(baseline.user, user)) {
+        clearTimeout(timer);
+        update({ ...baseline, user, expiresAt });
+        scheduleExpiry(expiresAt);
+        return true;
+      }
+      const switched = previousId !== undefined && previousId !== user.id;
+      revision++;
+      previousId = user.id;
+      lastActivityAt = Date.now();
+      begin({ status: 'authenticated', user, revision, expiresAt });
+      events.emit({ type: switched ? 'switch' : 'invalidated' });
+      scheduleExpiry(expiresAt);
+      return false;
+    } catch (cause) {
+      if (signal.aborted || disposed) return false;
+      const error = normalizeApiError(cause);
+      if (isSessionExpired(error)) {
+        anonymous();
+      } else {
+        begin({ status: 'failed', error });
+        events.emit({ type: 'restore-failed' });
+      }
+      return false;
     } finally {
-      if (!signal.aborted) pendingAccess = undefined;
-      resume?.();
+      if (requests.signal === signal) silent = undefined;
     }
   }
 
   async function recheck(deniedPath?: string) {
     await verify(deniedPath);
-  }
-
-  async function revalidate() {
-    await verify(undefined, 'return');
   }
 
   async function logout(expected = snapshot) {
@@ -278,7 +281,25 @@ export function createBrowserSession(options: {
   };
   const onFocus = () => {
     const result = readLanding();
-    if (result !== 'isolated') void verify(undefined, result === 'ordinary' ? 'focus' : 'hard');
+    if (result === 'isolated') return;
+    if (
+      result === 'entered' ||
+      snapshot.status === 'logout-failed' ||
+      (snapshot.status === 'authenticated' && snapshot.expiresAt <= Date.now())
+    ) {
+      void recheck();
+    }
+  };
+  const onActivity = () => {
+    if (disposed || snapshot.status !== 'authenticated') return;
+    const now = Date.now();
+    if (snapshot.expiresAt <= now) {
+      void recheck();
+      return;
+    }
+    const idle = now - lastActivityAt >= idleRecheckMs;
+    lastActivityAt = now;
+    if (idle && !silent) silent = silentCheck(snapshot);
   };
   const onPageShow = (event: PageTransitionEvent) => {
     if (event.persisted) void start();
@@ -289,6 +310,7 @@ export function createBrowserSession(options: {
   }
   window.addEventListener('focus', onFocus);
   window.addEventListener('pageshow', onPageShow);
+  for (const event of activityEvents) window.addEventListener(event, onActivity, true);
   if (channel)
     channel.onmessage = ({ data }) => {
       if (data === 'recheck') void start();
@@ -299,16 +321,30 @@ export function createBrowserSession(options: {
     login,
     logout,
     recheck,
-    revalidate,
     handleAccessError,
-    getSignal(protectedRequest: boolean) {
-      if (
-        protectedRequest &&
-        (snapshot.status !== 'authenticated' || snapshot.expiresAt <= Date.now())
-      ) {
+    getSignal(protectedRequest: boolean): AbortSignal | Promise<AbortSignal> {
+      if (!protectedRequest) return requests.signal;
+      if (snapshot.status !== 'authenticated') {
         throw normalizeApiError(new DOMException('', 'AbortError'));
       }
-      return requests.signal;
+      if (snapshot.expiresAt <= Date.now()) {
+        void recheck();
+        throw normalizeApiError(new DOMException('', 'AbortError'));
+      }
+      if (!silent) return requests.signal;
+      const currentSignal = requests.signal;
+      const pendingCheck = silent;
+      return pendingCheck.then((ok) => {
+        if (
+          !ok ||
+          currentSignal.aborted ||
+          snapshot.status !== 'authenticated' ||
+          snapshot.expiresAt <= Date.now()
+        ) {
+          throw normalizeApiError(new DOMException('', 'AbortError'));
+        }
+        return requests.signal;
+      });
     },
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
@@ -321,13 +357,14 @@ export function createBrowserSession(options: {
     dispose() {
       if (disposed) return;
       disposed = true;
-      pendingAccess = undefined;
+      silent = undefined;
       clearTimeout(timer);
       requests.abort();
       window.removeEventListener('popstate', onHistory);
       window.removeEventListener('hashchange', onHistory);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('pageshow', onPageShow);
+      for (const event of activityEvents) window.removeEventListener(event, onActivity, true);
       channel?.close();
       subscribers.clear();
     },

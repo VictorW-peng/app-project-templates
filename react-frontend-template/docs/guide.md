@@ -55,12 +55,12 @@ bash service.sh stop
 Java 独立网页遵循[认证契约的网页扩展](../../standards/auth-contract.md)。三套环境均要求 `auth.required=true`、`permissions.localDefaults=[]`，省略 `auth.tokenStorage`。默认 `/api` 随应用路径派生，例如 `/orders/` 请求 `/orders/api/auth/me`，Java 的 Cookie Path 也要设为 `/orders/api`。网关保留浏览器 Origin、Cookie、Set-Cookie、X-App-Client 和 X-Request-ID。
 
 - HTTP 客户端仅同源发送网页请求，POST、PUT、PATCH、DELETE 带 `X-App-Client: browser`。HttpOnly 会话由服务端签发和撤销，脚本不保存令牌。
-- 独立模式通过 `runtime.auth.session` 的 `login`、`logout`、`recheck` 操作会话。启动、登录后、恢复焦点、页面缓存恢复、收到同应用同环境的标签通知和剩余时间到期时复核 me。模块通过 `runtime.auth.subscribe` 重置身份相关状态。
+- 独立模式通过 `runtime.auth.session` 的 `login`、`logout`、`recheck` 操作会话。初次打开、登录成功、芯境成功落地、从浏览器往返缓存恢复或收到同应用同环境的标签通知时重新核验身份。模块通过 `runtime.auth.subscribe` 重置身份相关状态。
 - 守卫须订阅 `session.getSnapshot()`，仅 `authenticated` 可展示受保护数据。核验失败用 `recheck()` 重试，退出失败保持遮挡并重试 `logout()`。登录请求完成后仍以复核结果决定导航。
 
-切回窗口或从管理页返回业务时，网页会先遮挡受保护内容，向服务端核验当前账号。账号、角色和权限都未变化时，已有列表会先恢复显示，数据在后台更新。首次进入页面或没有缓存时仍会显示加载提示。换人、授权变化、会话失效或核验失败都会清除旧缓存。
+切回窗口或从管理页返回业务不会额外请求 `/api/auth/me`。停留在页面上不轮询。连续 5 分钟没有操作后，首次点击或按键会触发一次后台核验，页面、滚动位置和未保存的编辑继续保留。核验期间新发起的受保护请求等待同一结果。账号、角色和权限都未变才继续执行。换人、授权变化、登录失效或核验失败时清除旧数据，不向新身份重放操作。服务端规定的登录期限不变，到期立即重新核验。
 
-从右上角用户菜单进入获准的管理页。成员与角色入口分别要求 `system:user:list` 与 `system:role:list`，创建、修改及启停另按对应权限控制。普通角色可配置 `business:example:query`。角色权限和成员角色均以保存时的整组选择为准。返回业务时先复核，再显示原站内位置的授权内容。共享终端交接请从用户菜单退出并等待登录页出现。
+从右上角用户菜单进入获准的管理页。成员与角色入口分别要求 `system:user:list` 与 `system:role:list`，创建、修改及启停另按对应权限控制。普通角色可配置 `business:example:query`。角色权限和成员角色均以保存时的整组选择为准。业务接口仍逐次鉴权。远端撤权后，静止页面可能保留已显示的内容，直到下次请求被拒绝或重新核验。共享终端交接请从用户菜单退出并等待登录页出现。
 
 ## 派生后同步接口
 

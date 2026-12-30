@@ -8,5 +8,6 @@ export function useLedger(enabled: boolean) {
     queryKey: ['business', 'example'],
     queryFn: ({ signal }) => getLedger(apiClient, signal),
     enabled,
+    gcTime: 0,
   });
 }

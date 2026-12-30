@@ -116,35 +116,40 @@ if (drawer) {
     await expect(box).not.toBeVisible();
     await open.click();
     await expect(box).toHaveValue('本次对话');
-    const resume = await holdNext(page, '**/api/auth/me');
     const count = state.meCalls;
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(page.getByText('正在核验登录状态…')).toBeVisible();
-    await expect(box).toBeHidden();
-    resume();
-    await expect.poll(() => state.meCalls).toBeGreaterThan(count);
     await expect.poll(() => checks).toBeGreaterThan(1);
+    await expect(page.getByText('正在核验登录状态…')).toHaveCount(0);
     await expect(box).toBeVisible();
     await expect(box).toHaveValue('本次对话');
-    // 先完成宿主聚焦复核，再让助手报告换人。
+    expect(state.meCalls).toBe(count);
+    // 普通聚焦仅由助手核对 viewer；仅当助手报告换人时才触发宿主强制核验。
     changed = true;
     const releaseViewer = await holdNext(page, '**/api/agent/app');
     const before = state.meCalls;
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect.poll(() => state.meCalls).toBeGreaterThan(before);
-    await expect(box).toBeVisible();
-    await expect(box).toHaveValue('本次对话');
-    releaseViewer();
-    await expect.poll(() => state.meCalls).toBeGreaterThanOrEqual(before + 2);
+    try {
+      const viewerCheck = page.waitForRequest('**/api/agent/app');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await viewerCheck;
+      await expect(page.getByText('正在核验登录状态…')).toHaveCount(0);
+      await expect(box).toBeVisible();
+      await expect(box).toHaveValue('本次对话');
+      expect(state.meCalls).toBe(before);
+      releaseViewer();
+      await expect.poll(() => state.meCalls).toBe(before + 1);
+    } finally {
+      releaseViewer();
+    }
     await expect(box).toHaveCount(0);
     await expect(open).toBeVisible();
     await expect(open).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('定位夹具')).toBeVisible();
   });
 
-  test('viewer change while focus verification is pending triggers a fresh host check', async ({
+  test('viewer change while idle verification is pending triggers a fresh host check', async ({
     page,
   }) => {
+    await page.clock.install();
     await installAuthApiMock(page, true);
     await page.route('**/api/agent/app', (route) => route.fulfill({ json: app }));
     await page.goto(base + 'app');
@@ -152,8 +157,9 @@ if (drawer) {
     await open.click();
     const box = page.getByRole('textbox', { name: '本轮问题' });
     await box.fill('本次对话');
+    await page.clock.fastForward(5 * 60 * 1000 + 1000);
 
-    // 旧 me 会被复核取消，直接观察两次请求发出，不等旧响应完成。
+    // 静默 me 会被换人强制复核取消，直接观察两次请求发出，不等旧响应完成。
     let attempts = 0;
     page.on('request', (request) => {
       if (new URL(request.url()).pathname === base + 'api/auth/me') attempts++;
@@ -161,14 +167,19 @@ if (drawer) {
     const releaseMe = await holdNext(page, '**/api/auth/me');
     await page.route('**/api/agent/app', (route) => route.fulfill(viewerChanged));
     const releaseViewer = await holdNext(page, '**/api/agent/app');
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(page.getByText('正在核验登录状态…')).toBeVisible();
-    await expect(box).toBeHidden();
-    await expect.poll(() => attempts).toBe(1);
-    releaseViewer();
     try {
+      await box.press('End');
+      await expect.poll(() => attempts).toBe(1);
+      await expect(page.getByText('正在核验登录状态…')).toHaveCount(0);
+      await expect(box).toBeVisible();
+      await expect(box).toHaveValue('本次对话');
+      const viewerCheck = page.waitForRequest('**/api/agent/app');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await viewerCheck;
+      releaseViewer();
       await expect.poll(() => attempts).toBe(2);
     } finally {
+      releaseViewer();
       releaseMe();
     }
     await expect(open).toHaveAttribute('aria-expanded', 'false');

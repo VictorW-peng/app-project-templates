@@ -1,4 +1,4 @@
-import { Fragment, Suspense, use, type ReactNode } from 'react';
+import { Fragment, Suspense, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { useAppRuntime } from '../../hooks/use-app-runtime';
 import { useSession } from '../../hooks/use-session';
@@ -10,7 +10,7 @@ export function AuthGuard(props: GuardProps) {
     <Suspense
       fallback={
         <main className="session-status" role="status" aria-busy="true">
-          正在核验登录状态…
+          正在加载页面…
         </main>
       }
     >
@@ -31,7 +31,6 @@ function SessionContent({ children, login = false }: GuardProps) {
       <Navigate replace to={loginPath} />
     );
   }
-  if (current.status === 'checking' && current.pending) use(current.pending);
   if (current.status === 'authenticated')
     return login ? (
       <Navigate replace to="/app" />

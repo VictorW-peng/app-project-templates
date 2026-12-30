@@ -47,7 +47,7 @@ async function start(permissions: string[], path = '/app') {
           roles: [],
           permissions: grants,
         },
-        expires_in: 300,
+        expires_in: 1800,
       }),
     ),
   );
@@ -66,6 +66,7 @@ afterEach(() => {
   runtime?.auth.session?.dispose();
   runtime?.router.dispose();
   vi.clearAllMocks();
+  vi.useRealTimers();
   history.replaceState({}, '', '/');
 });
 
@@ -89,22 +90,30 @@ it('guards both the slot loader and direct shell-free route independently of led
   expect(screen.queryByText('暂无业务访问权限')).toBeNull();
 });
 
-it('retains an open slot only for a confirmed unchanged focus, and resets before logout completes', async () => {
+it('retains an open slot across normal focus and unchanged idle check, resets on switch and before logout', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   await start([agent]);
   const draft = await screen.findByLabelText('助手草稿');
   fireEvent.change(draft, { target: { value: '本次编辑' } });
-  const focus = async () => {
-    await act(async () => {
-      window.dispatchEvent(new Event('focus'));
-    });
-    await screen.findByLabelText('助手草稿');
-  };
-  await focus();
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'));
+  });
   expect(screen.getByDisplayValue('本次编辑')).toBe(draft);
   expect(fixture.change).not.toHaveBeenCalled();
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    window.dispatchEvent(new MouseEvent('click'));
+  });
+  expect(screen.getByDisplayValue('本次编辑')).toBe(draft);
+  expect(fixture.change).not.toHaveBeenCalled();
+
   member++;
-  await focus();
-  expect(screen.queryByDisplayValue('本次编辑')).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    window.dispatchEvent(new MouseEvent('click'));
+  });
+  await vi.waitFor(() => expect(screen.queryByDisplayValue('本次编辑')).toBeNull());
   expect(fixture.change).toHaveBeenCalledWith({ type: 'switch' });
   fixture.change.mockClear();
   server.use(http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })));
@@ -116,7 +125,8 @@ it('retains an open slot only for a confirmed unchanged focus, and resets before
   expect(fixture.change.mock.calls).toEqual([[{ type: 'invalidated' }], [{ type: 'logout' }]]);
 });
 
-it('isolates a revoked slot and never carries a draft through a same-member hard recheck', async () => {
+it('isolates a revoked slot on idle check and never carries a draft through a same-member hard recheck', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   await start([agent]);
   const draft = await screen.findByLabelText('助手草稿');
   fireEvent.change(draft, { target: { value: '上次登录' } });
@@ -126,7 +136,8 @@ it('isolates a revoked slot and never carries a draft through a same-member hard
   expect(await screen.findByLabelText('助手草稿')).toBeTruthy();
   grants = [];
   await act(async () => {
-    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    window.dispatchEvent(new MouseEvent('click'));
   });
   await vi.waitFor(() => expect(screen.queryByLabelText('助手草稿')).toBeNull());
   expect(screen.queryByText('独立助手')).toBeNull();

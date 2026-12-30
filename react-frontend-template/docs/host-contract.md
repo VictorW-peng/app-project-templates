@@ -27,15 +27,15 @@
 
 - `GET /api/auth/me` 用于网页复核。服务间验证由后端独立处理，浏览器没有内部接口或服务头。
 - Java 独立网页统一使用同源 `apiClient`，仅服务端操作 HttpOnly 会话，宿主消息不参与身份与授权。`auth.tokenStorage` 仅适用于显式使用脚本令牌的嵌入模式。
-- 身份变化后模块必须丢弃旧状态，等待用户重新操作。独立页面以 `runtime.auth.session` 的核验结果决定是否挂载，登录只提交 `username` 和 `password`，从管理页返回时同样复核 me。
+- 身份变化后模块必须丢弃旧状态，等待用户重新操作。独立页面以 `runtime.auth.session` 的核验结果决定是否挂载，登录只提交 `username` 和 `password`。普通聚焦和从管理页返回业务不额外核验。连续闲置 5 分钟后，首次操作在后台核验，宿主的受保护请求等待结果。
 
 ## 助手绑定与首开
 
 初始化器生成的模块从 `shared/hooks/use-app-runtime` 读取宿主。只给 `ChatProvider` 传入 `baseUrl={paths.apiBaseUrl + '/agent'}`、`credentials="same-origin"`、`theme="light"` 和仅返回 `{'X-App-Client': 'browser'}` 的 `getAuthHeaders`。独立页在 Provider 内给 `ChatPage` 传 `home={paths.base + 'chat'}`，侧栏、内嵌、悬浮复用 `useChatBinding`。首开才挂对话，收起保留绑定，Esc 优先让内层处理，再收起并归还触发按钮焦点。侧栏避开 64px 顶栏及菜单。
 
-只有当前订阅遇到 401 或明确的 409 `viewer_changed` 才经 `onIdentityInvalidated` 调 `runtime.auth.session?.recheck()`，不自动退出。对象 403、其他 409 和旧响应不触发。503 应提示服务暂不可用。退出、换人、换登录、失权或无法复核时，模块通过 `onIdentityChange` 清空已加载的绑定和选择，不保存草稿。聚焦复核通过后只有成员和授权均未变才恢复编辑。聊天还要由服务端核对 viewer，不能用成员 ID 代替同次登录判断。
+只有当前订阅遇到 401 或明确的 409 `viewer_changed` 才经 `onIdentityInvalidated` 调 `runtime.auth.session?.recheck()`，不自动退出。对象 403、其他 409 和旧响应不触发。503 应提示服务暂不可用。退出、换人、换登录、失权或无法复核时，模块通过 `onIdentityChange` 清空已加载的绑定和选择，不保存草稿。已打开的助手在恢复焦点时仍单独向服务端核对 viewer，同一登录可继续编辑。不能用成员 ID 代替同次登录判断。
 
-带侧栏的派生工程可设置 `PLAYWRIGHT_AGENT_DRAWER=1`，按部署前缀设置 `PUBLIC_PATH`，执行 `npm run test:e2e -- tests/e2e/agent-drawer.spec.ts`。该测试使用模拟网页 API 与 SSE，核对首次加载、收起与焦点、复核遮挡、换登录和断流续读。普通宿主默认仅验证业务首屏不会请求聊天服务。
+带侧栏的派生工程可设置 `PLAYWRIGHT_AGENT_DRAWER=1`，按部署前缀设置 `PUBLIC_PATH`，执行 `npm run test:e2e -- tests/e2e/agent-drawer.spec.ts`。该测试使用模拟网页 API 与 SSE，核对首次加载、收起与焦点、草稿保留、换登录和断流续读。普通宿主默认仅验证业务首屏不会请求聊天服务。
 
 ## 构建预算
 

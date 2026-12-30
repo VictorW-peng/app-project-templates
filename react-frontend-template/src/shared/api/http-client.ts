@@ -22,7 +22,9 @@ export function createHttpClient(options: {
   baseUrl: string;
   timeoutMs: number;
   getToken?: () => string | undefined;
-  getSessionSignal?: (protectedRequest: boolean) => AbortSignal | undefined;
+  getSessionSignal?: (
+    protectedRequest: boolean,
+  ) => AbortSignal | Promise<AbortSignal | undefined> | undefined;
   onAccessError?: (error: ApiError, sourcePath: string) => void;
   fetcher?: Fetcher;
   createRequestId?: () => string;
@@ -63,15 +65,22 @@ export function createHttpClient(options: {
       if (token) headers.set('Authorization', `Bearer ${token}`);
     }
     if (!headers.has('X-Request-ID')) headers.set('X-Request-ID', createRequestId());
-    const signals = [AbortSignal.timeout(options.timeoutMs)];
     const protectedRequest = !/^\/?auth\/(?:login|me|logout)(?:\?|$)/.test(path);
     // 只保留发起页路径。异步回包时页面可能已切换。
     const sourcePath = window.location.pathname;
-    const session = options.getSessionSignal?.(protectedRequest);
-    if (session) signals.push(session);
-    if (init.signal) signals.push(init.signal);
-    const signal = AbortSignal.any(signals);
+    let signal: AbortSignal | undefined;
     try {
+      init.signal?.throwIfAborted();
+      const rawSession = options.getSessionSignal?.(protectedRequest);
+      const session =
+        rawSession instanceof Promise
+          ? await awaitWithAbort(rawSession, init.signal ?? undefined)
+          : rawSession;
+      const signals = [AbortSignal.timeout(options.timeoutMs)];
+      if (session) signals.push(session);
+      if (init.signal) signals.push(init.signal);
+      signal = AbortSignal.any(signals);
+      signal.throwIfAborted();
       const response = await fetcher(url, {
         ...init,
         headers,
@@ -107,8 +116,9 @@ export function createHttpClient(options: {
       }
       return body as T;
     } catch (error) {
-      if (!(error instanceof ApiError) && signal.aborted) {
-        const name = signal.reason?.name === 'TimeoutError' ? 'TimeoutError' : 'AbortError';
+      if (!(error instanceof ApiError) && (signal?.aborted || init.signal?.aborted)) {
+        const aborted = signal?.aborted ? signal : init.signal!;
+        const name = aborted.reason?.name === 'TimeoutError' ? 'TimeoutError' : 'AbortError';
         throw normalizeApiError(new DOMException('', name));
       }
       throw normalizeApiError(error);
@@ -147,6 +157,25 @@ function joinUrl(baseUrl: string, path: string): string {
 
 function createDefaultRequestId(): string {
   return crypto.randomUUID?.() || `${Date.now()}`;
+}
+
+function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason ?? new DOMException('', 'AbortError'));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason ?? new DOMException('', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (result) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(result);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 async function readJson(response: Response): Promise<unknown> {

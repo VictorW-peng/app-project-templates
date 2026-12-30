@@ -21,7 +21,7 @@ import {
   type FrontendObservability,
 } from '../shared/observability/frontend-observability';
 import { deploymentPaths } from '../shared/config/deployment-paths';
-import { captureQueries, createQueryClient } from './create-query-client';
+import { createQueryClient } from './create-query-client';
 import { loadRuntimeConfig } from './load-runtime-config';
 import { createRouter, type AppRouter } from './create-router';
 import { registerIntegrations } from './register-integrations';
@@ -75,7 +75,6 @@ export async function createAppRuntime(
           queryClient.clear();
           errors.clear();
         },
-        capture: () => captureQueries(queryClient),
       });
   const auth = session
     ? createBrowserAuthRuntime(session)
@@ -130,16 +129,6 @@ export async function createAppRuntime(
     embedMode: config.platform.embedMode,
     loginPath: config.auth.loginPath,
   });
-
-  if (session) {
-    let previous = router.state.matches.at(-1)?.route.handle?.area;
-    router.subscribe(({ matches }) => {
-      const area = matches.at(-1)?.route.handle?.area;
-      const returning = previous === 'management' && area === 'business';
-      previous = area;
-      if (returning && session.getSnapshot().status === 'authenticated') void session.revalidate();
-    });
-  }
 
   return {
     config,
