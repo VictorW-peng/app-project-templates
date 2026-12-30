@@ -1,0 +1,106 @@
+.blk-artifact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-bg-container);
+  box-shadow: var(--app-shadow-container);
+  overflow: hidden;
+}
+
+.blk-artifact--ai {
+  border-color: var(--app-color-ai-border);
+  box-shadow: var(--app-shadow-ai-glow);
+}
+
+.blk-artifact__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  padding: var(--app-space-3) var(--app-card-padding);
+  border-bottom: 1px solid var(--app-color-border-subtle);
+  background: var(--app-color-bg-subtle);
+  flex-wrap: wrap;
+}
+
+.blk-artifact__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.blk-artifact__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  flex-wrap: wrap;
+}
+
+.blk-artifact__title {
+  margin: 0;
+  font-size: var(--app-font-size-card-title);
+  font-weight: var(--app-font-weight-semibold);
+  color: var(--app-color-text-heading);
+}
+
+.blk-artifact__subtitle {
+  margin: 0;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-secondary);
+}
+
+.blk-artifact__toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  flex-wrap: wrap;
+}
+
+.blk-artifact__pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-color-bg-container);
+}
+
+.blk-artifact__pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-color-text-secondary);
+  cursor: pointer;
+}
+
+.blk-artifact__pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.blk-artifact__pager-btn:hover:not(:disabled) {
+  background: var(--app-color-bg-muted);
+  color: var(--app-color-text-heading);
+}
+
+.blk-artifact__version {
+  padding: 0 4px;
+  font-family: var(--app-font-family-mono);
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-secondary);
+}
+
+.blk-artifact__body {
+  padding: var(--app-card-padding);
+  min-width: 0;
+}

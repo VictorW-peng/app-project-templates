@@ -6,6 +6,8 @@ import { AuthGuard } from '../../../shared/components/auth-guard/AuthGuard';
 import { BrandMark } from '../../../shared/components/brand-mark/BrandMark';
 import { PasswordField } from '../../../shared/components/password-field/PasswordField';
 import { passwordIssue } from '../../../shared/auth/password';
+import { Button, Input } from '../../../shared/ui';
+import '../../../shared/components/management/management.css';
 import './auth.css';
 
 import type { EntryFailure } from '../browser-session';
@@ -124,8 +126,7 @@ function LoginForm() {
       )}
       <div className="field">
         <label htmlFor="username">账号</label>
-        <input
-          className="input"
+        <Input
           id="username"
           autoComplete="username"
           name="username"
@@ -136,9 +137,16 @@ function LoginForm() {
         />
       </div>
       <PasswordField id="password" label="密码" value={password} onChange={setPassword} />
-      <button className="btn btn--primary" type="submit" disabled={busy || !session}>
+      <Button
+        variant="primary"
+        type="submit"
+        fullWidth
+        loading={busy}
+        disabled={!session}
+        className="login-form__submit"
+      >
         {busy ? '登录中…' : '登录'}
-      </button>
+      </Button>
     </form>
   );
 }

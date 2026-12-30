@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Modal } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { Plus } from 'lucide-react';
 import type { Permission, Role } from '../../generated/api';
 import { getApiErrorMessage } from '../../shared/api/api-error';
 import { pageSize } from '../../shared/api/application-response';
@@ -14,6 +14,7 @@ import {
   toggle,
   useDiscard,
 } from '../../shared/components/management/Management';
+import { Badge, Button, Card, Input, restoreFocusToTrigger, StateView } from '../../shared/ui';
 import { protectedRole, roleIssue, validSelection } from './model/role';
 import { useRoles } from './hooks/use-roles';
 import { createRole, setPermissions } from './api/roles';
@@ -60,6 +61,7 @@ export default function RolesPage() {
   const rows = roles.data?.rows ?? [];
   const current = rows.find((row) => row.id === id) ?? rows[0];
   const [creating, setCreating] = useState(false);
+  const createTriggerRef = useRef<HTMLElement | null>(null);
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [draft, setDraft] = useState<string[]>();
@@ -90,6 +92,11 @@ export default function RolesPage() {
         reset();
         next();
       });
+  }
+  function closeCreateModal() {
+    leave(() => {
+      restoreFocusToTrigger(createTriggerRef.current);
+    });
   }
   function refresh() {
     leave(() => {
@@ -160,39 +167,46 @@ export default function RolesPage() {
         </p>
       )}
       {roles.isError || catalog.isError ? (
-        <ErrorState
-          title="角色与权限加载失败"
-          message={getApiErrorMessage(roles.error ?? catalog.error)}
-          onRetry={refresh}
-        />
+        <Card padding="none">
+          <ErrorState
+            title="角色与权限加载失败"
+            message={getApiErrorMessage(roles.error ?? catalog.error)}
+            onRetry={refresh}
+          />
+        </Card>
       ) : roles.isPending || catalog.isPending ? (
-        <p className="state-card" aria-busy="true">
-          正在加载角色…
-        </p>
+        <Card padding="none">
+          <StateView kind="loading" headingAs="p" title="正在加载角色…" />
+        </Card>
       ) : (
         <div className="roles-grid">
-          <section className="surface-card">
-            <div className="card-head">
-              <h2>角色列表（{total}）</h2>
-              {can('system:role:add') && (
-                <button
-                  className="btn btn--primary"
+          <Card
+            padding="none"
+            title={`角色列表（${total}）`}
+            extra={
+              can('system:role:add') ? (
+                <Button
+                  size="sm"
+                  variant="primary"
                   disabled={busy}
-                  onClick={() =>
+                  icon={<Plus size={14} />}
+                  onClick={(event) => {
+                    createTriggerRef.current = event.currentTarget;
                     leave(() => {
                       setCreating(true);
                       setDraft([]);
-                    })
-                  }
+                    });
+                  }}
                 >
-                  <PlusOutlined />
                   新建角色
-                </button>
-              )}
-            </div>
+                </Button>
+              ) : undefined
+            }
+          >
             <div className="role-list">
               {rows.map((role) => (
                 <button
+                  type="button"
                   className="role-item"
                   key={role.id}
                   aria-pressed={role.id === current.id}
@@ -205,7 +219,7 @@ export default function RolesPage() {
                     <strong>{role.name}</strong>
                     <code>{role.key}</code>
                   </span>
-                  {protectedRole(role) && <span className="tag">内置只读</span>}
+                  {protectedRole(role) && <Badge>内置只读</Badge>}
                 </button>
               ))}
             </div>
@@ -219,86 +233,95 @@ export default function RolesPage() {
                 })
               }
             />
-          </section>
+          </Card>
           {current ? (
-            <form className="surface-card role-detail" onSubmit={submit}>
-              <div className="card-head">
-                <div>
-                  <h2>{current.name}</h2>
-                  <code>{current.key}</code>
+            <form onSubmit={submit}>
+              <Card
+                title={current.name}
+                subtitle={<code>{current.key}</code>}
+                extra={
+                  <Badge tone="brand">
+                    {protectedRole(current) ? '内置只读' : readOnly ? '只读' : '普通角色'}
+                  </Badge>
+                }
+                footer={
+                  !readOnly ? (
+                    <>
+                      <span className="warning">{dirty && !creating ? '有未保存的修改' : ''}</span>
+                      <div className="actions">
+                        <Button
+                          variant="secondary"
+                          disabled={!dirty || busy || creating}
+                          onClick={() => leave(() => undefined)}
+                        >
+                          取消修改
+                        </Button>
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          loading={busy}
+                          disabled={!dirty || creating}
+                        >
+                          保存权限
+                        </Button>
+                      </div>
+                    </>
+                  ) : undefined
+                }
+              >
+                <div className="role-body">
+                  {protectedRole(current) ? (
+                    <>
+                      <p>
+                        {current.key === 'admin'
+                          ? '内置超级管理员角色不可修改或手动分配，默认持有全量应用权限。'
+                          : '内置角色为只读定义，仅预置超级管理员可将其分配给其他成员。'}
+                      </p>
+                      <h3>固定权限</h3>
+                      <div className="cell-tags">
+                        {current.permissions.map((code) => (
+                          <Badge key={code}>
+                            <code>{code}</code>
+                          </Badge>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Choices
+                        options={options}
+                        values={creating ? current.permissions : values}
+                        change={(next) => {
+                          setDraft(next);
+                          setNotice('');
+                        }}
+                        disabled={readOnly || busy}
+                      />
+                      <p>普通角色仅支持配置业务权限，不能授予系统管理权限。</p>
+                      {incomplete && (
+                        <p className="warning" role="alert">
+                          现有授权与权限目录不一致，已暂停编辑，请刷新后重试。
+                        </p>
+                      )}
+                      {!creating && !values.length && (
+                        <p className="warning">
+                          当前未勾选任何业务权限。仅持有该角色的成员将无法访问业务。
+                        </p>
+                      )}
+                      {!creating && error && (
+                        <p className="form-error" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </>
+                  )}
                 </div>
-                <span className="tag tag--brand">
-                  {protectedRole(current) ? '内置只读' : readOnly ? '只读' : '普通角色'}
-                </span>
-              </div>
-              <div className="role-body">
-                {protectedRole(current) ? (
-                  <>
-                    <p>
-                      {current.key === 'admin'
-                        ? '内置超级管理员角色不可修改或手动分配，默认持有全量应用权限。'
-                        : '内置角色为只读定义，仅预置超级管理员可将其分配给其他成员。'}
-                    </p>
-                    <h3>固定权限</h3>
-                    <div className="cell-tags">
-                      {current.permissions.map((code) => (
-                        <code className="tag" key={code}>
-                          {code}
-                        </code>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Choices
-                      options={options}
-                      values={creating ? current.permissions : values}
-                      change={(next) => {
-                        setDraft(next);
-                        setNotice('');
-                      }}
-                      disabled={readOnly || busy}
-                    />
-                    <p>普通角色仅支持配置业务权限，不能授予系统管理权限。</p>
-                    {incomplete && (
-                      <p className="warning" role="alert">
-                        现有授权与权限目录不一致，已暂停编辑，请刷新后重试。
-                      </p>
-                    )}
-                    {!creating && !values.length && (
-                      <p className="warning">
-                        当前未勾选任何业务权限。仅持有该角色的成员将无法访问业务。
-                      </p>
-                    )}
-                    {!creating && error && (
-                      <p className="form-error" role="alert">
-                        {error}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-              {!readOnly && (
-                <div className="table-footer">
-                  <span className="warning">{dirty && !creating ? '有未保存的修改' : ''}</span>
-                  <div className="actions">
-                    <button
-                      type="button"
-                      className="btn btn--secondary"
-                      disabled={!dirty || busy || creating}
-                      onClick={() => leave(() => undefined)}
-                    >
-                      取消修改
-                    </button>
-                    <button className="btn btn--primary" disabled={!dirty || busy || creating}>
-                      保存权限
-                    </button>
-                  </div>
-                </div>
-              )}
+              </Card>
             </form>
           ) : (
-            <div className="surface-card state-card">暂无角色</div>
+            <Card padding="none">
+              <StateView kind="empty" compact title="暂无角色" />
+            </Card>
           )}
         </div>
       )}
@@ -308,23 +331,18 @@ export default function RolesPage() {
           title="新建角色"
           footer={null}
           closable={!busy}
-          onCancel={() => leave(() => undefined)}
+          afterClose={() => restoreFocusToTrigger(createTriggerRef.current)}
+          onCancel={closeCreateModal}
         >
           <form className="admin-form" noValidate onSubmit={submit}>
             <p>创建普通业务角色，可直接勾选可开放的业务权限。</p>
             <label className="field">
               角色名称
-              <input
-                className="input"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+              <Input required value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="field">
               角色标识
-              <input
-                className="input"
+              <Input
                 placeholder="line-viewer"
                 required
                 value={key}
@@ -338,17 +356,12 @@ export default function RolesPage() {
               </div>
             )}
             <div className="actions">
-              <button
-                type="button"
-                className="btn btn--secondary"
-                disabled={busy}
-                onClick={() => leave(() => undefined)}
-              >
+              <Button variant="secondary" disabled={busy} onClick={closeCreateModal}>
                 取消
-              </button>
-              <button className="btn btn--primary" disabled={busy}>
+              </Button>
+              <Button type="submit" variant="primary" loading={busy}>
                 创建角色
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

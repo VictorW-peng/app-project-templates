@@ -1,5 +1,5 @@
-import { ErrorState } from '../../shared/components/error-state/ErrorState';
+import { StateView } from '../../shared/ui';
 
 export function ErrorPage({ title, message }: { title: string; message?: string }) {
-  return <ErrorState title={title} message={message} />;
+  return <StateView kind="error" title={title} description={message} />;
 }

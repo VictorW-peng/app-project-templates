@@ -1,4 +1,4 @@
-import { DeleteOutlined, PlusOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
+import { Plus, Save, Send, Trash2 } from 'lucide-react';
 import { Alert, Button, DatePicker, Form, Input, InputNumber, Modal, Radio, Space, Typography, message } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
@@ -122,7 +122,7 @@ export function ReferenceComplexFormExample() {
               <div className="reference-examples__line-list-header">
                 <Typography.Text strong>明细行</Typography.Text>
                 <Button
-                  icon={<PlusOutlined />}
+                  icon={<Plus size={14} aria-hidden="true" />}
                   onClick={() => operation.add({ name: '', quantity: 1, unitPrice: 0, usage: '' })}
                 >
                   增加明细
@@ -160,7 +160,7 @@ export function ReferenceComplexFormExample() {
                   </Form.Item>
                   <Button
                     aria-label="删除明细"
-                    icon={<DeleteOutlined />}
+                    icon={<Trash2 size={14} aria-hidden="true" />}
                     danger
                     disabled={fields.length === 1}
                     onClick={() => operation.remove(field.name)}
@@ -175,10 +175,14 @@ export function ReferenceComplexFormExample() {
         <Typography.Text>预算合计：¥{totalAmount.toLocaleString('zh-CN')}</Typography.Text>
         <Space wrap>
           <Button onClick={requestReset}>重置</Button>
-          <Button icon={<SaveOutlined />} onClick={() => submit('draft')}>
+          <Button icon={<Save size={14} aria-hidden="true" />} onClick={() => submit('draft')}>
             保存草稿
           </Button>
-          <Button type="primary" icon={<SendOutlined />} onClick={() => submit('review')}>
+          <Button
+            type="primary"
+            icon={<Send size={14} aria-hidden="true" />}
+            onClick={() => submit('review')}
+          >
             提交审核
           </Button>
         </Space>

@@ -1,10 +1,4 @@
-import {
-  AuditOutlined,
-  DownloadOutlined,
-  EyeOutlined,
-  ReloadOutlined,
-  SafetyCertificateOutlined,
-} from '@ant-design/icons';
+import { ClipboardCheck, Download, Eye, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -125,7 +119,7 @@ export function ReferenceBusinessWorkflowExample() {
         <Button
           type="link"
           className="reference-examples__link-button"
-          icon={<EyeOutlined />}
+          icon={<Eye size={14} aria-hidden="true" />}
           onClick={() => setDetailCase(item)}
         >
           {value}
@@ -180,12 +174,17 @@ export function ReferenceBusinessWorkflowExample() {
         description="覆盖复杂筛选、指标摘要、批量审核、详情抽屉、导出任务和只读权限；正式业务需替换为后端接口、真实权限码和领域字段。"
       />
       <div className="reference-examples__metric-grid" aria-label="流程摘要">
-        <Statistic title="待审核" value={summary.pending} suffix="项" prefix={<AuditOutlined />} />
+        <Statistic
+          title="待审核"
+          value={summary.pending}
+          suffix="项"
+          prefix={<ClipboardCheck size={14} aria-hidden="true" />}
+        />
         <Statistic
           title="高风险"
           value={summary.highRisk}
           suffix="项"
-          prefix={<SafetyCertificateOutlined />}
+          prefix={<ShieldAlert size={14} aria-hidden="true" />}
         />
         <Statistic
           title="已通过预算"
@@ -217,10 +216,10 @@ export function ReferenceBusinessWorkflowExample() {
           <Button type="primary" onClick={applySearch}>
             查询
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={resetFilter}>
+          <Button icon={<RefreshCw size={14} aria-hidden="true" />} onClick={resetFilter}>
             重置
           </Button>
-          <Button icon={<DownloadOutlined />} onClick={exportFiltered}>
+          <Button icon={<Download size={14} aria-hidden="true" />} onClick={exportFiltered}>
             导出
           </Button>
         </Space>

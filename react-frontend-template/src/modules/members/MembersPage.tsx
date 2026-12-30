@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { PlusOutlined } from '@ant-design/icons';
+import { useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Modal } from 'antd';
 import type { Member } from '../../generated/api';
 import { getApiErrorMessage } from '../../shared/api/api-error';
@@ -9,6 +9,7 @@ import { usePermission } from '../../shared/hooks/use-permission';
 import { useSession } from '../../shared/hooks/use-session';
 import { ErrorState } from '../../shared/components/error-state/ErrorState';
 import { PageHeading, Pager } from '../../shared/components/management/Management';
+import { Badge, Button, Card, restoreFocusToTrigger, Segmented, StateView } from '../../shared/ui';
 import { protectedMember } from './model/member';
 import { IdentityForm } from './IdentityForm';
 import { sources, type IdentityAction } from './model/xinjing';
@@ -23,6 +24,7 @@ export default function MembersPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
   const session = useSession();
   const { apiClient, queryClient, config } = useAppRuntime();
   const xinjing = config.auth.loginMode === 'xinjing';
@@ -33,8 +35,12 @@ export default function MembersPage() {
   const { can } = usePermission();
   const members = useMembers(page);
   const total = members.data?.total ?? 0;
+  function closeWithFocus(resetState: () => void) {
+    resetState();
+    restoreFocusToTrigger(lastTriggerRef.current);
+  }
   function finishIdentity(message: string) {
-    setIdentity(undefined);
+    closeWithFocus(() => setIdentity(undefined));
     setNotice(message);
     setPendingPage(1);
     // 首次加载尚无缓存时，invalidate 会复用变更前的请求。重置两类列表，取消旧请求并重取当前页。
@@ -42,8 +48,10 @@ export default function MembersPage() {
   }
   function saved(member: Member) {
     const adding = form === 'new';
-    setForm(undefined);
-    setTarget(undefined);
+    closeWithFocus(() => {
+      setForm(undefined);
+      setTarget(undefined);
+    });
     setNotice(
       adding
         ? '已创建成员「' + member.display_name + '」'
@@ -78,15 +86,27 @@ export default function MembersPage() {
         }}
       >
         {xinjing && (can('system:user:add') || can('system:user:edit')) && (
-          <button className="btn btn--secondary" onClick={() => setIdentity({ kind: 'prelink' })}>
+          <Button
+            variant="secondary"
+            onClick={(event) => {
+              lastTriggerRef.current = event.currentTarget;
+              setIdentity({ kind: 'prelink' });
+            }}
+          >
             预先关联芯境身份
-          </button>
+          </Button>
         )}
         {can('system:user:add') && (
-          <button className="btn btn--primary" onClick={() => setForm('new')}>
-            <PlusOutlined />
+          <Button
+            variant="primary"
+            icon={<Plus size={15} />}
+            onClick={(event) => {
+              lastTriggerRef.current = event.currentTarget;
+              setForm('new');
+            }}
+          >
             新建成员
-          </button>
+          </Button>
         )}
       </PageHeading>
       {notice && (
@@ -94,27 +114,28 @@ export default function MembersPage() {
           {notice}
         </p>
       )}
-      <div className="surface-card">
-        {xinjing && (
-          <div className="card-head">
-            <div className="segmented">
-              <button
-                className="segmented__tab"
-                aria-current={!showPending || undefined}
-                onClick={() => setShowPending(false)}
-              >
-                正式成员{members.data && '（' + total + '）'}
-              </button>
-              <button
-                className="segmented__tab"
-                aria-current={showPending || undefined}
-                onClick={() => setShowPending(true)}
-              >
-                待授权首访{pending.data && '（' + pending.data.total + '）'}
-              </button>
-            </div>
-          </div>
-        )}
+      <Card
+        padding="none"
+        extra={
+          xinjing ? (
+            <Segmented
+              size="sm"
+              value={showPending ? 'pending' : 'members'}
+              onChange={(next) => setShowPending(next === 'pending')}
+              options={[
+                {
+                  value: 'members',
+                  label: `正式成员${members.data ? `（${total}）` : ''}`,
+                },
+                {
+                  value: 'pending',
+                  label: `待授权首访${pending.data ? `（${pending.data.total}）` : ''}`,
+                },
+              ]}
+            />
+          ) : undefined
+        }
+      >
         {showPending ? (
           pending.isError ? (
             <ErrorState
@@ -123,13 +144,11 @@ export default function MembersPage() {
               onRetry={() => void pending.refetch()}
             />
           ) : pending.isPending ? (
-            <p className="state-card" aria-busy="true">
-              正在加载待授权首访…
-            </p>
+            <StateView kind="loading" headingAs="p" title="正在加载待授权首访…" />
           ) : (
             <>
               {!pending.data.rows.length ? (
-                <p className="state-card">暂无待授权首访记录</p>
+                <StateView kind="empty" compact title="暂无待授权首访记录" />
               ) : (
                 <div className="table-scroll">
                   <table className="data-table" aria-label="待授权首访">
@@ -155,16 +174,24 @@ export default function MembersPage() {
                             <div className="actions">
                               {can('system:user:add') && (
                                 <button
-                                  className="btn btn--link"
-                                  onClick={() => setIdentity({ kind: 'create', pending: row })}
+                                  type="button"
+                                  className="text-action"
+                                  onClick={(event) => {
+                                    lastTriggerRef.current = event.currentTarget;
+                                    setIdentity({ kind: 'create', pending: row });
+                                  }}
                                 >
                                   开通为新成员
                                 </button>
                               )}
                               {can('system:user:edit') && (
                                 <button
-                                  className="btn btn--link"
-                                  onClick={() => setIdentity({ kind: 'link', pending: row })}
+                                  type="button"
+                                  className="text-action"
+                                  onClick={(event) => {
+                                    lastTriggerRef.current = event.currentTarget;
+                                    setIdentity({ kind: 'link', pending: row });
+                                  }}
                                 >
                                   关联已有成员
                                 </button>
@@ -188,13 +215,11 @@ export default function MembersPage() {
             onRetry={() => void members.refetch()}
           />
         ) : members.isPending ? (
-          <p className="state-card" aria-busy="true">
-            正在加载成员…
-          </p>
+          <StateView kind="loading" headingAs="p" title="正在加载成员…" />
         ) : (
           <>
             {!members.data.rows.length ? (
-              <p className="state-card">暂无成员</p>
+              <StateView kind="empty" compact title="暂无成员" />
             ) : (
               <div className="table-scroll">
                 <table className="data-table members-table" aria-label="成员列表">
@@ -225,7 +250,7 @@ export default function MembersPage() {
                           <td className="cell-title">
                             {row.display_name}
                             {session?.status === 'authenticated' && session.user.id === row.id && (
-                              <span className="tag tag--brand">本人</span>
+                              <Badge tone="brand">本人</Badge>
                             )}
                           </td>
                           <td>
@@ -233,27 +258,23 @@ export default function MembersPage() {
                           </td>
                           {source && (
                             <td>
-                              <span className="tag">{sources[source.source]}</span>{' '}
+                              <Badge>{sources[source.source]}</Badge>{' '}
                               {source.subject_hint && <code>{source.subject_hint}</code>}
                             </td>
                           )}
                           <td>
                             <div className="cell-tags">
                               {row.roles.length ? (
-                                row.roles.map((role) => (
-                                  <span key={role.id} className="tag">
-                                    {role.name}
-                                  </span>
-                                ))
+                                row.roles.map((role) => <Badge key={role.id}>{role.name}</Badge>)
                               ) : (
-                                <span className="tag tag--warning">未分配角色</span>
+                                <Badge tone="warning">未分配角色</Badge>
                               )}
                             </div>
                           </td>
                           <td>
-                            <span className={row.enabled ? 'tag tag--success' : 'tag'}>
+                            <Badge dot tone={row.enabled ? 'success' : 'neutral'}>
                               {row.enabled ? '已启用' : '已停用'}
-                            </span>
+                            </Badge>
                           </td>
                           <td>
                             {protectedRow ? (
@@ -263,16 +284,27 @@ export default function MembersPage() {
                             ) : (
                               <div className="actions">
                                 {can('system:user:edit') && (
-                                  <button className="btn btn--link" onClick={() => setForm(row)}>
+                                  <button
+                                    type="button"
+                                    className="text-action"
+                                    onClick={(event) => {
+                                      lastTriggerRef.current = event.currentTarget;
+                                      setForm(row);
+                                    }}
+                                  >
                                     分配角色
                                   </button>
                                 )}
                                 {can('system:user:status') && (
                                   <button
+                                    type="button"
                                     className={
-                                      row.enabled ? 'btn btn--link danger' : 'btn btn--link'
+                                      row.enabled
+                                        ? 'text-action text-action--danger'
+                                        : 'text-action'
                                     }
-                                    onClick={() => {
+                                    onClick={(event) => {
+                                      lastTriggerRef.current = event.currentTarget;
                                       setError('');
                                       setTarget(row);
                                     }}
@@ -293,18 +325,18 @@ export default function MembersPage() {
             <Pager page={page} total={total} change={setPage} />
           </>
         )}
-      </div>
+      </Card>
       {identity && (
         <IdentityForm
           action={identity}
-          cancel={() => setIdentity(undefined)}
+          cancel={() => closeWithFocus(() => setIdentity(undefined))}
           finish={finishIdentity}
         />
       )}
       {form && (
         <MemberForm
           member={form === 'new' ? undefined : form}
-          cancel={() => setForm(undefined)}
+          cancel={() => closeWithFocus(() => setForm(undefined))}
           saved={saved}
         />
       )}
@@ -316,8 +348,9 @@ export default function MembersPage() {
           cancelText="取消"
           okButtonProps={{ danger: target.enabled }}
           confirmLoading={busy}
+          afterClose={() => restoreFocusToTrigger(lastTriggerRef.current)}
           onCancel={() => {
-            if (!busy) setTarget(undefined);
+            if (!busy) closeWithFocus(() => setTarget(undefined));
           }}
           onOk={() => void changeStatus()}
         >

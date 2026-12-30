@@ -1,0 +1,350 @@
+/* Shared semantic table, form and management layout styles. */
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  flex-wrap: wrap;
+}
+
+.notice {
+  margin: 0 0 var(--app-space-4);
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--app-color-success-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-success-surface);
+  color: var(--app-color-success-text);
+  font-size: var(--app-font-size-sm);
+}
+
+.warning {
+  margin: 0;
+  color: var(--app-color-warning-text);
+  font-size: var(--app-font-size-sm);
+}
+
+.form-error {
+  margin: 0;
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--app-color-danger-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-danger-surface);
+  color: var(--app-color-danger-text);
+  font-size: var(--app-font-size-sm);
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--app-font-size-body);
+}
+
+.members-table {
+  min-width: 780px;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--app-table-cell-block) var(--app-table-cell-inline);
+  border-bottom: 1px solid var(--app-color-border-subtle);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.data-table th {
+  background: var(--app-color-bg-subtle);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-font-size-xs);
+  font-weight: var(--app-font-weight-semibold);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background: var(--app-color-bg-subtle);
+}
+
+.cell-id {
+  width: 9%;
+  font-family: var(--app-font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-color-text-secondary);
+}
+
+.cell-title {
+  font-weight: var(--app-font-weight-semibold);
+  color: var(--app-color-text-heading);
+}
+
+.cell-title .ui-badge {
+  margin-inline-start: 6px;
+}
+
+.cell-desc {
+  color: var(--app-color-text-secondary);
+}
+
+.cell-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  flex-wrap: wrap;
+  padding: var(--app-space-3) var(--app-table-cell-inline);
+  border-top: 1px solid var(--app-color-border-subtle);
+  background: var(--app-color-bg-subtle);
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-action {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-color-link-text);
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+  cursor: pointer;
+}
+
+.text-action:hover:not(:disabled) {
+  background: var(--app-color-brand-soft-bg);
+  text-decoration: underline;
+}
+
+.text-action--danger {
+  color: var(--app-color-danger-text);
+}
+
+.text-action--danger:hover:not(:disabled) {
+  background: var(--app-color-danger-surface);
+}
+
+/* Roles Master-Detail Grid */
+.roles-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--app-space-5);
+}
+
+.role-list {
+  display: grid;
+  gap: var(--app-space-1);
+  padding: var(--app-space-2);
+}
+
+.role-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  width: 100%;
+  padding: var(--app-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-container);
+  background: transparent;
+  color: var(--app-color-text);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--app-motion-fast) ease,
+    border-color var(--app-motion-fast) ease;
+}
+
+.role-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.role-item:hover:not(:disabled) {
+  background: var(--app-color-bg-subtle);
+}
+
+.role-item[aria-pressed='true'] {
+  background: var(--app-color-brand-subtle);
+  border-color: var(--app-color-brand-soft-border);
+  color: var(--app-color-text-heading);
+}
+
+.role-item strong {
+  display: block;
+  font-size: var(--app-font-size-body);
+  font-weight: var(--app-font-weight-semibold);
+}
+
+.role-item code {
+  display: block;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-secondary);
+}
+
+.role-body {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.role-body h3,
+.role-body p,
+.admin-form p {
+  margin: 0;
+}
+
+.role-body h3 {
+  font-size: var(--app-font-size-card-title);
+  color: var(--app-color-text-heading);
+}
+
+.role-body p,
+.admin-form p {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-font-size-sm);
+}
+
+.role-body .warning,
+.admin-form .warning {
+  color: var(--app-color-warning-text);
+}
+
+/* Modal & Form Controls */
+.admin-form {
+  display: grid;
+  gap: var(--app-space-4);
+  padding-top: var(--app-space-1);
+}
+
+.admin-form .actions {
+  justify-content: flex-end;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+  color: var(--app-color-text-heading);
+}
+
+.field__control-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field__control-wrap .ui-input-field {
+  width: 100%;
+}
+
+.field__control-wrap input {
+  padding-right: 36px;
+}
+
+.input-icon-btn {
+  position: absolute;
+  inset: 2px 4px 2px auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-color-text-secondary);
+  cursor: pointer;
+}
+
+.input-icon-btn:hover {
+  color: var(--app-color-text-heading);
+  background: var(--app-color-bg-muted);
+}
+
+.options {
+  display: grid;
+  gap: var(--app-space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  max-height: 36vh;
+  overflow: auto;
+}
+
+.options legend {
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-semibold);
+  color: var(--app-color-text-heading);
+  margin-bottom: var(--app-space-2);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-bg-control);
+  color: var(--app-color-text);
+  font-size: var(--app-font-size-sm);
+  cursor: pointer;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--app-motion-fast) ease,
+    border-color var(--app-motion-fast) ease;
+}
+
+.choice:hover {
+  border-color: var(--app-color-border-hover);
+}
+
+.choice:has(:checked) {
+  background: var(--app-color-brand-subtle);
+  border-color: var(--app-color-brand-soft-border);
+}
+
+.choice input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--app-color-brand);
+  flex: none;
+}
+
+.choice code {
+  margin-inline-start: auto;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-secondary);
+}
+
+@media (width <= 960px) {
+  .roles-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width <= 640px) {
+  .data-table td,
+  .data-table th {
+    padding: 10px;
+  }
+}

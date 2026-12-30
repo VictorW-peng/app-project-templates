@@ -1,5 +1,7 @@
-import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
+import { Input } from '../../ui';
+import '../management/management.css';
 
 export function PasswordField({
   id,
@@ -19,8 +21,7 @@ export function PasswordField({
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="field__control-wrap">
-        <input
-          className="input"
+        <Input
           id={id}
           name="password"
           type={shown ? 'text' : 'password'}
@@ -36,7 +37,7 @@ export function PasswordField({
           aria-label={shown ? '隐藏密码' : '显示密码'}
           onClick={() => setShown(!shown)}
         >
-          {shown ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+          {shown ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>
       </div>
     </div>

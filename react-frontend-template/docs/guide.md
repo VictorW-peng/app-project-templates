@@ -2,12 +2,13 @@
 
 本目录是可插拔前端工程基座：登录认证、运行时配置、HTTP 客户端、错误协调、可观测、
 嵌入协议和极简应用壳沉淀为基座层；业务能力一律以模块（`src/modules/<feature>/`）接入。
+内置清透秩序蓝（Precision Hybrid）Agentic UI 设计系统与 6+6 白盒组件，统一适配 Java 应用后端（默认 `15011`）、Python 应用后端（`15012`）及轻量 Agent 同端口服务（`15016`）。
 适合独立系统，也适合作为被第三方系统 iframe 嵌入的页面。
 
 ## 环境要求
 
 - 开发与源码构建使用 Node.js 22–24、npm 10–11。Windows 先读[入口说明](../scripts/windows/README.md)，再用 `.\service.ps1` 加下方相同子命令。Linux 需 Bash、flock、setsid、procps、curl 和标准命令行工具。
-- 独立网页使用 Java 应用后端 `http://127.0.0.1:15011`。先由部署方按后端说明配置本地账号、允许的网页来源及 Cookie 路径。
+- 独立网页默认对接 Java 应用后端（`http://127.0.0.1:15011`），亦可按所选后端形态通过代理配置对接 Python 应用后端（`15012`）或轻量 Agent 同端口服务（`15016`）。先由部署方按后端说明配置本地账号、允许的网页来源及 Cookie 路径。
 
 ## 安装与启动
 
@@ -39,6 +40,7 @@ bash service.sh stop
 | `/admin/roles` | 角色与权限，内置角色只读，普通角色可配置业务权限 |
 | `/app/integrations` | 开发演示（native/iframe 适配器），仅开发构建注册 |
 | `/app/reference-examples` | 开发样例，仅开发构建注册 |
+| `/app/design-system` | Agentic UI 设计系统与 6+6 白盒组件交互样板间，仅开发构建注册 |
 | `/embed` | 嵌入形态容器，仅 `embedMode=iframe` 时注册 |
 | `/integration/manifest.json` | 第三方宿主接入清单 |
 
@@ -47,12 +49,12 @@ bash service.sh stop
 1. 新建 `src/modules/<feature>/` 并编写 `manifest.ts`（契约见 [模块契约](module-contract.md)）；
 2. 在 `src/app/modules/registry.ts` 登记一行；
 3. 路由守卫、应用壳、导航、身份事件由基座统一处理，模块不写样板；
-4. 页面与交互遵循 [AI UI 设计与样式工程标准](standards/frontend/ai-ui-design-engineering-standard.md)；
+4. 技术栈选型与页面交互遵循 [Agentic 应用前端技术栈与架构选型决策](standards/frontend/agentic-frontend-stack-decisions.md)、[Agentic 应用 UI/UX 设计系统规范](standards/ui/agentic-ui-design-system.md)、[白盒组件体系与样式工程规范](standards/frontend/whitebox-component-standard.md) 及 [AI UI 设计与样式工程标准](standards/frontend/ai-ui-design-engineering-standard.md)，可在开发态 `/app/design-system` 直观预览双主题、双密度与 6+6 白盒组件；
 5. 页面实现先参考 `src/modules/reference-examples/`（仅 local 开发注册，不是真实业务值；样例覆盖运行时访问、状态反馈、校验和测试模式）。
 
 ## 认证
 
-Java 独立网页遵循[认证契约的网页扩展](../../standards/auth-contract.md)。三套环境均要求 `auth.required=true`、`permissions.localDefaults=[]`，省略 `auth.tokenStorage`。默认 `/api` 随应用路径派生，例如 `/orders/` 请求 `/orders/api/auth/me`，Java 的 Cookie Path 也要设为 `/orders/api`。网关保留浏览器 Origin、Cookie、Set-Cookie、X-App-Client 和 X-Request-ID。
+独立网页遵循[认证契约的网页扩展](../../standards/auth-contract.md)。三套环境均要求 `auth.required=true`、`permissions.localDefaults=[]`，省略 `auth.tokenStorage`。默认 `/api` 随应用路径派生，例如 `/orders/` 请求 `/orders/api/auth/me`，后端服务的 Cookie Path 也要设为 `/orders/api`。网关保留浏览器 Origin、Cookie、Set-Cookie、X-App-Client 和 X-Request-ID。
 
 - HTTP 客户端仅同源发送网页请求，POST、PUT、PATCH、DELETE 带 `X-App-Client: browser`。HttpOnly 会话由服务端签发和撤销，脚本不保存令牌。
 - 独立模式通过 `runtime.auth.session` 的 `login`、`logout`、`recheck` 操作会话。初次打开、登录成功、芯境成功落地、从浏览器往返缓存恢复或收到同应用同环境的标签通知时重新核验身份。模块通过 `runtime.auth.subscribe` 重置身份相关状态。

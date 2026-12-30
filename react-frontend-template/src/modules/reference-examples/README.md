@@ -1,10 +1,16 @@
-# 前端业务参考样例索引
+# 前端业务工程与重控件参考样例索引
 
-本模块只在 Vite `local` 开发环境注册 `/app/reference-examples` 路由。它用于帮助开发人员
-和代码 Agent 查找当前脚手架认可的实现方式，不代表真实业务数据或后端接口。
-业务功能开发还必须遵循
-[`AI 业务功能开发标准`](../../../docs/standards/frontend/ai-feature-development-standard.md) 和
-[`AI UI 设计与样式工程标准`](../../../docs/standards/frontend/ai-ui-design-engineering-standard.md)。
+本模块只在 Vite `local` 开发环境注册 `/app/reference-examples` 路由。页面骨架（A/B/C/D）、
+轻量原语与 Agentic 积木请优先对照 `/app/design-system` 与 `src/shared/ui` +
+`src/shared/blocks`，图标统一使用 `lucide-react`；本目录各样例重点供查阅
+`runtime.apiClient`、TanStack Query、Zod 校验、乐观锁及 Ant Design 复杂表单/表格/抽屉/
+上传的数据流与状态覆盖模式，不代表真实业务数据或后端接口。
+
+业务功能开发还必须遵循：
+- [`AI 业务功能开发标准`](../../../docs/standards/frontend/ai-feature-development-standard.md)
+- [`AI UI 设计与样式工程标准`](../../../docs/standards/frontend/ai-ui-design-engineering-standard.md)
+- [`Agentic UI 设计系统规范`](../../../docs/standards/ui/agentic-ui-design-system.md)
+- [`白盒组件与双轨道工程标准`](../../../docs/standards/frontend/whitebox-component-standard.md)
 
 ## 1. 按任务选择样例
 

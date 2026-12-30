@@ -47,3 +47,14 @@ test('generated business modules cannot be delivered with unfinished scaffold ma
     'finish the generated contract, add behavior tests, and remove the scaffold marker',
   );
 });
+
+test('business modules do not import @ant-design/icons directly', () => {
+  assertSourceDoesNotMatch(/@ant-design\/icons/, 'use lucide-react instead of @ant-design/icons');
+});
+
+test('business modules do not reference retired shared/components wrappers', () => {
+  assertSourceDoesNotMatch(
+    /shared\/components\/(?:page-header|empty-state|loading-state)\b/,
+    'use src/shared/ui and src/shared/blocks instead of retired shared/components wrappers',
+  );
+});

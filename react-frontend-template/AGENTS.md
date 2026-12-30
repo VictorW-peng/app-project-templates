@@ -8,10 +8,12 @@ Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\se
 
 ## 修改页面与模块前必读
 
-- 页面与交互遵循 [`AI UI 设计与样式工程标准`](docs/standards/frontend/ai-ui-design-engineering-standard.md)；
-- 芯境 UI 规范 V3.2（HTML 参考）是默认视觉档，业务样式只用映射后的 `--app-*` Token；
+- 技术栈选型、分层职责、Generative UI 边界与派生应用决策遵循 [`Agentic 应用前端技术栈与架构选型决策`](docs/standards/frontend/agentic-frontend-stack-decisions.md)；
+- 视觉体系与四类页面骨架遵循 [`Agentic 应用 UI/UX 设计系统规范`](docs/standards/ui/agentic-ui-design-system.md)（清透秩序蓝 · Precision Hybrid，支持明亮/深色/跟随系统与标准/紧凑双密度），可双击打开配套单文件离线交互视觉手册 [`agentic-ui-design-system.html`](docs/standards/ui/agentic-ui-design-system.html) 直观检视；
+- 轻量原语与 Agentic 积木遵循 [`白盒组件体系与样式工程规范`](docs/standards/frontend/whitebox-component-standard.md)，优先复用 `src/shared/ui/`（6 原语）+ `src/shared/blocks/`（6 积木）与主题化 `antd@6.3.6`，图标默认使用 `lucide-react`，业务样式只消费 `--app-*` Token；
+- 页面样式与视觉验收遵循 [`AI UI 设计与样式工程标准`](docs/standards/frontend/ai-ui-design-engineering-standard.md)，开发态可在 `/app/design-system` 直观对照样板间；
 - 新增业务功能遵循 [`AI 业务功能开发标准`](docs/standards/frontend/ai-feature-development-standard.md)；
-- 设计简报模板：[`ai-ui-design-brief.md`](docs/standards/templates/frontend/ai-ui-design-brief.md)。
+- 仅非标复杂页面按需填写极简设计简报：[`ai-ui-design-brief.md`](docs/standards/templates/frontend/ai-ui-design-brief.md)。
 
 ## 边界规则
 

@@ -25,7 +25,7 @@ test('integration demo route exposes all adapter states', async ({ page }) => {
 test('dev-only reference examples expose the sample workspace', async ({ page }) => {
   await installAuthApiMock(page, true);
   await page.goto('/app/reference-examples');
-  await expect(page.getByText('Ant Design 业务参考样例').first()).toBeVisible();
+  await expect(page.getByText('前端业务工程与重控件参考样例').first()).toBeVisible();
 });
 
 test('wrong password and disabled account stay anonymous, then login survives reopening with a persistent Cookie', async ({

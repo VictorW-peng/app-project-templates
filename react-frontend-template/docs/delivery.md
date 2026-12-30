@@ -37,7 +37,7 @@ bash service.sh run local
 
 ## 业务项目身份
 
-派生 React + Java 独立应用时，先完成 Java 标题、应用标识和 Cookie 路径配置，再按[接口同步说明](guide.md#派生后同步接口)用该项目的 Java 导出更新前端快照。发布前一并核对网页来源、服务端 Cookie 名和浏览器可见的 API 路径。
+派生独立应用（React 配套 Java / Python 后端或轻量 Agent 服务）时，先完成后端标题、应用标识和 Cookie 路径配置，再按[接口同步说明](guide.md#派生后同步接口)用该项目的 OpenAPI 导出更新前端快照。发布前一并核对网页来源、服务端 Cookie 名和浏览器可见的 API 路径。
 
 本模板带有 template.json。派生业务项目时保留它，再在本程序根目录创建 application.json 并随业务源码提交。示例中的 template、template_dir 和基线版本必须与采用时的 template.json 对应。commit 填采用的模板版本的完整 Git 提交标识，不能保留占位符。独立仓库 project_dir 为点，多程序仓填写相对仓库根的实际 POSIX 路径，例如 services/orders。
 

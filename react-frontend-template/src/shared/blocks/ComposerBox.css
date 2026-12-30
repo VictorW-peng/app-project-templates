@@ -1,0 +1,104 @@
+.blk-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  padding: var(--app-space-3);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-bg-container);
+  box-shadow: var(--app-shadow-xs);
+  transition:
+    border-color var(--app-motion-fast) ease,
+    box-shadow var(--app-motion-fast) ease;
+}
+
+.blk-composer:focus-within {
+  border-color: var(--app-color-ai-accent);
+  box-shadow: var(--app-shadow-ai-glow);
+}
+
+.blk-composer__textarea {
+  width: 100%;
+  min-height: 60px;
+  max-height: 180px;
+  padding: 2px;
+  border: 0;
+  resize: vertical;
+  background: transparent;
+  color: var(--app-color-text);
+  font-size: var(--app-font-size-body);
+  line-height: 1.5;
+  outline: none;
+}
+
+.blk-composer__textarea:focus-visible {
+  outline: none;
+}
+
+.blk-composer__textarea::placeholder {
+  color: var(--app-color-text-placeholder);
+}
+
+.blk-composer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  padding-top: var(--app-space-2);
+  border-top: 1px solid var(--app-color-border-subtle);
+  flex-wrap: wrap;
+}
+
+.blk-composer__chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.blk-composer__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--app-color-ai-border);
+  border-radius: var(--app-radius-full);
+  background: var(--app-color-ai-surface);
+  color: var(--app-color-ai-accent);
+  font-size: var(--app-font-size-xs);
+  font-weight: var(--app-font-weight-medium);
+}
+
+.blk-composer__chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blk-composer__chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-full);
+  background: transparent;
+  color: currentcolor;
+  cursor: pointer;
+}
+
+.blk-composer__chip-remove:hover {
+  background: var(--app-color-ai-surface-strong);
+}
+
+.blk-composer__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  flex: none;
+}

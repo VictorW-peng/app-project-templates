@@ -1,4 +1,4 @@
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { Plus, RefreshCw, Search } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -205,7 +205,7 @@ export function ReferenceCrudExample({ api: providedApi }: ReferenceCrudExampleP
         <Input
           allowClear
           value={keyword}
-          prefix={<SearchOutlined />}
+          prefix={<Search size={14} aria-hidden="true" />}
           placeholder="搜索应用名称、负责人"
           onChange={(event) => setKeyword(event.target.value)}
           onPressEnter={search}
@@ -221,18 +221,23 @@ export function ReferenceCrudExample({ api: providedApi }: ReferenceCrudExampleP
           ]}
         />
         <Space wrap>
-          <Button type="primary" icon={<SearchOutlined />} onClick={search}>
+          <Button type="primary" icon={<Search size={14} aria-hidden="true" />} onClick={search}>
             查询
           </Button>
           <Button onClick={reset}>重置</Button>
           <Button
-            icon={<ReloadOutlined />}
+            icon={<RefreshCw size={14} aria-hidden="true" />}
             loading={query.isFetching}
             onClick={() => query.refetch()}
           >
             刷新
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} disabled={!canManage} onClick={openCreate}>
+          <Button
+            type="primary"
+            icon={<Plus size={14} aria-hidden="true" />}
+            disabled={!canManage}
+            onClick={openCreate}
+          >
             新增应用
           </Button>
         </Space>

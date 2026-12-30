@@ -2,6 +2,7 @@ import { Fragment, Suspense, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { useAppRuntime } from '../../hooks/use-app-runtime';
 import { useSession } from '../../hooks/use-session';
+import { Button, Card, StateView } from '../../ui';
 
 type GuardProps = { children: ReactNode; login?: boolean };
 
@@ -45,18 +46,24 @@ function SessionContent({ children, login = false }: GuardProps) {
     const logout = current.status === 'logout-failed';
     return (
       <main className="session-status">
-        <section className="surface-card state-card" role="alert">
-          <h1>{logout ? '尚未确认退出登录' : '暂时无法核验登录状态'}</h1>
-          <p>{current.error.userMessage}</p>
-          <button
-            className="btn btn--primary"
-            onClick={() =>
-              void (logout ? session.logout(current).catch(() => undefined) : session.recheck())
+        <Card padding="none">
+          <StateView
+            kind="error"
+            headingAs="h1"
+            title={logout ? '尚未确认退出登录' : '暂时无法核验登录状态'}
+            description={current.error.userMessage}
+            action={
+              <Button
+                variant="primary"
+                onClick={() =>
+                  void (logout ? session.logout(current).catch(() => undefined) : session.recheck())
+                }
+              >
+                {logout ? '重试退出' : '重新核验'}
+              </Button>
             }
-          >
-            {logout ? '重试退出' : '重新核验'}
-          </button>
-        </section>
+          />
+        </Card>
       </main>
     );
   }

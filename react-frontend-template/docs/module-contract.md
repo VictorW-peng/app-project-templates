@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 零侵入接入 | 新增能力只碰两处：放入目录、注册一行 | `src/app/modules/registry.ts` |
 | 零残留移除 | 删目录 + 删注册行，路由/导航/守卫全部消失 | 注册表是唯一事实源 |
-| 单向依赖 | 模块依赖基座与 shared；基座永不 import 模块 | `tests/contract/import-boundaries.test.mjs` |
+| 单向依赖 | `src/base` 与 `src/shared` 永不导入 `src/modules`；`src/app` 仅通过唯一注册表 `src/app/modules/registry.ts` 导入各模块 `manifest.ts` | `tests/contract/import-boundaries.test.mjs` |
 | 不重复样板 | 模块不写守卫、壳、代理与身份钩子 | 路由生成器统一包裹；`auth.subscribe`；env 代理钩子 |
 
 ## 模块清单（manifest）
@@ -39,7 +39,7 @@ export default defineModule({
 
 ```ts
 export const appModules: AppModule[] = import.meta.env.DEV
-  ? [home, members, roles, integrationDemo, referenceExamples, errorDemo]
+  ? [home, members, roles, integrationDemo, referenceExamples, designSystem, errorDemo]
   : [home, members, roles];
 ```
 
@@ -48,6 +48,7 @@ export const appModules: AppModule[] = import.meta.env.DEV
 `create-module-router.tsx` 由注册表生成路由：
 
 - 模块路由默认包裹 `AuthGuard`（`public: true` 跳过）与极简 `AppShell`（`shell: false` 跳过）；
+- `layout?: 'contained' | 'fluid'` 控制主视口宽度：默认 `'contained'`（居中最大宽 `1280px`，适配标准数据与管理页），`'fluid'` 为全宽视口（适配左右分屏工作台与对话产物画布）；
 - `/login` 由基座提供（`base/auth/login-page/`），派生项目可替换；
 - `embedMode=iframe` 时注册 `/embed` 基座嵌入路由；
 - 未知路径回退 `/app`。

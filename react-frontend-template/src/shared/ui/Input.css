@@ -1,0 +1,100 @@
+.ui-input-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-1);
+  min-width: 0;
+}
+
+.ui-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  width: 100%;
+  height: var(--app-control-height);
+  padding: 0 var(--app-space-3);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-input);
+  background: var(--app-color-bg-control);
+  color: var(--app-color-text);
+  transition:
+    border-color var(--app-motion-fast) ease,
+    box-shadow var(--app-motion-fast) ease;
+}
+
+.ui-input-wrap--sm {
+  height: var(--app-control-height-sm);
+  padding: 0 var(--app-space-2);
+  border-radius: var(--app-radius-sm);
+  font-size: var(--app-font-size-sm);
+}
+
+.ui-input-wrap:focus-within {
+  border-color: var(--app-color-brand);
+  box-shadow: var(--app-shadow-focus);
+}
+
+.ui-input-wrap:hover:not(.ui-input-wrap--disabled) {
+  border-color: var(--app-color-border-hover);
+}
+
+.ui-input-wrap--invalid {
+  border-color: var(--app-color-danger);
+}
+
+.ui-input-wrap--disabled {
+  background: var(--app-color-bg-muted);
+  opacity: 0.72;
+}
+
+.ui-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-color-text);
+  outline: none;
+}
+
+.ui-input:focus-visible {
+  outline: none;
+}
+
+.ui-input::placeholder {
+  color: var(--app-color-text-placeholder);
+}
+
+.ui-input__affix {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--app-color-text-muted);
+}
+
+.ui-input__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-full);
+  background: transparent;
+  color: var(--app-color-text-muted);
+  cursor: pointer;
+}
+
+.ui-input__clear:hover {
+  background: var(--app-color-bg-muted);
+  color: var(--app-color-text-heading);
+}
+
+.ui-input__error {
+  margin: 0;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-danger-text);
+}
