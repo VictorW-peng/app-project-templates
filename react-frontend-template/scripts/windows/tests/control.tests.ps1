@@ -42,6 +42,16 @@ while ($true) {
 '@
     [IO.File]::WriteAllText((Join-Path $fixture 'service.ps1'), $service, $utf8)
     . (Join-Path $fixture 'scripts/windows/common.ps1')
+    & {
+        # The Windows PowerShell 5.1 child started by setup may not have Get-FileHash.
+        function Get-FileHash { throw 'Get-FileHash is unavailable.' }
+        $inputs = @('package.json', 'package-lock.json', '.npmrc')
+        foreach ($name in $inputs) { [IO.File]::WriteAllText((Join-Path $fixture $name), $name, $utf8) }
+        $digest = Get-Digest $inputs
+        Check ($digest -cmatch '^[0-9a-f]{64}$' -and $digest -ceq (Get-Digest $inputs)) 'Unstable dependency receipt.'
+        [IO.File]::AppendAllText((Join-Path $fixture 'package-lock.json'), 'changed', $utf8)
+        Check ($digest -cne (Get-Digest $inputs)) 'Changed lockfile did not invalidate the receipt.'
+    }
     $lock = Enter-ControlLock; $lock.Dispose()
     $probe = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
     $probe.Start(); $port = $probe.LocalEndpoint.Port; $probe.Stop()

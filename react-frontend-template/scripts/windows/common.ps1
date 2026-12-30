@@ -81,10 +81,17 @@ function Invoke-Tool([string]$File, [string[]]$Arguments, [switch]$Capture) {
 }
 
 function Get-Digest([string[]]$Names) {
-    $text = ($Names | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $script:Root $_) -Algorithm SHA256).Hash }) -join "`n"
     $sha = [Security.Cryptography.SHA256]::Create()
-    try { return ([BitConverter]::ToString($sha.ComputeHash($script:Utf8.GetBytes($text)))).Replace('-', '').ToLowerInvariant() }
-    finally { $sha.Dispose() }
+    try {
+        # Preserve the original receipt format without depending on Get-FileHash in the setup child.
+        $hashes = foreach ($name in $Names) {
+            $stream = [IO.File]::OpenRead((Join-Path $script:Root $name))
+            try { [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+            finally { $stream.Dispose() }
+        }
+        $text = $hashes -join "`n"
+        return ([BitConverter]::ToString($sha.ComputeHash($script:Utf8.GetBytes($text)))).Replace('-', '').ToLowerInvariant()
+    } finally { $sha.Dispose() }
 }
 
 function Import-DataEnv([string]$Path, [switch]$Required) {
