@@ -27,7 +27,20 @@ final class DatabaseTarget
     static final ObjectMapper JSON = new ObjectMapper()
         .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-    record Route(String host, int port, String server_addr, int server_port, long database_oid) {}
+    record Route(String host, int port, String server_addr, int server_port, long database_oid)
+    {
+        String display()
+        {
+            String entry = "连接入口 " + address(host, port);
+            if (host.equals(server_addr) && port == server_port) return entry;
+            return entry + "，PostgreSQL 服务端 " + address(server_addr, server_port);
+        }
+
+        private static String address(String host, int port)
+        {
+            return (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
+        }
+    }
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     record Binding(int format, String project_id, String environment, String instance_id,
                    String database_name, UUID database_id, boolean dedicated, List<String> domains,

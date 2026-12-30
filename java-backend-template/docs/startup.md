@@ -6,6 +6,8 @@
 
 独立 Git 检出可先[准备本地配置](../README.md#独立源码首次运行)，或直接 `start local`。显式 `setup` 仅配置和安装，首次启动时才执行下述受控准备。已装配项目使用项目根入口。
 
+首次确认和 `db-inspect` 先显示生效的连接入口（`DATABASE_HOST` 和 `DATABASE_PORT`）。如果 PostgreSQL 接收连接的地址或端口不同，会额外显示服务端地址。云服务器公网转内网、端口映射都可能产生这种差异。请按开发机可访问的入口配置，核对数据库归属后再确认。目标绑定保留两端地址。
+
 配置随 `startup.json` 声明，样例见 `.env.example`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
 
 PostgreSQL 连接分开提供 DATABASE_TYPE、DATABASE_HOST、DATABASE_PORT、DATABASE_NAME、DATABASE_USERNAME、DATABASE_PASSWORD 和 DATABASE_SSL_MODE。口令按原值传入，无需 URL 编码。TLS 可选 disable、prefer、require、verify-ca、verify-full。两种验证模式还需提供容器或原生进程可读的 DATABASE_SSL_ROOT_CERT。
@@ -19,7 +21,11 @@ bash service.sh prepare local
 bash service.sh start local
 ```
 
-check 只做离线检查。prepare 先检查实际目标，首次交互须逐项核对脱敏库名、环境、服务端与 schema，再输入 yes。local 仅在已确认专库默认 auto。test 默认 validate，确认专用后可显式设 DATABASE_MIGRATION_MODE=auto。第二位开发者确认原目标后复用登记，避免重复执行已成功版本。未完成首管时按提示隐藏输入，或仅向此任务提供 FIRST_ADMIN_FILE 指向受保护的 UTF-8 JSON，包含 username、display_name、password，仅芯境通道另需确证的 xinjing_subject。口令 8–256 字符且最多 72 个 UTF-8 字节。开通中断后用 admin-init 恢复，完成后撤除输入。运行身份首次登录后检查 /api/auth/me、角色和退出。新建或追加助手不自动给普通成员助手权限。
+check 只做离线检查。prepare 先检查实际目标，首次交互须逐项核对脱敏库名、环境、服务端与 schema，再输入 yes。local 仅在已确认专库默认 auto。test 默认 validate，确认专用后可显式设 DATABASE_MIGRATION_MODE=auto。第二位开发者确认原目标后复用登记，避免重复执行已成功版本。
+
+首次开通管理员时，按提示输入用户名、显示名称和密码。密码至少 8 个字符，不能全为空白，按 UTF-8 编码后最多 72 字节。终端不回显密码。校验失败时会说明原因，只需重新输入密码。开通中断后可用 `admin-init` 继续。
+
+非交互开通时，仅向此任务提供 `FIRST_ADMIN_FILE`，指向受保护的 UTF-8 JSON，包含 `username`、`display_name`、`password`，仅芯境通道另需确证的 `xinjing_subject`。密码规则相同，校验失败时命令退出，修正文件后重试。完成后撤除输入。运行身份首次登录后检查 /api/auth/me、角色和退出。新建或追加助手不自动给普通成员助手权限。
 
 check、prepare、db-inspect、db-prepare、db-validate、db-migrate 和 admin-init 支持末尾追加 `-Json`（Windows）或 `--json`（Bash）。此时只返回一行脱敏协议 v1 结果，完成返回 0，阻塞或执行失败返回 1，参数或协议错误返回 2。细分动作可能报告 pending，按 next 继续；prepare 成功须无待办。机器调用不读取终端口令，首次确认与开通应使用交互入口或预先受控投递文件。
 

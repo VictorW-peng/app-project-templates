@@ -8,6 +8,7 @@ import com.app.common.core.domain.entity.SysUser;
 import com.app.common.utils.SecurityUtils;
 import com.app.core.web.service.XinjingTicketVerifier;
 import com.app.web.domain.request.PasswordInput;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFileAttributeView;
@@ -15,12 +16,20 @@ import java.sql.Connection;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** No HTTP endpoint. An empty environment is the only permitted initialization state. */
 final class FirstAdmin
 {
+    private static final String PASSWORD_TOO_LONG = "密码太长，UTF-8 编码后最多 72 字节。";
+
     private record Input(String username, String display_name, String password, String xinjing_subject) {}
+
+    static final class PasswordError extends IllegalArgumentException
+    {
+        private PasswordError(String message) { super(message); }
+    }
 
     private static String setting(String key)
     {
@@ -58,17 +67,57 @@ final class FirstAdmin
             require(Files.isRegularFile(path) && Files.size(path) <= 16384,"admin");
             if (Files.getFileAttributeView(path,PosixFileAttributeView.class) != null)
                 require(Files.getPosixFilePermissions(path).stream().allMatch(x -> x.name().startsWith("OWNER_")),"admin");
-            return JSON.readValue(path.toFile(),Input.class);
+            var admin = JSON.readValue(path.toFile(),Input.class);
+            require(admin != null,"admin");
+            checkPassword(admin.password);
+            return admin;
         }
         var terminal = System.console();
         require(terminal != null && !"1".equals(System.getenv("STARTUP_MACHINE_RESULT")),"admin");
-        String name = terminal.readLine("First administrator username: ");
-        String display = terminal.readLine("Display name: ");
-        String subject = link ? terminal.readLine("Approved Xinjing subject: ") : null;
-        char[] password = terminal.readPassword("First administrator password: ");
-        require(password != null,"admin");
-        try { return new Input(name,display,new String(password),subject); }
-        finally { Arrays.fill(password,'\0'); }
+        String name = terminal.readLine("首位管理员用户名：");
+        String display = terminal.readLine("显示名称：");
+        String subject = link ? terminal.readLine("已核准的芯境 subject：") : null;
+        return new Input(name, display, readPassword(terminal::readPassword), subject);
+    }
+
+    private static void checkPassword(String password)
+    {
+        if (password == null || password.isBlank())
+            throw new PasswordError("密码不能为空或只包含空白字符。");
+        if (password.length() < 8)
+            throw new PasswordError("密码太短，至少需要 8 个字符。");
+        if (password.length() > 256) throw new PasswordError(PASSWORD_TOO_LONG);
+        try
+        {
+            PasswordInput.check(password);
+        }
+        catch (IllegalArgumentException invalid)
+        {
+            if (!StandardCharsets.UTF_8.newEncoder().canEncode(password))
+                throw new PasswordError("密码包含无法用 UTF-8 编码的字符。");
+            throw new PasswordError(PASSWORD_TOO_LONG);
+        }
+    }
+
+    static String readPassword(Function<String, char[]> read)
+    {
+        String prompt = "首位管理员密码（至少 8 个字符，UTF-8 最多 72 字节，输入不回显）：";
+        while (true)
+        {
+            char[] chars = read.apply(prompt);
+            if (chars == null) throw new PasswordError("已取消密码输入。");
+            try
+            {
+                String password = new String(chars);
+                checkPassword(password);
+                return password;
+            }
+            catch (PasswordError invalid)
+            {
+                prompt = invalid.getMessage() + "请重新输入密码（输入不回显）：";
+            }
+            finally { Arrays.fill(chars, '\0'); }
+        }
     }
 
     static boolean ready(Connection c, XinjingSettings channel) throws Exception
@@ -109,10 +158,7 @@ final class FirstAdmin
                 var admin = input(link);
                 require(admin.username != null && admin.username.equals(admin.username.strip())
                     && !admin.username.isBlank() && admin.username.length() <= 30
-                    && admin.display_name != null && !admin.display_name.isBlank() && admin.display_name.length() <= 30
-                    && admin.password != null && !admin.password.isBlank() && admin.password.length() >= 8
-                    && admin.password.length() <= 256,"admin");
-                PasswordInput.check(admin.password);
+                    && admin.display_name != null && !admin.display_name.isBlank() && admin.display_name.length() <= 30,"admin");
                 if (link || admin.xinjing_subject != null)
                     require(channel.entryEnabled() && XinjingSettings.validSubject(admin.xinjing_subject),"admin");
                 execute(c,"""

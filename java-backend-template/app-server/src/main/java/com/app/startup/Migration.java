@@ -78,8 +78,8 @@ final class Migration
         if (t.binding != null) return t.binding;
         Console console = System.console();
         require(console != null && !"1".equals(System.getenv("STARTUP_MACHINE_RESULT")) && !"production".equals(t.environment), "target");
-        String answer = console.readLine("Confirm dedicated database %s on %s:%d for %s (%s), schema %s, OID %d. Type yes: ",
-            t.database,t.route.server_addr(),t.route.server_port(),t.project,t.environment,t.schema,t.route.database_oid());
+        String answer = console.readLine("%s%n数据库 %s，schema %s，OID %d%n确认这是 %s（%s）的专用数据库？输入 yes 继续：",
+            t.route.display(), t.database, t.schema, t.route.database_oid(), t.project, t.environment);
         require("yes".equals(answer), "target");
         return new Binding(1,t.project,t.environment,t.instance,
             t.database,null,true,List.of("application"),List.of(t.route),null);

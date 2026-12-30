@@ -9,6 +9,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class StartupEnvironmentTest {
+    @Test void showConnectionEndpointBeforePostgresAddress() {
+        var cloud = new DatabaseTarget.Route("db.example.org", 5442, "172.18.0.2", 5432, 1);
+        assertEquals("连接入口 db.example.org:5442，PostgreSQL 服务端 172.18.0.2:5432", cloud.display());
+        var forwarded = new DatabaseTarget.Route("127.0.0.1", 5442, "127.0.0.1", 5432, 1);
+        assertEquals("连接入口 127.0.0.1:5442，PostgreSQL 服务端 127.0.0.1:5432", forwarded.display());
+        var direct = new DatabaseTarget.Route("::1", 5432, "::1", 5432, 1);
+        assertEquals("连接入口 [::1]:5432", direct.display());
+    }
+
     @Test void earlyInputs(@TempDir Path root) throws Exception {
         Files.copy(Path.of("../startup.json"), root.resolve("startup.json"));
         Files.writeString(root.resolve(".env.local"),

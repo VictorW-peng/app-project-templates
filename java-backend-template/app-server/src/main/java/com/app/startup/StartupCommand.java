@@ -92,9 +92,9 @@ public final class StartupCommand
             var target = new DatabaseTarget(c);
             if ("db-inspect".equals(action))
             {
-                System.out.printf("Project %s, %s, database %s, server %s:%d, state %s%n",
-                    target.project, target.environment, target.database, target.route.server_addr(),
-                    target.route.server_port(), target.registered ? "registered" : "unregistered");
+                System.out.printf("%s%n项目 %s（%s），数据库 %s，登记状态 %s%n",
+                    target.route.display(), target.project, target.environment, target.database,
+                    target.registered ? "registered" : "unregistered");
                 result(target.registered ? "registered" : "unregistered");
             }
             else if ("db-validate".equals(action))
@@ -104,6 +104,11 @@ public final class StartupCommand
             }
             else return 2;
             return 0;
+        }
+        catch (FirstAdmin.PasswordError error)
+        {
+            System.err.println("首位管理员尚未开通。" + error.getMessage() + "请使用 admin-init 继续。");
+            return 1;
         }
         catch (Exception error)
         {
