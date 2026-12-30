@@ -2,7 +2,7 @@
 
 **目标**　在新派生项目中，仅运行 React 和 Python，管理员能登录、开通成员并授权查看「产线工装台账」。普通成员刷新后能恢复登录，撤权后直接访问台账即被拒绝。沿用现有登录页、台账、用户菜单和两个管理页面，不新增前端分支。
 
-按[六批安排](../../../docs/planning/application-foundation.md)和[协同流程](../../../docs/workflows/contributing.md)在本目录跟踪。六批开发已授权，本单待平台评审和派发，尚未实施。以[身份与会话](../../../docs/platform/contracts/application-identity.md)、[宿主与装配](../../../docs/platform/contracts/application-composition.md)及[首批 A1–A8](../foundation-local/spec.md)为准，替换会话负责方为 Python。[设计](design.md)列出差异和依赖，[PY1](issues/01-python.md)负责 Python 工程。
+按[六批安排](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/planning/application-foundation.md)和[协同流程](../../../docs/workflows/contributing.md)在本目录跟踪。六批开发已授权，本单待平台评审和派发，尚未实施。以[身份与会话](../../../docs/platform/contracts/application-identity.md)、[宿主与装配](../../../docs/platform/contracts/application-composition.md)及[首批 A1–A8](../foundation-local/spec.md)为准，替换会话负责方为 Python。[设计](design.md)列出差异和依赖，[PY1](issues/01-python.md)负责 Python 工程。
 
 ## 验收
 

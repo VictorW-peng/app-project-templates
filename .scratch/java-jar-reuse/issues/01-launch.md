@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 # 两套 Java 模板的启动与构建

@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: 09 Python 核准与 Alembic
 
 # 11 Python 部署与重启
@@ -11,8 +11,12 @@ Blocked by: 09 Python 核准与 Alembic
 
 覆盖 A1、A2、A3、R2-2 至 R2-4。
 
-- [ ] 制品不含私有输入，不再依赖身份交接，开发路由与只读绑定重启按模式复核。
-- [ ] 分别验证纯注入和外部文件，扫描包和镜像各层，核对 Compose 与 systemd 重启。
+- [x] 完成生产 index 包构建、私有文件排除和部署入口检查。见[本机开发验收](../verification.md#本机开发验收)。
+
+### 原计划的验证范围
+
+- 制品不含私有输入，不再依赖身份交接，开发路由与只读绑定重启按模式复核。
+- 分别验证纯注入和外部文件，扫描包和镜像各层，核对 Compose 与 systemd 重启。
 
 ## Comments
 

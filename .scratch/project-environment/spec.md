@@ -1,6 +1,8 @@
-Status: ready-for-agent
+Status: done
 
 # 新项目环境与首次启动 v2
+
+**2026-12-30 · 本机开发验收结束。** 用户确认本次范围为五套模板的私有配置、单账号迁移、源码启动以及生成组合的基本使用。详见[验收依据与后续专项](verification.md#本机开发验收)及[评审补记](review.md#本机开发范围复核)。
 
 ## Problem Statement
 
@@ -55,5 +57,3 @@ Status: ready-for-agent
 ## Further Notes
 
 依据平台 7b3fbe6 的启动契约 v2、环境计划与 ADR 0001。平台负责设计核对、专用夹具和独立评审。模板自检不能代替平台组合验收。
-
-## Comments

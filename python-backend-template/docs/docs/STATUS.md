@@ -23,6 +23,7 @@
 
 ## 最近验证
 
+- v2 独立源码已通过本机就绪检查。派生工程在 Windows 和 WSL 使用 PostgreSQL 完成源码启动及登录，Windows 另验浏览器子路径登录和重启后账号复用。
 - 2026-12-30，基于 `b60802d` 修复 `scripts/start.sh` 中两处 `printf '%s\\n'` 为 `printf '%s\n'`（核查本模板其余 `.sh` 入口无同类缺陷），并同步修正 `tests/ops/service-contract.sh` 中与 `check local --json` 矛盾的 `reject check local` 为 `reject check invalid`。WSL CentOS 10 执行 `sh -n scripts/start.sh`、`bash -n tests/ops/service-contract.sh` 与 `bash tests/ops/service-contract.sh` 全部通过（`Linux control contracts passed.`），Windows `tests-template/test_template_contract.py` 6 项通过，LF 行尾核验通过。本轮未连接真实数据库或启动容器/常驻服务。
 
 - 2026-12-30，独立源码新增 `update [local]` 并补齐已有三套环境文件时 `start`/`run local` 的安全同步（单一声明驱动 `scripts/setup_local.py`，五模板字节一致），复用 `Assert-PythonReady`/`python_ready` 在锁文件未变时跳过重装且不触发多余 `prepare`。Windows 离线实测引擎同步 8 项 + 原有首次引导 4 项、依赖跳过/重装、PowerShell 5.1/7 与 Git Bash `tests/ops/setup_launcher.py` 3 组、Windows 控制脚本 21 项及模板契约 6 项均通过；WSL CentOS 10 通过 `tests/ops/setup_launcher.py bash` 与 Linux 依赖跳过回归（既有 `scripts/start.sh` 在 CentOS 10 `/bin/sh` 下的预存 `\\n` 导致 `service-contract.sh` 失败，已于上条修复复验）。未连接数据库、未执行真实 `uv` 安装或启动常驻服务。
@@ -56,4 +57,4 @@
 
 - Oracle 和外管模式继续使用 DBA 手册。生产 PostgreSQL 托管和备份恢复仍需实测。
 
-真实 Oracle 仍待验证。待核对外管 DBA 输入、首管并发锁和生产回滚，再在派生副本生成前端类型、构建并验证根路径及子路径的浏览器流程。真实助手、模型、生产代理隔离、生产就绪、正式版本切换与回退仍待验收。多实例部署前需指定调度实例。
+- 真实 Oracle、外管 DBA 输入、首管并发及生产回滚仍需专项验证。前端类型重新生成后的完整浏览器回归、业务助手与真实模型联调、生产代理隔离和正式版本切换另验。多实例部署前需指定调度实例。

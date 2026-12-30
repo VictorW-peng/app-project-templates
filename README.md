@@ -61,16 +61,20 @@ docker build -t example:local .
 
 | 操作 | Windows | Linux |
 | --- | --- | --- |
+| 准备本机配置和依赖 | `.\service.ps1 setup local` | `bash service.sh setup local` |
+| 同步配置和依赖 | `.\service.ps1 update local` | `bash service.sh update local` |
 | 安装、验证 | `.\service.ps1 install`、`.\service.ps1 verify` | `bash service.sh install`、`bash service.sh verify` |
 | 前台开发 | `.\service.ps1 run local` | `bash service.sh run local` |
-| 后台运行 | `.\service.ps1 start test` | `bash service.sh start test` |
+| 后台开发 | `.\service.ps1 start local` | `bash service.sh start local` |
 | 状态、日志 | `.\service.ps1 status`、`.\service.ps1 logs` | `bash service.sh status`、`bash service.sh logs` |
 | 重启、停止 | `.\service.ps1 restart local`、`.\service.ps1 stop` | `bash service.sh restart local`、`bash service.sh stop` |
 | 构建、清理 | `.\service.ps1 build production`、`.\service.ps1 clean` | `bash service.sh build production`、`bash service.sh clean` |
 
 前台运行时 Ctrl+C 停服，跟随日志时 Ctrl+C 只退出查看。Windows 原生运行支持 local 和 test，详见各工程 scripts/windows/README.md。Linux 还支持 production 启停、预检与可选的 systemd 托管。Windows 运行状态位于 .runtime/windows/，Python 环境为 .venv-windows/，与 Linux 独立维护。
 
-配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。 构建不会替代验证，应用首次准备和冷启动遵循各工程 docs/startup.md 的数据库核准与迁移模式。
+独立检出后，在所选模板目录执行上表的后台开发命令。首次配置需安装 Python 3.13 和所选工程的工具链。首次启动按 `startup.json` 和公开样例生成三套由 Git 忽略的私有配置，并按锁安装依赖。仅准备 IDE 时用 `setup local`。拉取新代码后用 `update local` 补齐缺项，保留手工配置，不启动服务。生成的组合工程从项目根目录使用 `scripts/dev.ps1` 或 `scripts/dev.sh`。
+
+命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。构建不会替代验证，应用首次准备和冷启动遵循对应后端启动指南的数据库核准与迁移约定。
 
 ## 发布与迁移
 

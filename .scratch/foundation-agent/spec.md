@@ -2,7 +2,7 @@
 
 成员只用本地账号和密码登录，从台账右侧打开助手，问「目前有哪些工装正在使用」。助手只根据 Java 此次授权查询的结果作答。管理区仍能返回原业务位置。
 
-依据为[分批计划](../../../docs/planning/application-foundation.md)、[身份与会话](../../../docs/platform/contracts/application-identity.md)、[宿主与装配](../../../docs/platform/contracts/application-composition.md)、[首批契约](../foundation-local/design.md)和[复审 R13、R14](../foundation-local/review.md)。2026-12-27 平台完成两仓方案交叉评审，采用[设计与公共样例](design.md)和[台账助手交互原型](prototype.html)。原型使用模拟数据。以下均为待验项。
+依据为[分批计划](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/planning/application-foundation.md)、[身份与会话](../../../docs/platform/contracts/application-identity.md)、[宿主与装配](../../../docs/platform/contracts/application-composition.md)、[首批契约](../foundation-local/design.md)和[复审 R13、R14](../foundation-local/review.md)。2026-12-27 平台完成两仓方案交叉评审，采用[设计与公共样例](design.md)和[台账助手交互原型](prototype.html)。原型使用模拟数据。以下均为待验项。
 
 ## 最小验收
 

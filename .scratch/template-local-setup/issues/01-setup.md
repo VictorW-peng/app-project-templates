@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 # 独立模板首次启动

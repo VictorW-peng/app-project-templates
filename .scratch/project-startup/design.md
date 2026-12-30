@@ -2,7 +2,7 @@ Status: ready-for-agent
 
 # 应用模板首次启动与版本化数据库迁移设计
 
-规格见 [spec.md](spec.md)，拆分见 [tickets-draft.md](tickets-draft.md)。平台主对话已批准规格、验收层与拆单。共享协议按 [v1 定版](protocol-v1/README.md)，元数据字段和约束以 [SQL](protocol-v1/project-meta.sql) 为准。声明和结果使用初始化器 docs/startup 下的 v1 schema，service 与 template 使用模板 ID。行为依据平台工作树的 [九项决策和验收](../../../docs/workflows/project-initialization.md)、[启动契约](../../../docs/platform/contracts/project-startup.md)、[ADR 0001](../../../docs/adr/0001-versioned-database-migrations.md)、[装配](../../../docs/platform/contracts/application-composition.md)、[身份](../../../docs/platform/contracts/application-identity.md) 和 [术语](../../../GLOSSARY.md)。跨仓链接供当前工作树评审，派生项目须自带所需说明。
+规格见 [spec.md](spec.md)，拆分见 [tickets-draft.md](tickets-draft.md)。平台主对话已批准规格、验收层与拆单。共享协议按 [v1 定版](protocol-v1/README.md)，元数据字段和约束以 [SQL](protocol-v1/project-meta.sql) 为准。声明和结果使用初始化器 docs/startup 下的 v1 schema，service 与 template 使用模板 ID。行为依据平台工作树的 [九项决策和验收](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/workflows/project-initialization.md)、[启动契约](../../../docs/platform/contracts/project-startup.md)、[ADR 0001](../../../docs/adr/0001-versioned-database-migrations.md)、[装配](../../../docs/platform/contracts/application-composition.md)、[身份](../../../docs/platform/contracts/application-identity.md) 和 [术语](../../../GLOSSARY.md)。跨仓链接供当前工作树评审，派生项目须自带所需说明。
 
 ## 模块与接口
 

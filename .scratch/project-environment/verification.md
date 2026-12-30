@@ -66,3 +66,20 @@ Windows 五工程分别运行 `./service.ps1 verify`，控制器各 21 项通过
 | `255b554` | 同上，五种前后端组合 | WSL 下合并开发、准备和生产 Compose 配置，确认各服务私有文件只读、目标仅准备阶段可写、进程显式空值与远端地址保留。两组独立后端带 Agent 的项目另验桥接地址仅来自文件。未构建或启动业务镜像。 |
 
 R11、R12 仍有待验项。配置合并不能证明 Linux 镜像、Nginx、托管或发布可用。短动作与生成检查未覆盖修复后三仓固定版本的完整启动和登录、真实自定义业务域、Oracle、交互确认与取消、故障中断、克隆误接及升级。
+
+## 本机开发验收
+
+2026-12-30，用户确认本轮按业务开发可用范围结束。工单的勾选项记录有实测依据的结果，原始测试设计保留用于追溯。本次未覆盖的场景不作通过结论。
+
+初始化器 `374aa5e`、应用模板 `7ddcabd`、Agent `c4bcaef` 生成五种网页组合。在 Windows 上使用独立 PostgreSQL 17.12 专库，五组均通过首次启动、浏览器登录、重复启动复用进程和停服后重启。三组带 Agent 的工程验证了缺模型时禁止发送。
+
+WSL 使用同一初始化器和应用模板，Agent 换为只补文档的 `c14f0cf`。五组工程通过源码启动、HTTP 登录及重复启动。停服后根命令误报端口冲突的问题另在初始化器 `6075619` 修复，回归使用回环 HTTP 探针，未重跑五组全流程。
+
+五套模板的原生检查、两个后端的专库迁移与登录、前端子路径构建及浏览器结果见本文件前文。`39fcdc9` 在 Windows 的独立工作区完成五个组件配置生成和实际启动，健康接口或首页返回 HTTP 200。`a40a8bc` 汇总了配置更新入口与脚本验证。后续 `859f939` 单独调整两个 Java 模板的 Maven 镜像源，验证记录在各自的 STATUS 文档。这些版本没有合并计算测试数量。
+
+平台原始记录见[跨仓组合](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/workflows/project-environment.md#三仓集成复验)、[WSL 源码运行](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/workflows/project-environment.md#本机-linux-复验)和[模板入口](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/workflows/project-environment.md#独立模板更新与-agent-联调)。
+
+## 后续专项
+
+- [ ] R11　Java、Python 与前端正式交付仍需按目标环境验证镜像各层、离线包、只读绑定重启和系统服务托管。
+- [ ] R12　五组本机运行已有证据。真实内网交互、同名异库与断连恢复、双向自定义业务域、完整证书及 Oracle 环境、跨版升级均不据此判定通过。

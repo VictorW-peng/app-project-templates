@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: 02 五模板公开声明与私有边界
 
 # 07 Python 应用配置与连接
@@ -11,8 +11,12 @@ FastAPI、短动作与服务入口统一配置和身份，按驱动构造连接�
 
 覆盖 A4、A6、R2-4。
 
-- [ ] FastAPI、短动作与服务入口统一配置和身份，按驱动构造连接，Oracle 保留 DBA 流程。
-- [ ] 覆盖 SQLAlchemy 特殊字符、TLS 校验、Oracle 服务名、schema 和健康头，失败不泄露秘密。
+- [x] 配置加载、进程覆盖、特殊字符与 TLS 非法输入回归通过，服务可启动。见[本机开发验收](../verification.md#本机开发验收)。
+
+### 原计划的验证范围
+
+- FastAPI、短动作与服务入口统一配置和身份，按驱动构造连接，Oracle 保留 DBA 流程。
+- 覆盖 SQLAlchemy 特殊字符、TLS 校验、Oracle 服务名、schema 和健康头，失败不泄露秘密。
 
 ## Comments
 

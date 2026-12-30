@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 # 浏览器操作回归

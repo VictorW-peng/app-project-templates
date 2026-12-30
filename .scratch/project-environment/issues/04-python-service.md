@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: 02 五模板公开声明与私有边界
 
 # 04 独立 Python 服务
@@ -11,8 +11,12 @@ HTTP 与 CLI 一致加载，无库无首管，健康身份和独立构建交付�
 
 覆盖 A1、A4、A6、R2-4。
 
-- [ ] HTTP 与 CLI 一致加载，无库无首管，健康身份和独立构建交付。
-- [ ] 以 HTTP 和 CLI 两种模式验证相同特殊字符、空值、显式文件错误、探针与交付物。
+- [x] Windows HTTP 与 CLI 配置检查通过，独立服务健康及示例接口返回 HTTP 200。见[本机开发验收](../verification.md#本机开发验收)。
+
+### 原计划的验证范围
+
+- HTTP 与 CLI 一致加载，无库无首管，健康身份和独立构建交付。
+- 以 HTTP 和 CLI 两种模式验证相同特殊字符、空值、显式文件错误、探针与交付物。
 
 ## Comments
 

@@ -2,7 +2,7 @@
 
 员工点击芯境里的应用链接，在新标签页打开独立应用。首访默认登记一次，管理员在「成员」里开通或关联，员工再次点击即可凭原授权进入。未接芯境的项目保持原登录、管理和业务流程。
 
-按[分批计划](../../../docs/planning/application-foundation.md)、[身份契约](../../../docs/platform/contracts/application-identity.md)和[装配契约](../../../docs/platform/contracts/application-composition.md)执行。交互见[简报](ui-brief.md)与[原型](prototype.html)，原型演示开关不进产品。[最小设计](design.md)列出已确认的应用侧接口和取舍。按各仓完成前序工作的顺序实施 [Java](issues/01-java.md)、[Python](issues/02-python.md)、[React](issues/03-react.md)。
+按[分批计划](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/planning/application-foundation.md)、[身份契约](../../../docs/platform/contracts/application-identity.md)和[装配契约](../../../docs/platform/contracts/application-composition.md)执行。交互见[简报](ui-brief.md)与[原型](prototype.html)，原型演示开关不进产品。[最小设计](design.md)列出已确认的应用侧接口和取舍。按各仓完成前序工作的顺序实施 [Java](issues/01-java.md)、[Python](issues/02-python.md)、[React](issues/03-react.md)。
 
 ## 先跑通 X1–X3
 

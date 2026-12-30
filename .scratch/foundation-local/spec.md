@@ -4,7 +4,7 @@
 
 用户已选定「产线工装台账」原型，并要求移除图片验证码。登录表单只收账号与密码。Java 与 React 交付完整登录流程，Python 仅按[公共认证接口删减工单](issues/03-auth.md)同步删除占位接口和字段。
 
-依据为平台的[交接记录](../../../docs/planning/application-foundation.md)、[身份与会话](../../../docs/platform/contracts/application-identity.md)、[宿主与装配](../../../docs/platform/contracts/application-composition.md)。本仓没有单独的工单跟踪器或领域词典，按[协同流程](../../../docs/workflows/contributing.md)在本目录跟踪。下表是验收条件，[设计](design.md)是两端共用的接口和数据约定。
+依据为平台的[交接记录](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/planning/application-foundation.md)、[身份与会话](../../../docs/platform/contracts/application-identity.md)、[宿主与装配](../../../docs/platform/contracts/application-composition.md)。本仓没有单独的工单跟踪器或领域词典，按[协同流程](../../../docs/workflows/contributing.md)在本目录跟踪。下表是验收条件，[设计](design.md)是两端共用的接口和数据约定。
 
 ## 首条可用路径
 

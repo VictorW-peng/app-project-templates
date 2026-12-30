@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 
 # 模板本地首次配置
 
@@ -10,3 +10,5 @@ Status: ready-for-agent
 - [x] A4　已有业务项目、外部文件、测试生产及离线检查等入口不触发独立向导。只验证本机开发，不更改部署协议。
 
 见 [设计](design.md) 和 [实施任务](issues/01-setup.md)。
+
+独立模板本机就绪的补充证据见[验收结论](review.md#本机开发范围复核)。

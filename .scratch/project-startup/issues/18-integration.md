@@ -22,7 +22,7 @@ Blocked by: 15 Java 离线交付与派生回归、16 Python 离线交付与派�
 
 Carbon high 对应用 `f1cea6d` 的[第 2 轮复审](../review.md)结论为**代码评审通过，验收待完成**。R01–R08 已核实，A01–A11 仍按原记录保留待验。以下为平台提供的 Windows 联验证据，使用 Python 3.13.9 与独立 PostgreSQL 17.12 测试库。
 
-初次生成见[平台分支联验记录](../../../../docs/workflows/project-initialization.md#分支联验记录)。最初的 React + Java、React + Python 和轻量项目使用初始化器 `7cd4767`、应用 `b403be7`。另两套新建即带助手的项目用 `00d33ed`、`0f41b97` 和 Agent `b27416f`，其中 Agent 使用 SQLite。
+初次生成见[平台分支联验记录](https://github.com/VictorW-peng/ai-agent-platform/blob/7cc36614600cab2e11c3cccc2d7c35bcd0bd6cb1/docs/workflows/project-initialization.md#分支联验记录)。最初的 React + Java、React + Python 和轻量项目使用初始化器 `7cd4767`、应用 `b403be7`。另两套新建即带助手的项目用 `00d33ed`、`0f41b97` 和 Agent `b27416f`，其中 Agent 使用 SQLite。
 
 随后平台用初始化器 `23f98de` 在隔离 QA 分支执行 `template-diff` 和 dry-run，只同步未定制文件，按需合并启动声明和公开配置，保留原业务和私有值。下列升级均完成 `template-finalize` 并通过 `doctor`。
 
