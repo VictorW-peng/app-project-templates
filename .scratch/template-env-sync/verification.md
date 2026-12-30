@@ -1,6 +1,6 @@
 # 独立模板本地环境同步与 update 实测记录
 
-日期：2026-12-30 · 基线：`6c6e804`（分支 `feat/project-environment`）· 引擎：`scripts/setup_local.py`（SHA-256 `1EAABB4F19EDCB14E68508D0235E1DC03BCCACF7951339378AD54C853CE69C88`，五模板字节一致）。
+日期：2026-12-30 · 基线：`6c6e804`（分支 `feat/project-environment`）· 引擎：`scripts/setup_local.py`（五模板字节一致）。
 
 ## Windows 实测（PowerShell 5.1 / 7.6.11 / Python 3.13.9 / Node 24.18.0 / Git Bash）
 
@@ -28,3 +28,9 @@
 - 本轮严格离线、无库、无常驻实例、无外部仓改动：未连接真实 PostgreSQL/Oracle、未执行真实联网 `npm ci`/`uv pip sync`/`mvn go-offline`、未拉起常驻开发服务或执行 Docker 镜像与正式标签发布。
 - WSL CentOS 10 未安装 Python 3.13，因此 `scripts/setup_local.py` 本体的引擎单元测试在 Windows Python 3.13.9 执行，原生 Linux Python 3.13 环境下的引擎实跑与 Agent 仓联合回归待平台验收。
 - 未执行五模板全量语言级构建/单测（Maven `verify`、React Vitest/Playwright、Python 全量 `pytest`），本轮改动仅限于独立本地环境同步引擎、双端启动器、依赖跳过适配与文档，未触碰任何业务代码、前端 UI 或数据库迁移修订。
+
+## 平台整合复验
+
+2026-12-30 合入前端主线后，在隔离副本核对与 `b60802d` 一致的 React 源码、端到端用例与依赖锁。Windows 离线安装、类型检查、3 个文件共 32 项 Vitest 及 17 项 Chromium Playwright 均通过，覆盖切回窗口、空闲后操作、保留草稿和权限变化。Java 独立服务在 JDK 17 下完成离线更新，重复更新复用依赖，启动后 `/health` 与 `/api/example/greeting?name=Ada` 均返回 HTTP 200，随后正常停止。
+
+`b016e4b` 只修正 Python 后端启动脚本换行、契约测试和记录，WSL 复验结果见上表。本记录只覆盖本机开发同步，未验证生产部署。

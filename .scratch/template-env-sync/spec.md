@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 
 # 独立模板本地环境同步与 update 入口
 

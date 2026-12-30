@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 # 01 五模板本地环境安全同步与 update 入口
@@ -17,4 +17,4 @@ Blocked by: None
 
 ## Comments
 
-2026-12-30，已完成单一 `scripts/setup_local.py` 升级（SHA-256 `1EAABB4F19EDCB14E68508D0235E1DC03BCCACF7951339378AD54C853CE69C88`，已同步五份并交付协调者复用）、五套模板双端 `service.ps1`/`service.sh` 与依赖适配器改造、15 组 Windows/Git Bash + 5 组 WSL CentOS 10 启动器接线验证及全套离线聚焦实测。详细命令、结果与未验项见 [verification.md](../verification.md)。
+2026-12-30，已完成单一 `scripts/setup_local.py` 升级（已同步五份并交付协调者复用）、五套模板双端 `service.ps1`/`service.sh` 与依赖适配器改造、15 组 Windows/Git Bash + 5 组 WSL CentOS 10 启动器接线验证及全套离线聚焦实测。详细命令、结果与未验项见 [verification.md](../verification.md)。
