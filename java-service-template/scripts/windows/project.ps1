@@ -1,6 +1,45 @@
 . (Join-Path $PSScriptRoot 'jar.ps1')
 $script:JarModules = @('.')
 
+function Get-MavenInputs {
+    $lines = foreach ($name in @('pom.xml', '.mvn/maven-settings.xml')) {
+        $file = Assert-SafePath (Join-Path $script:Root $name)
+        if (-not [IO.File]::Exists($file)) { throw 'Missing Maven build input.' }
+        $name + ':' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
+    }
+    return $lines -join "`n"
+}
+
+function Get-MavenReceipt {
+    $path = Assert-SafePath (Join-Path $script:Runtime 'maven-inputs')
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.LinkType -or $item.PSIsContainer)) { throw 'Refusing a linked Maven receipt.' }
+    return $path
+}
+
+function Save-MavenInputs([string]$Value) {
+    $path = Get-MavenReceipt
+    $tmp = Assert-SafePath (Join-Path $script:Runtime ([IO.Path]::GetRandomFileName()))
+    $stream = [IO.FileStream]::new($tmp, 'CreateNew', 'Write', 'None')
+    try {
+        try {
+            $bytes = $script:Utf8.GetBytes($Value)
+            $stream.Write($bytes, 0, $bytes.Length)
+        } finally { $stream.Dispose() }
+        if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp, $path, [NullString]::Value) }
+        else { [IO.File]::Move($tmp, $path) }
+    } finally {
+        if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
+    }
+}
+
+function Assert-MavenInstalled {
+    $path = Get-MavenReceipt
+    if (-not [IO.File]::Exists($path) -or [IO.File]::ReadAllText($path) -cne (Get-MavenInputs)) {
+        throw 'Missing or outdated Maven inputs. Run service.ps1 install first.'
+    }
+}
+
 function Get-MavenTools {
     $mvn = Require-Tool 'mvn.cmd'
     $mavenHome = Split-Path -Parent (Split-Path -Parent $mvn)
@@ -40,10 +79,21 @@ function New-RunJar([string]$Path) {
 function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mode, [switch]$CheckRegistry) {
     if ($CheckRegistry) { throw '-CheckRegistry is only supported by frontend installation.' }
     if ($Action -eq 'clean') { Remove-Outputs @('dist', 'target'); return }
+    if ($Action -eq 'install' -and $env:SETUP_LOCAL_UPDATE -eq '1') {
+        $ready = $false
+        try { Assert-MavenInstalled; $ready = $true } catch { $ready = $false }
+        if ($ready) { Write-Output 'Maven dependencies are up to date; skipping reinstall.'; return }
+    }
     Get-MavenTools
     $jar = 'target/java-service-template.jar'
     switch ($Action) {
-        'install' { Invoke-Maven @('-DskipTests', 'test-compile') }
+        'install' {
+            $inputs = Get-MavenInputs
+            Save-MavenInputs 'installing'
+            Invoke-Maven @('-DskipTests', 'test-compile')
+            if ($inputs -cne (Get-MavenInputs)) { throw 'Maven inputs changed during install. Repeat installation.' }
+            Save-MavenInputs $inputs
+        }
         'verify' { Invoke-Maven @('verify') }
         'build' {
             Invoke-JarPackage $jar

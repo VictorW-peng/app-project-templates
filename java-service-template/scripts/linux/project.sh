@@ -9,9 +9,14 @@ project_install() {
     [[ -s app.jar && -r app.jar ]] || fail "Missing app.jar."
   elif [[ "$ENVIRONMENT" == production ]]; then
     compile_jar build
+  elif [[ ${SETUP_LOCAL_UPDATE:-} == 1 && -f "$RUNTIME/maven-inputs" && ! -L "$RUNTIME/maven-inputs" &&
+          "$(maven_inputs)" == "$(<"$RUNTIME/maven-inputs")" ]]; then
+    echo "Maven dependencies are up to date; skipping reinstall."
   else
     check_toolchain
     "${MAVEN[@]}" -DskipTests test-compile
+    [[ ! -L "$RUNTIME/maven-inputs" ]] || fail "Refusing linked Maven state."
+    maven_inputs > "$RUNTIME/maven-inputs"
   fi
 }
 

@@ -33,6 +33,10 @@ clean_outputs() {
   rm -rf -- "$@"
 }
 
+maven_inputs() {
+  cksum pom.xml .mvn/maven-settings.xml
+}
+
 jar_inputs() {
   local path paths=(pom.xml)
   for path in .mvn src/main; do

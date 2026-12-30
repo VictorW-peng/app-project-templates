@@ -9,6 +9,12 @@ project_install() {
     [[ -s app.jar && -r app.jar ]] || fail "Missing app.jar."
     return
   fi
+  if [[ ${SETUP_LOCAL_UPDATE:-} == 1 && "$ENVIRONMENT" != production &&
+        -f "$RUNTIME/maven-inputs" && ! -L "$RUNTIME/maven-inputs" &&
+        "$(maven_inputs)" == "$(<"$RUNTIME/maven-inputs")" ]]; then
+    echo "Maven dependencies are up to date; skipping reinstall."
+    return
+  fi
   resolve_dependencies
   compile_jar build
 }

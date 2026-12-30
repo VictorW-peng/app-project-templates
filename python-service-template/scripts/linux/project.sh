@@ -24,7 +24,15 @@ python_ready() {
 
 project_install() {
   [[ $# -le 1 ]] || fail "Expected install [production] [http|cli]."
+  if [[ ${SETUP_LOCAL_UPDATE:-} == 1 && "$ENVIRONMENT" != production && $# -eq 0 ]] && (python_ready) >/dev/null 2>&1; then
+    echo "Linux Python dependencies are up to date; skipping reinstall."
+    return
+  fi
   local mode="${1:-http}"
+  if [[ ${SETUP_LOCAL_UPDATE:-} == 1 && $# -eq 0 && -f "$VENV/.service-mode" && ! -L "$VENV/.service-mode" &&
+        "$(<"$VENV/.service-mode")" == cli ]]; then
+    mode=cli
+  fi
   local -a options=(--all-groups)
   [[ "$ENVIRONMENT" != production ]] || options=(--no-dev)
   case "$mode" in

@@ -18,6 +18,8 @@
 
 ## 最近验证
 
+- 2026-12-30，独立源码新增 `update [local]` 并补齐已有三套环境文件时 `start`/`run local` 的安全同步（单一声明驱动 `scripts/setup_local.py`，五模板字节一致）。Windows 离线实测引擎同步 8 项 + 原有首次引导 4 项、`SETUP_LOCAL_UPDATE=1` 依赖跳过/失效重装、PowerShell 5.1/7 与 Git Bash `tests/ops/setup_launcher.py` 3 组、Windows 控制脚本 23 项、工程结构与指南测试 9 项均通过；WSL CentOS 10 通过 `tests/ops/setup_launcher.py bash`、`tests/ops/service-contract.sh` 与 Linux 依赖跳过回归。未执行真实联网重装、常驻启停或发布打包。
+
 - 2026-12-30，Windows，Chromium 模拟接口验证普通聚焦不触发登录核验，闲置后首次操作只核验一次，编辑和滚动位置保留。换人或撤权时取消等待中的提交。控制脚本 23 项、Node 72 项、Vitest 173 项、独立网页 Playwright 42 项通过，生产构建和预算通过。侧栏派生工程另通过根路径 5 项和 `/tools/` 下 9 项。本轮未连接真实后端。
 
 - 2026-12-29，独立源码新增 `setup [local]`，首次 `start` 或 `run` 可在加锁前继续本地初始化。Windows PowerShell 5.1、PowerShell 7 和 Git Bash 的 `tests/ops/setup_launcher.py` 均通过，使用隔离副本、模拟引擎与控制器终点，覆盖失败阻断、成功续行和跳过条件。工程结构测试 6 项通过。本轮未在原生 Linux 验证，真实安装与启动由平台联验。

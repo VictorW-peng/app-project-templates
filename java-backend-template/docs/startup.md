@@ -4,7 +4,7 @@
 
 保留 startup.json、.env.example、脚本、迁移资源和业务计划。PROJECT_ID 在同一项目内保持稳定。由环境提供方准备专库、受控路由和单个应用登录。禁止建库、创建角色、接管存量数据或改写已发布修订。Windows 使用服务目录下的 service.ps1，原生运行限 local 和 test。
 
-独立 Git 检出可先[准备本地配置](../README.md#独立源码首次运行)，或直接 `start local`。显式 `setup` 仅配置和安装，首次启动时才执行下述受控准备。已装配项目使用项目根入口。
+独立 Git 检出可先[准备本地配置](../README.md#独立源码首次运行)（`setup local`），后续模板新增配置项可用 `update local` 同步并按需更新依赖，或直接 `start local`。显式 `setup` 与 `update` 均不连接数据库；仅首次启动或待完成标记存在时才执行下述受控准备，已初始化项目 `update` 后不会重跑首次 `prepare`。已装配项目使用项目根入口。
 
 首次确认和 `db-inspect` 先显示生效的连接入口（`DATABASE_HOST` 和 `DATABASE_PORT`）。如果 PostgreSQL 接收连接的地址或端口不同，会额外显示服务端地址。云服务器公网转内网、端口映射都可能产生这种差异。请按开发机可访问的入口配置，核对数据库归属后再确认。目标绑定保留两端地址。
 

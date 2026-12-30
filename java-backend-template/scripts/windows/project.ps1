@@ -91,6 +91,11 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         Remove-Outputs @('app-server/target', 'app-core/target', 'app-common/target', 'app-system/target', 'app-business/target')
         return
     }
+    if ($Action -eq 'install' -and $env:SETUP_LOCAL_UPDATE -eq '1') {
+        $ready = $false
+        try { Assert-MavenInstalled; $ready = $true } catch { $ready = $false }
+        if ($ready) { Write-Output 'Maven dependencies are up to date; skipping reinstall.'; return }
+    }
     if ($Action -in @('prepare','build','start')) { Assert-MavenInstalled }
     Get-MavenTools
     $jar = 'app-server/target/java-backend-template.jar'

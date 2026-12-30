@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $Action -or $Action -in @('help','-h','--help')) {
     Write-Output @'
 Usage: .\service.ps1 <action> [argument]
-  setup [local]  (standalone source checkout, Python 3.13)
+  setup | update [local]  (standalone source checkout, Python 3.13)
   install [http|cli]
   run | start | restart [local|test]
   stop | status | logs
@@ -17,7 +17,7 @@ Usage: .\service.ps1 <action> [argument]
 if ($args.Count) { throw 'Unexpected arguments. See service.ps1 help.' }
 $mode = 'http'
 $environmentName = 'local'
-if ($Action -in @('setup','run','start','restart','cli','build')) {
+if ($Action -in @('setup','update','run','start','restart','cli','build')) {
     if ($PSBoundParameters.ContainsKey('Option') -and $Option -cnotin @('local','test','production')) { throw 'Invalid environment.' }
     # Windows PowerShell 5.1 maps an inherited empty string to null via $env:.
     $processEnv = [Environment]::GetEnvironmentVariables('Process')
@@ -34,13 +34,18 @@ function Invoke-LocalSetup([string]$Phase) {
             exit 2
         }
     }
+    $script = Join-Path $PSScriptRoot 'scripts/setup_local.py'
+    if (-not (Test-Path -LiteralPath $script -PathType Leaf)) {
+        [Console]::Error.WriteLine('Standalone local setup script is unavailable in this directory.')
+        exit 2
+    }
     # Keep the terminal attached for the wizard and return its exact exit code.
     $PSNativeCommandUseErrorActionPreference = $false
-    & python -I -B -X utf8 (Join-Path $PSScriptRoot 'scripts/setup_local.py') $Phase
-    if ($LASTEXITCODE -ne 0 -or $Phase -eq 'setup') { exit $LASTEXITCODE }
+    & python -I -B -X utf8 $script $Phase
+    if ($LASTEXITCODE -ne 0 -or $Phase -in @('setup','update')) { exit $LASTEXITCODE }
 }
 
-function Test-LocalSetupPending {
+function Test-StandaloneLocalSetup {
     if ($processEnv.ContainsKey('APP_ENV_FILE') -or
         -not (Test-Path -LiteralPath "$PSScriptRoot/scripts/setup_local.py" -PathType Leaf)) { return $false }
     if (-not (Test-Path -LiteralPath "$PSScriptRoot/.git") -and
@@ -50,10 +55,7 @@ function Test-LocalSetupPending {
     foreach ($dir in '.', '..', '../..') {
         if (Test-Path -LiteralPath "$PSScriptRoot/$dir/project-manifest.json") { return $false }
     }
-    foreach ($name in 'local','test','production') {
-        if (-not (Test-Path -LiteralPath "$PSScriptRoot/.env.$name" -PathType Leaf)) { return $true }
-    }
-    return Test-Path -LiteralPath "$PSScriptRoot/.startup/setup-local.pending"
+    return $true
 }
 
 switch ($Action) {
@@ -63,6 +65,13 @@ switch ($Action) {
             exit 2
         }
         Invoke-LocalSetup setup
+    }
+    'update' {
+        if (($Option -and $Option -cne 'local') -or $processEnv.ContainsKey('APP_ENV_FILE')) {
+            [Console]::Error.WriteLine('Update requires local without APP_ENV_FILE.')
+            exit 2
+        }
+        Invoke-LocalSetup update
     }
     'install' {
         if ($Option) {
@@ -84,8 +93,8 @@ switch ($Action) {
     }
     default { throw 'Unknown command. See service.ps1 help.' }
 }
-# Setup re-enters the controller for installation, so run it before taking the lock.
-if ($Action -in @('run','start') -and $environmentName -eq 'local' -and (Test-LocalSetupPending)) {
+# Setup and update re-enter the controller for installation, so run them before taking the lock.
+if ($Action -in @('run','start') -and $environmentName -eq 'local' -and (Test-StandaloneLocalSetup)) {
     Invoke-LocalSetup launch
 }
 . (Join-Path $PSScriptRoot 'scripts/windows/common.ps1')

@@ -2,7 +2,7 @@
 
 在工程目录用 PowerShell 5.1 或 7 运行根入口。此目录只存内部实现和控制测试。Linux 与正式发布见 [交付指南](../../docs/delivery.md)。
 
-独立 Git 源码可用 `./service.ps1 setup local` 准备 IDE 配置和依赖，或直接 `./service.ps1 start local`。首次本地向导另需 PATH 上的 Python 3.13。使用外部文件或已装配项目时，按[工程说明](../../README.md#独立源码首次运行)选择入口。
+独立 Git 源码可用 `./service.ps1 setup local` 准备 IDE 配置和依赖，用 `./service.ps1 update local` 同步新增配置项并按需更新依赖（保留 JAR 复用），或直接 `./service.ps1 start local`（已有三套环境文件时仅做安全补齐与校验）。本地向导另需 PATH 上的 Python 3.13。使用外部文件或已装配项目时，按[工程说明](../../README.md#独立源码首次运行)选择入口。
 
 以下是分步操作命令。
 

@@ -28,6 +28,11 @@ function Assert-PythonReady {
 }
 
 function Install-Python([string]$Mode) {
+    if ($env:SETUP_LOCAL_UPDATE -eq '1') {
+        $ready = $false
+        try { Assert-PythonReady; $ready = $true } catch { $ready = $false }
+        if ($ready) { Write-Output 'Windows Python dependencies are up to date; skipping reinstall.'; return }
+    }
     Get-PythonEnvironment
     if ((Test-Path -LiteralPath $script:Venv) -and -not (Test-Path -LiteralPath $script:Python)) { throw 'Incompatible Windows virtual environment; preserve it and choose a fresh directory.' }
     if (-not (Test-Path -LiteralPath $script:Python)) {

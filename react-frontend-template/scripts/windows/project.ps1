@@ -39,6 +39,11 @@ function Invoke-ProjectAction([string]$Action, [string]$Environment, [string]$Mo
         'install' {
             Get-NodeTools
             if ($CheckRegistry) { Write-Output 'Project npm/Corepack registry configuration is valid.'; return }
+            if ($env:SETUP_LOCAL_UPDATE -eq '1') {
+                $ready = $false
+                try { Assert-NodeReady; $ready = $true } catch { $ready = $false }
+                if ($ready) { Write-Output 'Windows dependencies are up to date; skipping reinstall.'; return }
+            }
             Remove-Outputs @('node_modules')
             $installArgs = @('ci', '--include=dev', '--registry', $env:NPM_CONFIG_REGISTRY)
             if ($env:NPM_CACHE_DIR) { $installArgs += @('--cache', $env:NPM_CACHE_DIR, '--prefer-offline') }

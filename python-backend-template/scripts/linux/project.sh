@@ -27,6 +27,10 @@ python_ready() {
 project_install() {
   [[ $# -eq 0 ]] || fail "Expected install [production]."
   [[ ! -L "$VENV" && ( ! -e "$VENV" || -x "$PYTHON" ) ]] || fail "Use a Linux virtual environment."
+  if [[ ${SETUP_LOCAL_UPDATE:-} == 1 && "$ENVIRONMENT" != production ]] && (python_ready) >/dev/null 2>&1; then
+    echo "Linux Python dependencies are up to date; skipping reinstall."
+    return
+  fi
   local -a deps=(--all-groups) sources=()
   if [[ "$ENVIRONMENT" == production ]]; then
     deps=(--no-dev)

@@ -8,7 +8,7 @@ source scripts/linux/project.sh
 usage() {
   cat <<'EOF'
 Usage: bash service.sh COMMAND
-  setup [local]  (standalone source checkout, Python 3.13)
+  setup | update [local]  (standalone source checkout, Python 3.13)
   install [production] [http|cli]
   run | start | restart [local|test|production]
   status | logs | stop
@@ -25,7 +25,7 @@ ENVIRONMENT=${APP_ENV-local}
 BUILD_ENV_EXPLICIT=0
 case "$ACTION" in
   help|-h|--help) usage; exit 0 ;;
-  setup)
+  setup|update)
     (( $# <= 1 )) || invalid
     [[ "${1-local}" == local && "$ENVIRONMENT" == local && ! -v APP_ENV_FILE ]] || invalid ;;
   run|start|restart|build|check)
@@ -57,19 +57,19 @@ esac
 local_setup() {
   [[ ! -v FIRST_ADMIN_FILE && ! -v FIRST_ADMIN_PASSWORD && ! -v DATABASE_MIGRATION_CREDENTIAL_FILE ]] ||
     fail 'Unset one-time credentials before local setup.'
+  [[ -f scripts/setup_local.py ]] || fail 'Standalone local setup script is unavailable in this directory.'
   local interpreter=python3.13
   command -v "$interpreter" >/dev/null || interpreter=python3
   "$interpreter" -I -B -X utf8 scripts/setup_local.py "$1"
 }
 
-if [[ "$ACTION" == setup ]]; then
-  local_setup setup
+if [[ "$ACTION" == setup || "$ACTION" == update ]]; then
+  local_setup "$ACTION"
   exit 0
 fi
 if [[ ( "$ACTION" == start || "$ACTION" == run ) && "$ENVIRONMENT" == local &&
       ! -v APP_ENV_FILE && -f scripts/setup_local.py && ( -e .git || -e ../.git ) &&
-      ! -e project-manifest.json && ! -e ../project-manifest.json && ! -e ../../project-manifest.json &&
-      ( ! -f .env.local || ! -f .env.test || ! -f .env.production || -e .startup/setup-local.pending ) ]]; then
+      ! -e project-manifest.json && ! -e ../project-manifest.json && ! -e ../../project-manifest.json ]]; then
   local_setup launch
 fi
 

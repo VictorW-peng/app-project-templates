@@ -67,14 +67,17 @@ def exercise(shell, base):
     git.touch()
     check(["setup"], "engine-setup", 0)
     check(["setup", "local"], "engine-setup", 19, ENGINE_EXIT="19")
+    check(["update"], "engine-update", 0)
+    check(["update", "local"], "engine-update", 19, ENGINE_EXIT="19")
     if not windows:
         # The shim identifies the chosen executable even on hosts without Python 3.13.
         assert (base / "python3.13.used").exists()
         (base / "python3.13").unlink()
-        check(["setup"], "engine-setup", 0)
+        check(["update"], "engine-update", 0)
         if not shutil.which("python3.13"):
             assert (base / "python3.used").exists()
     check(["setup"], APP_ENV="test")
+    check(["update"], APP_ENV="test")
     check(["run"], "controller-run", 27, APP_ENV="test")
     check(["start"], FIRST_ADMIN_FILE="")
     for args in (
@@ -82,11 +85,19 @@ def exercise(shell, base):
         ["setup", "production"],
         ["setup", ""],
         ["setup", "local", "extra"],
+        ["update", "test"],
+        ["update", "production"],
+        ["update", ""],
+        ["update", "local", "extra"],
         ["start", "local", "extra"],
         ["run", ""],
     ):
         check(args)
-    for action in ("setup", "start"):
+    if "backend" in SOURCE.name:
+        check(["update", "-Json" if windows else "--json"], code=2)
+    if (SOURCE / "package.json").is_file() and windows:
+        check(["update", "-CheckRegistry"])
+    for action in ("setup", "update", "start"):
         check([action], APP_ENV="")
         check([action, "local"], APP_ENV="test")
         for key in (
@@ -97,6 +108,7 @@ def exercise(shell, base):
             check([action], **{key: "private-marker"})
     for external in ("", "private-marker"):
         check(["setup"], APP_ENV_FILE=external)
+        check(["update"], APP_ENV_FILE=external)
         check(["run"], "controller-run", 27, APP_ENV_FILE=external)
     check(["start"], "engine-launch", 19, ENGINE_EXIT="19")
     check(["run", "local"], "engine-launch controller-run", 27)
@@ -112,9 +124,14 @@ def exercise(shell, base):
     git.unlink()
     check(["run"], "controller-run", 27)
     (root / ".git").mkdir()
+    # Even with all three env files and no pending marker, start/run local enters engine-launch
+    # so scripts/setup_local.py can perform safe sync once inside Python.
     for name in ("local", "test", "production"):
         (root / f".env.{name}").touch()
-    check(["run"], "controller-run", 27)
+    check(["run"], "engine-launch controller-run", 27)
+    check(["start", "local"], "engine-launch controller-start", 27)
+    check(["start"], "engine-launch", 19, ENGINE_EXIT="19")
+    check(["restart"], "controller-restart", 27)
     (root / ".env.test").unlink()
     check(["start"], "engine-launch controller-start", 27)
     (root / ".env.test").touch()
@@ -123,6 +140,8 @@ def exercise(shell, base):
     check(["start"], "engine-launch controller-start", 27)
     engine.unlink()
     check(["run"], "controller-run", 27)
+    check(["setup"])
+    check(["update"])
     print(SOURCE.name, shell, "passed")
 
 

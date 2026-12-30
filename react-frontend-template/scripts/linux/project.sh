@@ -31,6 +31,10 @@ project_install() {
         project_prepare
         return
     fi
+    if [[ ${SETUP_LOCAL_UPDATE:-} == 1 && $ENVIRONMENT != production ]] && (frontend_ready) >/dev/null 2>&1; then
+        echo "Linux dependencies are up to date; skipping reinstall."
+        return
+    fi
     frontend_tools
     npm ci --include=dev --cache "${NPM_CACHE_DIR:-$RUNTIME/npm-cache}" --prefer-offline
     frontend_receipt > node_modules/.linux-dependencies
