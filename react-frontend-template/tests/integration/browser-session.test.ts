@@ -482,4 +482,192 @@ describe('standalone session', () => {
     expect(runtime.errors.getSnapshot()?.kind).toBe('reauthenticate');
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
+
+  it('isolates query cache on focus, restores invalidated data for same access, and isolates late mutations', async () => {
+    let resolveMe!: (value: Response) => void;
+    let rejectMutation!: (cause: Error) => void;
+    const pendingMe = new Promise<Response>((resolve) => {
+      resolveMe = resolve;
+    });
+    const lateMutation = new Promise<Response>((_, reject) => {
+      rejectMutation = reject;
+    });
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(me())
+      .mockReturnValueOnce(lateMutation)
+      .mockReturnValueOnce(pendingMe);
+    const runtime = await boot(fetcher);
+    const events = vi.fn();
+    runtime.auth.subscribe(events);
+    runtime.queryClient.setQueryData(['roles', 1], { rows: [{ id: 1 }], total: 1 });
+    const mutation = runtime.queryClient.getMutationCache().build(runtime.queryClient, {
+      mutationFn: () => runtime.apiClient.put('/admin/roles/1/permissions', { permissions: [] }),
+    });
+    const pendingWrite = mutation.execute(undefined);
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+
+    window.dispatchEvent(new Event('focus'));
+    expect(runtime.permissions.list()).toEqual([]);
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+    await expect(runtime.apiClient.get('/admin/roles')).rejects.toMatchObject({
+      code: 'request_cancelled',
+    });
+
+    resolveMe(me());
+    await vi.waitFor(() =>
+      expect(runtime.auth.session!.getSnapshot().status).toBe('authenticated'),
+    );
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toEqual({ rows: [{ id: 1 }], total: 1 });
+    expect(runtime.queryClient.getQueryState(['roles', 1])?.isInvalidated).toBe(true);
+    expect(events).not.toHaveBeenCalled();
+
+    rejectMutation(new TypeError('late'));
+    await expect(pendingWrite).rejects.toMatchObject({ code: 'request_cancelled' });
+    expect(runtime.errors.getSnapshot()).toBeUndefined();
+  });
+
+  it('keeps the original stash across consecutive focus events and discards it on hard reset or failure', async () => {
+    const channels: { onmessage?: (event: { data: unknown }) => void }[] = [];
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        onmessage?: (event: { data: unknown }) => void;
+        constructor() {
+          channels.push(this);
+        }
+        close() {}
+        postMessage() {}
+      },
+    );
+    let resolveFirst!: (value: Response) => void;
+    let resolveSecond!: (value: Response) => void;
+    const first = new Promise<Response>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const second = new Promise<Response>((resolve) => {
+      resolveSecond = resolve;
+    });
+    let finishOvertaken!: (value: Response) => void;
+    const overtaken = new Promise<Response>((resolve) => {
+      finishOvertaken = resolve;
+    });
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(me())
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(second)
+      .mockResolvedValueOnce(denied(500))
+      .mockResolvedValueOnce(me())
+      .mockReturnValueOnce(overtaken)
+      .mockResolvedValueOnce(me());
+    const runtime = await boot(fetcher);
+    runtime.queryClient.setQueryData(['roles', 1], { rows: [{ id: 1 }], total: 1 });
+
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('focus'));
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+    resolveSecond(me());
+    resolveFirst(denied());
+    await vi.waitFor(() =>
+      expect(runtime.auth.session!.getSnapshot().status).toBe('authenticated'),
+    );
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toEqual({ rows: [{ id: 1 }], total: 1 });
+
+    // 核验失败后丢弃暂存，后续重试不恢复旧数据
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(runtime.auth.session!.getSnapshot().status).toBe('failed'));
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+    await runtime.auth.session!.recheck();
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+
+    // 即便广播确认的是同一成员，先前的例行复核也不能再恢复原缓存。
+    const events = vi.fn();
+    runtime.auth.subscribe(events);
+    runtime.queryClient.setQueryData(['roles', 1], { rows: [{ id: 2 }], total: 1 });
+    const checking = runtime.auth.session!.revalidate();
+    channels[0].onmessage!({ data: 'recheck' });
+    expect(events).toHaveBeenCalledWith({ type: 'invalidated' });
+    await vi.waitFor(() =>
+      expect(runtime.auth.session!.getSnapshot().status).toBe('authenticated'),
+    );
+    finishOvertaken(me());
+    await checking;
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+  });
+
+  it('discards the old list when the previous session expires during verification', async () => {
+    vi.useFakeTimers();
+    let finish!: (value: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    const runtime = await boot(vi.fn().mockResolvedValueOnce(me(1)).mockReturnValueOnce(pending));
+    const events = vi.fn();
+    runtime.auth.subscribe(events);
+    runtime.queryClient.setQueryData(['roles', 1], ['old']);
+    const checking = runtime.auth.session!.revalidate();
+    await vi.advanceTimersByTimeAsync(1100);
+    finish(me());
+    await checking;
+    expect(runtime.auth.session!.getSnapshot().status).toBe('authenticated');
+    expect(events).toHaveBeenCalledWith({ type: 'invalidated' });
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+  });
+
+  it('retains the last good response after a failed background refresh', async () => {
+    const runtime = await boot(vi.fn().mockImplementation(async () => me()));
+    const queryKey = ['roles', 1];
+    runtime.queryClient.setQueryData(queryKey, ['cached']);
+    await expect(
+      runtime.queryClient.fetchQuery({
+        queryKey,
+        queryFn: async () => {
+          throw new Error('offline');
+        },
+        retry: false,
+      }),
+    ).rejects.toThrow('offline');
+    await runtime.auth.session!.revalidate();
+    expect(runtime.queryClient.getQueryState(queryKey)).toMatchObject({
+      data: ['cached'],
+      status: 'success',
+      isInvalidated: true,
+    });
+  });
+
+  it('never restores cached data on permission change, hard recheck, or expired session', async () => {
+    vi.useFakeTimers();
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(me(5))
+      .mockResolvedValueOnce(Response.json({ user: { ...user, roles: ['viewer'] }, expires_in: 5 }))
+      .mockResolvedValueOnce(Response.json({ user: { ...user, roles: ['viewer'] }, expires_in: 5 }))
+      .mockResolvedValueOnce(
+        Response.json({ user: { ...user, roles: ['viewer'] }, expires_in: 5 }),
+      );
+    const runtime = await boot(fetcher);
+    const events = vi.fn();
+    runtime.auth.subscribe(events);
+
+    runtime.queryClient.setQueryData(['roles', 1], { rows: [{ id: 1 }], total: 1 });
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() =>
+      expect(runtime.auth.session!.getSnapshot().status).toBe('authenticated'),
+    );
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+    expect(events).toHaveBeenCalledWith({ type: 'invalidated' });
+
+    events.mockClear();
+    runtime.queryClient.setQueryData(['roles', 1], { rows: [{ id: 2 }], total: 1 });
+    await runtime.auth.session!.recheck();
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+    expect(events).toHaveBeenCalledWith({ type: 'invalidated' });
+
+    events.mockClear();
+    runtime.queryClient.setQueryData(['roles', 1], { rows: [{ id: 3 }], total: 1 });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(runtime.queryClient.getQueryData(['roles', 1])).toBeUndefined();
+    expect(events).toHaveBeenCalledWith({ type: 'invalidated' });
+  });
 });

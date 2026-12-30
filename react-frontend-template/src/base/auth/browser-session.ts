@@ -38,6 +38,7 @@ export function createBrowserSession(options: {
   api: AuthApi;
   xinjing?: { base: string; allowLocal: boolean };
   reset: () => void;
+  capture: () => () => void;
 }) {
   const events = createAuthEvents();
   const subscribers = new Set<() => void>();
@@ -48,19 +49,22 @@ export function createBrowserSession(options: {
   let snapshot: SessionSnapshot = { status: 'checking' };
   let previousId: number | undefined;
   let revision = 0;
-  let focusUser: AuthUser | undefined;
+  type Candidate = { user: AuthUser; expiresAt: number; restore: () => void };
+  let pendingAccess: Candidate | undefined;
   let requests = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
 
-  function update(next: SessionSnapshot) {
+  function update(next: SessionSnapshot, restore?: () => void) {
     snapshot = next;
+    // 恢复订阅会发起受保护请求，须先确认新身份，再通知页面渲染。
+    restore?.();
     for (const subscriber of subscribers) subscriber();
   }
 
-  // 切换状态时取消旧请求并清缓存。即使底层忽略 abort，也只接受当前批次的结果。
-  function begin(next: SessionSnapshot) {
-    if (next.status !== 'checking' || !next.pending) focusUser = undefined;
+  // 每轮核验仍取消旧请求并清空公开缓存。只有例行复核可保留一份隔离的数据。
+  function begin(next: SessionSnapshot, candidate?: Candidate) {
+    pendingAccess = candidate;
     clearTimeout(timer);
     requests.abort();
     requests = new AbortController();
@@ -85,7 +89,7 @@ export function createBrowserSession(options: {
     timer = setTimeout(() => scheduleExpiry(expiresAt), Math.min(remaining, 2_147_483_647));
   }
 
-  async function verify(deniedPath?: string, focus = false) {
+  async function verify(deniedPath?: string, mode: 'hard' | 'focus' | 'return' = 'hard') {
     if (
       disposed ||
       snapshot.status === 'isolated' ||
@@ -95,27 +99,30 @@ export function createBrowserSession(options: {
       return;
     // 退出未确认时，通知仅触发复核。同一成员仍保持遮挡，不能恢复旧页面。
     const failedLogout = snapshot.status === 'logout-failed' ? snapshot : undefined;
-    // 仅聚焦复核允许保留挂起的页面。广播、主动复核、到期与权限拒绝都切断旧绑定。
-    const candidate =
-      focus && snapshot.status === 'authenticated' && snapshot.expiresAt > Date.now()
-        ? snapshot.user
-        : focus
-          ? focusUser
-          : undefined;
-    focusUser = candidate;
+    // 仅聚焦和从管理返回业务允许同人同权复用；广播、主动复核、到期与权限拒绝都切断旧绑定。
+    let candidate: Candidate | undefined;
+    if (mode !== 'hard') {
+      if (snapshot.status === 'authenticated' && snapshot.expiresAt > Date.now()) {
+        candidate = {
+          user: snapshot.user,
+          expiresAt: snapshot.expiresAt,
+          restore: options.capture(),
+        };
+      } else if (pendingAccess && pendingAccess.expiresAt > Date.now()) {
+        candidate = pendingAccess;
+      }
+    }
     let resume: (() => void) | undefined;
-    const pending = candidate
-      ? new Promise<void>((resolve) => {
-          resume = resolve;
-        })
-      : undefined;
-    if (
-      !candidate &&
-      (snapshot.status === 'authenticated' || (snapshot.status === 'checking' && snapshot.pending))
-    ) {
+    const pending =
+      mode === 'focus' && candidate
+        ? new Promise<void>((resolve) => {
+            resume = resolve;
+          })
+        : undefined;
+    if (!candidate && (snapshot.status === 'authenticated' || pendingAccess)) {
       events.emit({ type: 'invalidated' });
     }
-    const signal = begin(failedLogout ?? { status: 'checking', pending });
+    const signal = begin(failedLogout ?? { status: 'checking', pending }, candidate);
     const started = Date.now();
     try {
       const { user, expires_in } = await options.api.me();
@@ -124,19 +131,24 @@ export function createBrowserSession(options: {
       if (expiresAt <= Date.now()) throw new DOMException('Expired response', 'TimeoutError');
       const previous = previousId;
       if (failedLogout && user.id === previous) return signal;
-      if (!candidate || !sameAccess(candidate, user)) {
+      const restore =
+        candidate && candidate.expiresAt > Date.now() && sameAccess(candidate.user, user)
+          ? candidate.restore
+          : undefined;
+      if (!restore) {
         revision++;
         if (candidate && previous === user.id) events.emit({ type: 'invalidated' });
       }
       if (previous !== undefined && previous !== user.id) events.emit({ type: 'switch' });
       previousId = user.id;
-      update({
+      const next: SessionSnapshot = {
         status: 'authenticated',
         user,
         revision,
         expiresAt,
         ...(deniedPath && user.id === previous ? { deniedPath } : {}),
-      });
+      };
+      update(next, restore);
       scheduleExpiry(expiresAt);
       if (previous === undefined) events.emit({ type: 'login' });
     } catch (cause) {
@@ -145,17 +157,22 @@ export function createBrowserSession(options: {
       if (isSessionExpired(error)) {
         anonymous();
       } else {
+        if (candidate) options.reset();
         update({ status: failedLogout ? 'logout-failed' : 'failed', error });
         events.emit({ type: 'restore-failed' });
       }
     } finally {
-      if (!signal.aborted) focusUser = undefined;
+      if (!signal.aborted) pendingAccess = undefined;
       resume?.();
     }
   }
 
   async function recheck(deniedPath?: string) {
     await verify(deniedPath);
+  }
+
+  async function revalidate() {
+    await verify(undefined, 'return');
   }
 
   async function logout(expected = snapshot) {
@@ -261,7 +278,7 @@ export function createBrowserSession(options: {
   };
   const onFocus = () => {
     const result = readLanding();
-    if (result !== 'isolated') void verify(undefined, result === 'ordinary');
+    if (result !== 'isolated') void verify(undefined, result === 'ordinary' ? 'focus' : 'hard');
   };
   const onPageShow = (event: PageTransitionEvent) => {
     if (event.persisted) void start();
@@ -282,6 +299,7 @@ export function createBrowserSession(options: {
     login,
     logout,
     recheck,
+    revalidate,
     handleAccessError,
     getSignal(protectedRequest: boolean) {
       if (
@@ -303,6 +321,7 @@ export function createBrowserSession(options: {
     dispose() {
       if (disposed) return;
       disposed = true;
+      pendingAccess = undefined;
       clearTimeout(timer);
       requests.abort();
       window.removeEventListener('popstate', onHistory);
