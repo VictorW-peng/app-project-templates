@@ -19,7 +19,7 @@
 | 检查项 | 命令 | 结果 |
 | --- | --- | --- |
 | 5 组 Linux 启动器接线 | `python3 -I -B -X utf8 <template>/tests/ops/setup_launcher.py bash`（五模板） | 5/5 通过 |
-| Linux 控制器契约 | `bash <template>/tests/ops/service-contract.sh` | 4/5 通过（`react-frontend`、`java-backend`、`java-service`、`python-service` 通过；`python-backend-template` 在本机 CentOS 10 `/bin/sh` 命既有 `scripts/start.sh` 预存 `printf '%s\\n'` 问题，本任务未改动该文件） |
+| Linux 控制器契约 | `bash <template>/tests/ops/service-contract.sh` | 5/5 通过（初始 4/5 通过；随后基于 `b60802d` 修复 `python-backend-template/scripts/start.sh` 两处 `printf '%s\\n'` 并修正 `python-backend-template/tests/ops/service-contract.sh` 第 68 行 `reject check local` -> `reject check invalid` 后，WSL CentOS 10 复跑 `python-backend-template/tests/ops/service-contract.sh` 通过，`sh -n`/`bash -n` 与 LF 核验通过） |
 | Java JAR 复用与清理契约 | `java-backend-template/tests/ops/jar-reuse.sh`、`java-service-template/tests/ops/jar-reuse.sh`、`java-service-template/tests/clean-contract.sh` | 3/3 通过 |
 | Linux 依赖跳过适配 | `python3 -I -B -X utf8 .scratch/template-env-sync/test_update_deps.py -v` | Linux 用例通过（3 项 Windows 专用跳过） |
 
