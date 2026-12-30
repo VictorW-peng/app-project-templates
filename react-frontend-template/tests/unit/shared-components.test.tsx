@@ -1,11 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { EmptyState } from '../../src/shared/components/empty-state/EmptyState';
+import { PageHeader } from '../../src/shared/blocks';
 import { ErrorState } from '../../src/shared/components/error-state/ErrorState';
 import { IframeContainer } from '../../src/shared/components/iframe-container/IframeContainer';
-import { LoadingState } from '../../src/shared/components/loading-state/LoadingState';
-import { PageHeader } from '../../src/shared/components/page-header/PageHeader';
+import { StateView } from '../../src/shared/ui';
 
 describe('shared components', () => {
   it('renders page header', () => {
@@ -18,8 +17,8 @@ describe('shared components', () => {
   it('renders loading, empty, and error states', () => {
     render(
       <>
-        <LoadingState label="Loading app" />
-        <EmptyState title="No data" />
+        <StateView kind="loading" title="Loading app" />
+        <StateView kind="empty" title="No data" />
         <ErrorState title="Failed" message="Something went wrong" />
       </>,
     );

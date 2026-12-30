@@ -1,4 +1,4 @@
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeft } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { activeModules } from '../modules/registry';
@@ -9,6 +9,7 @@ import { ShellLayout } from './ShellLayout';
 import { UserMenu } from './UserMenu';
 import { PermissionGuard } from '../../shared/components/permission-guard/PermissionGuard';
 import { useSession } from '../../shared/hooks/use-session';
+import { Button, buttonClassName, Card, Segmented, StateView } from '../../shared/ui';
 
 const routes = activeModules.flatMap((module) => module.routes);
 const slots = activeModules.flatMap(({ id, businessSlot }) =>
@@ -50,13 +51,17 @@ export function AppShell({
   const current = useSession();
   const content =
     current?.status === 'authenticated' && current.deniedPath === window.location.pathname ? (
-      <section className="surface-card state-card" role="alert">
-        <h1>访问被拒绝</h1>
-        <p>本次操作未获授权，已重新核验当前权限。</p>
-        <button className="btn btn--secondary" onClick={() => void runtime.auth.session?.recheck()}>
-          重新加载
-        </button>
-      </section>
+      <Card padding="none">
+        <StateView
+          kind="forbidden"
+          headingAs="h1"
+          title="访问被拒绝"
+          description="本次操作未获授权，已重新核验当前权限。"
+          action={
+            <Button onClick={() => void runtime.auth.session?.recheck()}>重新加载</Button>
+          }
+        />
+      </Card>
     ) : (
       children
     );
@@ -68,8 +73,8 @@ export function AppShell({
     required ? location.state?.from : location.pathname + location.search + location.hash,
   );
   const back = (
-    <Link className="btn btn--secondary" to={from}>
-      <ArrowLeftOutlined />
+    <Link className={buttonClassName({ variant: 'secondary', size: 'sm' })} to={from}>
+      <ArrowLeft size={14} aria-hidden="true" />
       返回业务
     </Link>
   );
@@ -77,6 +82,7 @@ export function AppShell({
     <ShellLayout
       title={runtime.config.app.name}
       headerTitle={pageTitle}
+      layout={route?.layout}
       navigation={required ? <nav aria-label="应用导航">{back}</nav> : undefined}
       headerActions={
         <>
@@ -85,7 +91,11 @@ export function AppShell({
               ({ path, label, permission, routePermission }) =>
                 (!permission || permissions.can(permission)) &&
                 (!routePermission || permissions.can(routePermission)) && (
-                  <Link key={path} className="btn btn--secondary" to={path}>
+                  <Link
+                    key={path}
+                    className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                    to={path}
+                  >
                     {label}
                   </Link>
                 ),
@@ -107,27 +117,27 @@ export function AppShell({
         <PermissionGuard
           permission={required}
           fallback={
-            <section className="surface-card state-card" role="alert">
-              <h1>无权访问「{route.title}」</h1>
-              <p>当前账号没有访问此页面的权限，请联系应用管理员。</p>
-              {back}
-            </section>
+            <Card padding="none">
+              <StateView
+                kind="forbidden"
+                headingAs="h1"
+                title={`无权访问「${route.title}」`}
+                description="当前账号没有访问此页面的权限，请联系应用管理员。"
+                action={back}
+              />
+            </Card>
           }
         >
           <nav className="admin-nav-bar" aria-label="应用管理页面切换">
-            <div className="segmented">
-              {management.map((item) => (
-                <Link
-                  key={item.path}
-                  className="segmented__tab"
-                  state={{ from }}
-                  to={item.path}
-                  aria-current={item.path === location.pathname ? 'page' : undefined}
-                >
-                  {item.title}
-                </Link>
-              ))}
-            </div>
+            <Segmented
+              value={location.pathname}
+              options={management.map((item) => ({
+                value: item.path,
+                label: item.title ?? item.path,
+                to: item.path,
+                state: { from },
+              }))}
+            />
           </nav>
           {content}
         </PermissionGuard>

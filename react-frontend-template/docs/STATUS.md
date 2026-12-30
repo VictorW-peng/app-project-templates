@@ -2,6 +2,9 @@
 
 ## 当前实现
 
+- 2026-12-30，基座采用[清透秩序蓝设计系统](standards/ui/agentic-ui-design-system.md)（含单文件离线交互手册 [`agentic-ui-design-system.html`](standards/ui/agentic-ui-design-system.html)）与[技术栈架构选型决策](standards/frontend/agentic-frontend-stack-decisions.md)，支持明亮、深色、跟随系统和标准 36px、紧凑 31px 两种密度。[白盒组件库](standards/frontend/whitebox-component-standard.md)提供 6 类原语和 6 类积木，统一以 `lucide-react` 为唯一业务图标库，移除顶层 `@ant-design/icons` 暴露与 `shared/components` 旧重复包装，同步对齐 `combinations/react-agent` 组合锁与防漂移门禁。开发态可在 `/app/design-system` 切换场景。模块生成器按 `design.archetype` 生成数据工作台（默认）、副驾工作台或产物画布。契约保留 `design.density`，生成页面的间距跟随全局密度。
+- `npm test` 和 `verify` 按解析后的导入路径检查基座边界。只有 `src/app/modules/registry.ts` 可直接引用 `src/modules/`，宿主内部的 `src/app/modules/` 引用不受影响。
+
 - 2026-12-29，隔离派生侧栏实测根路径及子路径的无模型提示、503、草稿保留、身份切换与重连，接口均模拟。基座与仅 API 组合不增加助手依赖，真实模型对话需平台联验。
 
 - 2026-12-28，启动声明 v1 标记本模板无需数据库和首管。前端仅声明开发代理的公开目标。
@@ -15,6 +18,10 @@
 - 可选芯境首跳与失败标签隔离、按权限开通和关联位于现有登录及成员页。默认模式无额外身份请求。选配管理类型与基础快照独立，Python 派生使用已有环境导出 application 范围。配置和验证命令见[宿主契约](host-contract.md#可选的芯境网页入口)。
 
 ## 最近验证
+
+- 2026-12-30，Windows，`.\service.ps1 install`、`.\service.ps1 verify`、`.\service.ps1 build production` 与 `npm run test:e2e` 全部通过。控制器 21/21、Node 80/80、Vitest 44 个文件 171/171、Chromium 52/52，初始化器 `chat_pair` / `_patch_guardrails` / `proxy_edits` 离线契约核验通过。生产 JS 入口 42,320 B、首屏静态依赖图 760,793 B、最大分块 326,923 B、总量 799,428 B，符合原预算。验证后未发现残留服务。仍有 jsdom 样式解析和 Vite 配置加载器兼容性提示。
+- Chromium 使用模拟 API。样板间 4 个场景覆盖两种主题、两种密度、1440×900 和 390×844，32 组均无 axe serious / critical 违规或页面横向溢出。桌面组件墙实测 Button、Input、SearchInput、Segmented 和 Ant Design Select 同排等高，标准常规/小号为 36/30px，紧凑为 31/26px。
+- Enter 可切换工作台批次。用户菜单、新建成员及新建角色弹窗按 Escape 关闭后焦点返回原按钮。嵌入页收到 `platform:init` 和 `platform:set-theme` 后实时切换主题，独立模式的主题与密度偏好保持不变。
 
 - 2026-12-27，第六批容器验收。已在 Dockerfile 和 `.dockerignore` 中补齐 `scripts/bundle-budget.mjs`。Windows 离线镜像输入、预算与代理检查 25/25，`/tools/` 生产构建通过，脚本总量 794,626 B。已核对构建产物与 Nginx 启动脚本语法。实际镜像构建、只读配置挂载和健康检查待平台在 WSL 验证。
 
@@ -46,5 +53,4 @@
 
 - 当前 Windows 验证只在浏览器中使用受控模拟 API。真实 Java、PG、会话持久化和撤销、来源及代理透传、审计、派生项目与正式视觉基线仍需单独验收。
 - npm 安装时报告锁定依赖存在风险提示，尚未评估实际影响或变更依赖版本。
-- `tests/contract/import-boundaries.test.mjs` 未接入 `npm test` 与 `verify`；单独运行时因 `src/app` 既有模块引用失败（`modules/registry.ts`、`routes/EmbedRoute.tsx`，以及被正则一并命中的 `App.tsx`、`shells/AppShell.tsx`），需决定豁免清单或修正分层。
 - 完整原生归档尚未在目标机解压验收。真实 Java、Python 后端及 Agent 联调、远程镜像仓库和目标机升级回退仍需在授权环境验收。

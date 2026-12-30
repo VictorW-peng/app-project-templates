@@ -1,0 +1,95 @@
+.blk-trace {
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-container);
+  background: var(--app-color-bg-subtle);
+  overflow: hidden;
+}
+
+.blk-trace__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  width: 100%;
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 0;
+  background: transparent;
+  color: var(--app-color-text);
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.blk-trace__toggle:hover {
+  background: var(--app-color-bg-muted);
+}
+
+.blk-trace__toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.blk-trace__summary {
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.blk-trace__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--app-space-2) var(--app-space-3) var(--app-space-3);
+  border-top: 1px solid var(--app-color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+}
+
+.blk-trace__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--app-color-border-subtle);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-color-bg-container);
+}
+
+.blk-trace__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  flex-wrap: wrap;
+}
+
+.blk-trace__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--app-font-size-sm);
+  font-weight: var(--app-font-weight-medium);
+  color: var(--app-color-text-heading);
+}
+
+.blk-trace__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.blk-trace__duration {
+  font-family: var(--app-font-family-mono);
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-muted);
+}
+
+.blk-trace__detail {
+  margin: 0;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-secondary);
+  line-height: 1.5;
+}

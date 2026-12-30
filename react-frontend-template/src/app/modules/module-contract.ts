@@ -24,6 +24,8 @@ export interface ModuleRoute {
   title?: string;
   /** 不包裹应用壳，整页交给模块自己（如对话页）。 */
   shell?: boolean;
+  /** 内容视口宽度模式：默认 contained（1280px 居中），fluid 为全宽分屏工作台。 */
+  layout?: 'contained' | 'fluid';
 }
 
 export interface ModuleNavItem {

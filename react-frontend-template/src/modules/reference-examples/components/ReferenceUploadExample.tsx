@@ -1,4 +1,4 @@
-import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Inbox, RefreshCw } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -218,7 +218,7 @@ export function ReferenceUploadExample() {
           onRemove={handleRemove}
         >
           <p className="ant-upload-drag-icon">
-            <InboxOutlined />
+            <Inbox size={36} aria-hidden="true" />
           </p>
           <p className="ant-upload-text">点击或拖拽图片到此区域</p>
           <p className="ant-upload-hint">支持 PNG、JPG、WEBP，单个文件不超过 2 MB</p>
@@ -237,7 +237,7 @@ export function ReferenceUploadExample() {
               取消上传
             </Button>
             <Button
-              icon={<ReloadOutlined />}
+              icon={<RefreshCw size={14} aria-hidden="true" />}
               disabled={uploadState !== 'error'}
               onClick={retryUpload}
             >

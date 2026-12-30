@@ -8,6 +8,7 @@ import { getApiErrorMessage } from '../../shared/api/api-error';
 import { ErrorState } from '../../shared/components/error-state/ErrorState';
 import { PasswordField } from '../../shared/components/password-field/PasswordField';
 import { sameSet, toggle, useDiscard } from '../../shared/components/management/Management';
+import { Button, Input } from '../../shared/ui';
 import { useOptions } from './hooks/use-members';
 import { assignable } from './model/member';
 import { createMember, setRoles } from './api/members';
@@ -104,8 +105,7 @@ export function MemberForm({
               <p>开通本地登录账号并分配初始角色（至少选择一个角色）。</p>
               <label className="field">
                 登录账号
-                <input
-                  className="input"
+                <Input
                   autoComplete="off"
                   required
                   value={username}
@@ -114,12 +114,7 @@ export function MemberForm({
               </label>
               <label className="field">
                 显示名
-                <input
-                  className="input"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
+                <Input required value={name} onChange={(e) => setName(e.target.value)} />
               </label>
               <PasswordField
                 creating
@@ -163,15 +158,17 @@ export function MemberForm({
             </div>
           )}
           <div className="actions">
-            <button type="button" className="btn btn--secondary" disabled={busy} onClick={close}>
+            <Button variant="secondary" disabled={busy} onClick={close}>
               取消
-            </button>
-            <button
-              className="btn btn--primary"
-              disabled={busy || !options.isSuccess || Boolean(member && !dirty)}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busy}
+              disabled={!options.isSuccess || Boolean(member && !dirty)}
             >
               {member ? '保存角色' : '创建成员'}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

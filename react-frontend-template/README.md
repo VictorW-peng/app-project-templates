@@ -4,7 +4,7 @@
 沉淀为基座层，业务能力以模块接入。实现 `standards/auth-contract.md` 的 `/api/auth/*`，
 可直接挂载 agent 对话模块等外部能力（见 [宿主契约](docs/host-contract.md)）。
 
-独立网页配套 Java 后端。通过本地账号密码登录后进入只读工装台账，获授权者可从用户菜单管理成员和角色。派生应用先按[接口同步说明](docs/guide.md#派生后同步接口)更新前端快照。
+内置清透秩序蓝（Precision Hybrid）Agentic UI 设计系统与 6+6 白盒组件，统一适配 Java 应用后端（默认 `15011`）、Python 应用后端（`15012`）及轻量 Agent 同端口服务（`15016`）。通过本地账号密码登录后进入只读工装台账，获授权者可从用户菜单管理成员和角色。派生应用先按[接口同步说明](docs/guide.md#派生后同步接口)更新前端快照。
 
 - 使用指南：[docs/guide.md](docs/guide.md)
 - 模块契约：[docs/module-contract.md](docs/module-contract.md)
@@ -17,7 +17,7 @@
 | 项 | 值 |
 | --- | --- |
 | 本地端口 | 15010 |
-| 默认后端代理 | `http://127.0.0.1:15011`（Java） |
+| 默认后端代理 | `http://127.0.0.1:15011`（Java 默认，可切换 Python `15012` 或轻量 Agent `15016`） |
 | agent 代理 | `AGENT_PROXY_TARGET` 非空时启用 `/api/agent/` |
 
 ## 本地运行与验证

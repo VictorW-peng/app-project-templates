@@ -9,6 +9,7 @@
   "acceptance": ["加载、空数据、失败和无权限状态可见", "接口字段来自 OpenAPI 生成类型"],
   "iframe": true,
   "design": {
+    "archetype": "data-workbench",
     "direction": "清晰、克制、数据优先的设备运维界面",
     "density": "comfortable",
     "contentPriority": ["异常设备", "整体运行状态", "维护操作"],

@@ -1,9 +1,13 @@
-import { ReloadOutlined, LockOutlined, InboxOutlined } from '@ant-design/icons';
+import { RefreshCw } from 'lucide-react';
 import { useAppRuntime } from '../../shared/hooks/use-app-runtime';
 import { useCan } from '../../shared/hooks/use-permission';
 import { ErrorState } from '../../shared/components/error-state/ErrorState';
+import { PageHeader } from '../../shared/blocks';
+import { Button, Card, StateView } from '../../shared/ui';
 import { useLedger } from './hooks/use-ledger';
 import { getApiErrorMessage } from '../../shared/api/api-error';
+import '../../shared/components/management/management.css';
+import './home.css';
 
 export function HomePage() {
   const runtime = useAppRuntime();
@@ -11,29 +15,36 @@ export function HomePage() {
   const query = useLedger(allowed);
   if (!allowed)
     return (
-      <section className="surface-card state-card">
-        <LockOutlined />
-        <h1>暂无业务访问权限</h1>
-        <p>当前账号没有查看工装台账的权限，请联系应用管理员。</p>
-        <button className="btn btn--secondary" onClick={() => void runtime.auth.session?.recheck()}>
-          重新核验权限
-        </button>
-      </section>
+      <Card padding="none">
+        <StateView
+          kind="forbidden"
+          headingAs="h1"
+          title="暂无业务访问权限"
+          description="当前账号没有查看工装台账的权限，请联系应用管理员。"
+          action={
+            <Button onClick={() => void runtime.auth.session?.recheck()}>重新核验权限</Button>
+          }
+        />
+      </Card>
     );
   const refresh = () => void query.refetch();
   return (
     <section className="home-page">
-      <div className="page-header">
-        <div>
-          <h1>产线工装台账</h1>
-          <p>查看现场工装编号、名称及使用状态说明。</p>
-        </div>
-        <button className="btn btn--secondary" disabled={query.isFetching} onClick={refresh}>
-          <ReloadOutlined />
-          刷新
-        </button>
-      </div>
-      <div className="surface-card">
+      <PageHeader
+        title="产线工装台账"
+        description="查看现场工装编号、名称及使用状态说明。"
+        actions={
+          <Button
+            variant="secondary"
+            loading={query.isFetching}
+            icon={<RefreshCw size={14} />}
+            onClick={refresh}
+          >
+            刷新
+          </Button>
+        }
+      />
+      <Card padding="none">
         {query.isError ? (
           <ErrorState
             title="台账加载失败"
@@ -41,15 +52,13 @@ export function HomePage() {
             onRetry={refresh}
           />
         ) : query.isPending ? (
-          <p className="state-card" aria-busy="true">
-            正在加载台账…
-          </p>
+          <StateView kind="loading" headingAs="p" title="正在加载台账…" />
         ) : query.data.length === 0 ? (
-          <div className="state-card">
-            <InboxOutlined />
-            <h2>暂无工装台账记录</h2>
-            <p>当前台账没有记录，请稍后刷新。</p>
-          </div>
+          <StateView
+            kind="empty"
+            title="暂无工装台账记录"
+            description="当前台账没有记录，请稍后刷新。"
+          />
         ) : (
           <>
             <div className="table-scroll">
@@ -75,7 +84,7 @@ export function HomePage() {
             <div className="table-footer">共 {query.data.length} 条记录</div>
           </>
         )}
-      </div>
+      </Card>
     </section>
   );
 }

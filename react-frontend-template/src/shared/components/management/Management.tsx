@@ -1,8 +1,11 @@
 import { Modal } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { RefreshCw } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useBlocker } from 'react-router';
 import { pageSize } from '../../api/application-response';
+import { PageHeader } from '../../blocks';
+import { Button } from '../../ui';
+import './management.css';
 
 export function PageHeading({
   title,
@@ -18,19 +21,23 @@ export function PageHeading({
   children?: ReactNode;
 }) {
   return (
-    <div className="page-header">
-      <div>
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </div>
-      <div className="actions">
-        <button className="btn btn--secondary" disabled={loading} onClick={refresh}>
-          <ReloadOutlined />
-          刷新
-        </button>
-        {children}
-      </div>
-    </div>
+    <PageHeader
+      title={title}
+      description={description}
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            loading={loading}
+            icon={<RefreshCw size={14} />}
+            onClick={refresh}
+          >
+            刷新
+          </Button>
+          {children}
+        </>
+      }
+    />
   );
 }
 
@@ -49,23 +56,25 @@ export function Pager({
       <span>共 {total} 条记录</span>
       {pages > 1 && (
         <div className="actions">
-          <button
-            className="btn btn--secondary"
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={page === 1}
             onClick={() => change(page - 1)}
           >
             上一页
-          </button>
+          </Button>
           <span>
             {page} / {pages}
           </span>
-          <button
-            className="btn btn--secondary"
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={page >= pages}
             onClick={() => change(page + 1)}
           >
             下一页
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { Alert, Tabs, Typography } from 'antd';
 
-import { PageHeader } from '../../shared/components/page-header/PageHeader';
+import { PageHeader } from '../../shared/blocks';
 import { ReferenceAsyncTaskExample } from './components/ReferenceAsyncTaskExample';
 import { ReferenceBusinessWorkflowExample } from './components/ReferenceBusinessWorkflowExample';
 import { ReferenceComplexFormExample } from './components/ReferenceComplexFormExample';
@@ -18,8 +18,8 @@ export function ReferenceExamplesPage() {
   return (
     <section className="reference-examples">
       <PageHeader
-        title="Ant Design 业务参考样例"
-        description="按芯境 V3.2 展示业务交互、表单与状态反馈，仅在 local 开发环境注册路由。"
+        title="前端业务工程与重控件参考样例"
+        description="仅在 local 开发环境注册路由；页面骨架、双主题双密度与 6+6 白盒原语/Agentic 积木请以 /app/design-system 为准，本模块专注演示数据流契约与 Ant Design 重控件工程模式。"
       />
       <Alert
         showIcon

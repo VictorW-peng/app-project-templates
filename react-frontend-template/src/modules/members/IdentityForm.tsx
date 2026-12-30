@@ -6,6 +6,7 @@ import { useCan } from '../../shared/hooks/use-permission';
 import { useSession } from '../../shared/hooks/use-session';
 import { Pager, toggle, useDiscard } from '../../shared/components/management/Management';
 import { ErrorState } from '../../shared/components/error-state/ErrorState';
+import { Input, Segmented } from '../../shared/ui';
 import { useMembers, useOptions } from './hooks/use-members';
 import { linkIdentity } from './api/xinjing';
 import { assignable, protectedMember } from './model/member';
@@ -117,8 +118,7 @@ export function IdentityForm({
           <p>请从受控来源核实完整主体，不能仅凭摘要或姓名判断身份。</p>
           <label className="field">
             完整主体标识
-            <input
-              className="input"
+            <Input
               aria-describedby={prelink ? 'prelink-subject-hint' : undefined}
               autoComplete="off"
               spellCheck={false}
@@ -132,30 +132,25 @@ export function IdentityForm({
             <p id="prelink-subject-hint">主体不能含首尾空白，UTF-8 长度最多 1024 字节。</p>
           )}
           {prelink && canCreate && canLink && (
-            <div className="segmented">
-              {[false, true].map((create) => (
-                <button
-                  key={String(create)}
-                  className="segmented__tab"
-                  aria-current={creating === create || undefined}
-                  disabled={busy}
-                  onClick={() => {
-                    setCreating(create);
-                    setError('');
-                    setMemberId(undefined);
-                  }}
-                >
-                  {create ? '开通为新成员' : '关联已有成员'}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              size="sm"
+              value={creating ? 'create' : 'link'}
+              onChange={(next) => {
+                setCreating(next === 'create');
+                setError('');
+                setMemberId(undefined);
+              }}
+              options={[
+                { value: 'link', label: '关联已有成员', disabled: busy },
+                { value: 'create', label: '开通为新成员', disabled: busy },
+              ]}
+            />
           )}
           {creating ? (
             <>
               <label className="field">
                 显示名
-                <input
-                  className="input"
+                <Input
                   required
                   disabled={busy}
                   value={name}

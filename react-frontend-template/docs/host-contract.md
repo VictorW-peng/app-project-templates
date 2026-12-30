@@ -31,7 +31,7 @@
 
 ## 助手绑定与首开
 
-初始化器生成的模块从 `shared/hooks/use-app-runtime` 读取宿主。只给 `ChatProvider` 传入 `baseUrl={paths.apiBaseUrl + '/agent'}`、`credentials="same-origin"`、`theme="light"` 和仅返回 `{'X-App-Client': 'browser'}` 的 `getAuthHeaders`。独立页在 Provider 内给 `ChatPage` 传 `home={paths.base + 'chat'}`，侧栏、内嵌、悬浮复用 `useChatBinding`。首开才挂对话，收起保留绑定，Esc 优先让内层处理，再收起并归还触发按钮焦点。侧栏避开 64px 顶栏及菜单。
+初始化器生成的模块从 `shared/hooks/use-app-runtime` 读取宿主。给 `ChatProvider` 传入 `baseUrl={paths.apiBaseUrl + '/agent'}`、`credentials="same-origin"`、当前解析主题 `theme={resolvedTheme}`（通过 `useThemePreferences().resolvedTheme` 获取，兼容既有 `theme="light"` 调用）以及仅返回 `{'X-App-Client': 'browser'}` 的 `getAuthHeaders`。独立页在 Provider 内给 `ChatPage` 传 `home={paths.base + 'chat'}`，侧栏、内嵌、悬浮复用 `useChatBinding`。首开才挂对话，收起保留绑定，Esc 优先让内层处理，再收起并归还触发按钮焦点。侧栏避开 64px 顶栏及菜单。
 
 只有当前订阅遇到 401 或明确的 409 `viewer_changed` 才经 `onIdentityInvalidated` 调 `runtime.auth.session?.recheck()`，不自动退出。对象 403、其他 409 和旧响应不触发。503 应提示服务暂不可用。退出、换人、换登录、失权或无法复核时，模块通过 `onIdentityChange` 清空已加载的绑定和选择，不保存草稿。聚焦复核通过后只有成员和授权均未变才恢复编辑。聊天还要由服务端核对 viewer，不能用成员 ID 代替同次登录判断。
 
@@ -43,9 +43,9 @@
 
 脚本沿 Vite 清单的静态和动态导入遍历所有入口，只切出助手 MermaidView 动态加载 Mermaid 与助手异步加载 KaTeX、公式解析器 micromark-extension-llm-math 的边。能从其他路径到达的共用块、静态首屏和未列入清单的脚本仍计入基础。改动渲染器或升级依赖后重新核验两套构建。
 
-## 样式令牌
+## 样式令牌与主题密度
 
-模块样式只消费语义化 CSS 变量，不硬编码色板：
+模块样式只消费语义化 CSS 变量，不硬编码色板，也不使用内联样式或 `!important`：
 
 ```css
 .my-module-root {
@@ -55,8 +55,8 @@
 ```
 
 核心变量：`--app-color-text`、`--app-color-text-secondary`、`--app-color-brand`、
-`--app-color-bg-page`、`--app-font-family-sans`、`--app-radius-*`、`--app-space-*`。
-变量定义见 `src/styles/tokens.css`；对比度满足 WCAG AA。
+`--app-color-bg-page`、`--app-color-ai-*`、`--app-font-family-sans`、`--app-control-height`、`--app-radius-*`、`--app-space-*`。
+变量定义见 `src/styles/tokens.css`；`ThemeProvider` 同步驱动 `data-theme`（`light` / `dark` / `auto`）、`data-density`（`comfortable` / `compact`）与 Ant Design `ConfigProvider`，满足 WCAG 2.2 AA 对比度。业务模块如需读取或响应当前主题与密度，统一使用 `src/shared/theme/` 导出的 `useThemePreferences()`，不得在模块内直接读写浏览器存储。
 
 ## 开发代理
 
@@ -95,6 +95,6 @@ npm run api:check -- --xinjing
 
 ## 明确不提供
 
-- 全局状态库、第二套路由、主题切换器（基座按配置单一主题）；
+- 全局状态库、第二套路由、第三方自定义主题引擎（基座内置单一语义源的明亮/深色/跟随系统与标准/紧凑双密度偏好切换）；
 - 模块间事件总线（模块互相独立，不横向调用）；
 - 多租户、组织架构、动态菜单等管理面能力。

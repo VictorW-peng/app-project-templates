@@ -133,8 +133,58 @@ test('style lint and source guardrails prevent improvised styling', () => {
   assert.equal(existsSync('tests/style-guardrails.test.mjs'), true);
 });
 
-test('Xinjing visual profile remains available but optional', () => {
-  const standardPath = `${standardsRoot}/ui/xinjing-integrated-ai-app-ui-standard-20260604.md`;
-  assert.equal(existsSync(standardPath), true);
-  assert.match(agents, /视觉档/);
+test('Agentic UI design system and whitebox component standards replace retired Xinjing specs', () => {
+  const designSystemPath = `${standardsRoot}/ui/agentic-ui-design-system.md`;
+  const designSystemHtmlPath = `${standardsRoot}/ui/agentic-ui-design-system.html`;
+  const whiteboxPath = `${standardsRoot}/frontend/whitebox-component-standard.md`;
+
+  assert.equal(existsSync(designSystemPath), true);
+  assert.equal(existsSync(designSystemHtmlPath), true);
+  assert.equal(existsSync(whiteboxPath), true);
+  assert.equal(
+    existsSync(`${standardsRoot}/ui/xinjing-integrated-ai-app-ui-standard-20260604.md`),
+    false,
+  );
+  assert.equal(
+    existsSync(`${standardsRoot}/ui/xinjing-integrated-ai-app-ui-standard-v3.2.html`),
+    false,
+  );
+  assert.match(agents, /docs\/standards\/ui\/agentic-ui-design-system\.md/);
+  assert.match(agents, /docs\/standards\/ui\/agentic-ui-design-system\.html/);
+  assert.match(agents, /docs\/standards\/frontend\/whitebox-component-standard\.md/);
+
+  const htmlHandbook = readFileSync(designSystemHtmlPath, 'utf8');
+  assert.doesNotMatch(htmlHandbook, /<script[^>]+src=["']https?:/i);
+  assert.doesNotMatch(htmlHandbook, /<link[^>]+href=["']https?:/i);
+  assert.doesNotMatch(htmlHandbook, /@import\s+url\(["']?https?:/i);
+  assert.doesNotMatch(htmlHandbook, /--xj-/);
+  assert.match(htmlHandbook, /--app-color-brand:\s*#2563eb/i);
+  assert.match(htmlHandbook, /--app-color-ai-accent:\s*#4f46e5/i);
+  assert.match(htmlHandbook, /data-theme=['"]dark['"]/);
+  assert.match(htmlHandbook, /data-density=['"]compact['"]/);
+});
+
+test('Agentic frontend stack decisions replace legacy enterprise admin stack doc', () => {
+  const decisionDocPath = `${standardsRoot}/frontend/agentic-frontend-stack-decisions.md`;
+  const legacyDecisionDocPath = `${standardsRoot}/frontend/enterprise-frontend-stack-decisions.md`;
+
+  assert.equal(existsSync(decisionDocPath), true);
+  assert.equal(existsSync(legacyDecisionDocPath), false);
+
+  const decisionDoc = readFileSync(decisionDocPath, 'utf8');
+  for (const phrase of [
+    'Agentic 应用前端技术栈与架构选型决策',
+    'ThemeProvider',
+    'lucide-react',
+    'src/shared/ui/',
+    'src/shared/blocks/',
+  ]) {
+    assert.ok(decisionDoc.includes(phrase), `expected ${decisionDocPath} to mention ${phrase}`);
+  }
+
+  const standardsIndex = readFileSync(`${standardsRoot}/README.md`, 'utf8');
+  assert.match(agents, /agentic-frontend-stack-decisions\.md/);
+  assert.doesNotMatch(agents, /enterprise-frontend-stack-decisions\.md/);
+  assert.match(standardsIndex, /agentic-frontend-stack-decisions\.md/);
+  assert.doesNotMatch(standardsIndex, /enterprise-frontend-stack-decisions\.md/);
 });
