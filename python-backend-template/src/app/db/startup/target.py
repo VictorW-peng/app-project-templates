@@ -163,6 +163,14 @@ class Target:
     streams: dict
     objects: list
 
+    def display_route(self) -> str:
+        def address(host: str, port: int) -> str:
+            return f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+
+        entry = address(self.route["host"], self.route["port"])
+        server = address(self.route["server_addr"], self.route["server_port"])
+        return f"连接入口 {entry}" + (f"，PostgreSQL 服务端 {server}" if entry != server else "")
+
     def external(self, conn: Connection):
         from app.db.startup.permissions import FRAMEWORK, access, tables
         require(self.binding and self.owner and self.domain and

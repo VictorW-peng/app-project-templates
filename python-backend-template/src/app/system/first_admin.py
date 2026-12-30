@@ -10,7 +10,7 @@ import warnings
 from sqlalchemy import text
 
 from app.db.startup.target import inspect, read_json, require
-from app.system.security import hash_password
+from app.system.security import hash_password, password_error
 from app.system.xinjing_ticket import subject, TicketVerifier
 
 
@@ -45,7 +45,26 @@ def ready(conn, settings):
     return True
 
 
-def _enrollment(link):
+class EnrollmentError(Exception):
+    """Only static, safe enrollment guidance may be displayed by the CLI."""
+
+
+def _read_password() -> str:
+    prompt = "首位管理员密码（至少 8 个字符，UTF-8 最多 72 字节，输入不回显）："
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        while True:
+            try:
+                password = getpass.getpass(prompt)
+            except getpass.GetPassWarning:
+                raise EnrollmentError("当前终端无法隐藏密码输入。") from None
+            error = password_error(password)
+            if not error:
+                return password
+            prompt = f"{error}请重新输入密码（输入不回显）："
+
+
+def _enrollment(link: bool) -> dict[str, str]:
     if "FIRST_ADMIN_FILE" in os.environ:
         path = Path(os.environ["FIRST_ADMIN_FILE"]).absolute()
         require(not any(p.is_symlink() or p.is_junction() for p in (path, *path.parents)), "admin")
@@ -53,14 +72,17 @@ def _enrollment(link):
             require(path.stat().st_uid == os.geteuid() and not path.stat().st_mode & 0o077, "admin")
         data = read_json(path)
         require(set(data) - {"xinjing_subject"} == {"username", "display_name", "password"}, "admin")
+        if error := password_error(data["password"]):
+            raise EnrollmentError(f"请检查 FIRST_ADMIN_FILE。{error}")
     else:
         require(sys.stdin.isatty() and os.getenv("STARTUP_MACHINE_RESULT") != "1", "admin")
-        data = dict(username=input("First administrator username: "), display_name=input("Display name: "))
-        if link:
-            data["xinjing_subject"] = input("Approved Xinjing subject: ")
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            data["password"] = getpass.getpass("First administrator password: ")
+        try:
+            data = dict(username=input("首位管理员用户名："), display_name=input("显示名称："))
+            if link:
+                data["xinjing_subject"] = input("已核准的芯境 subject：")
+            data["password"] = _read_password()
+        except (EOFError, KeyboardInterrupt):
+            raise EnrollmentError("已取消输入。") from None
     require(all(isinstance(v, str) and v.strip() for v in data.values()), "admin")
     require(data["username"].strip() == data["username"] and len(data["username"]) <= 30
             and len(data["display_name"]) <= 128, "admin")

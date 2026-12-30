@@ -19,7 +19,8 @@ _SCRYPT_P = 1
 
 
 def hash_password(password: str) -> str:
-    _validate_password(password)
+    if password_error(password):
+        raise InvalidRequestError("invalid password length")
     salt = secrets.token_bytes(16)
     digest = hashlib.scrypt(
         password.encode("utf-8"),
@@ -72,7 +73,15 @@ def _decode(value: str) -> bytes:
     return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
 
 
-def _validate_password(password: str) -> None:
-    if (not isinstance(password, str) or not 8 <= len(password) <= _PASSWORD_MAX_LENGTH
-            or not password.strip() or len(password.encode("utf-8")) > 72):
-        raise InvalidRequestError("invalid password length")
+def password_error(password: str) -> str | None:
+    """返回可在首管开通时展示的原因，不包含密码原文。"""
+    if not isinstance(password, str) or not password.strip():
+        return "密码不能为空或只包含空白字符。"
+    if len(password) < 8:
+        return "密码太短，至少需要 8 个字符。"
+    try:
+        if len(password) > _PASSWORD_MAX_LENGTH or len(password.encode("utf-8")) > 72:
+            return "密码太长，UTF-8 编码后最多 72 字节。"
+    except UnicodeEncodeError:
+        return "密码包含无法用 UTF-8 编码的字符。"
+    return None

@@ -6,7 +6,7 @@ from app.core.config import get_settings
 from app.core.environment import InputError
 from app.db.session import build_engine
 from app.db.startup.target import Blocked, inspect, require
-from app.system.first_admin import enroll, ready
+from app.system.first_admin import EnrollmentError, enroll, ready
 
 
 def external(conn, settings):
@@ -99,10 +99,11 @@ def run(action: str) -> None:
             conn.exec_driver_sql("SET TRANSACTION READ ONLY")
             target = inspect(conn, settings.app.env)
             if action == "db-inspect":
-                print("Project", target.project, target.environment, target.database,
-                      target.route["server_addr"], target.route["server_port"], target.route["database_oid"],
-                      "registered" if target.domain else "unregistered")
-                result("registered" if target.domain else "unregistered")
+                state = "registered" if target.domain else "unregistered"
+                print(target.display_route())
+                print(f"项目 {target.project}（{target.environment}），数据库 {target.database}，"
+                      f"OID {target.route['database_oid']}，登记状态 {state}")
+                result(state)
             else:
                 target.validate(conn)
                 report_admin(ready(conn, settings))
@@ -117,6 +118,8 @@ if __name__ == "__main__":
         run(sys.argv[1])
     except InputError as exc:
         sys.exit(f"Check {exc} in the selected inputs.")
+    except EnrollmentError as exc:
+        sys.exit(f"首位管理员尚未开通。{exc}请使用 admin-init 继续。")
     except Blocked as exc:
         sys.exit(f"Database action blocked ({exc}). Check the approved target, history and grants.")
     except Exception:

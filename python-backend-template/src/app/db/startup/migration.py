@@ -20,7 +20,10 @@ def approve(target: Target) -> dict:
     require(sys.stdin.isatty() and os.getenv("STARTUP_MACHINE_RESULT") != "1" and target.environment != "production", "target")
     endpoint = f'{target.route["server_addr"]}:{target.route["server_port"]}'
     endpoint = target.owner["instance_id"] if target.owner else endpoint
-    prompt = f"Confirm dedicated database {target.database} at {target.route['server_addr']}:{target.route['server_port']}, OID {target.route['database_oid']}, {target.project} ({target.environment}), app. Type yes: "
+    prompt = (
+        f"{target.display_route()}\n数据库 {target.database}，schema app，OID {target.route['database_oid']}\n"
+        f"确认这是 {target.project}（{target.environment}）的专用数据库？输入 yes 继续："
+    )
     require(input(prompt) == "yes")
     return dict(format=1, project_id=target.project, environment=target.environment,
                 database_name=target.database, instance_id=endpoint, dedicated=True,
