@@ -8,7 +8,6 @@ import { PlatformRuntimeProvider, usePlatformSnapshot } from './providers/platfo
 import { ThemeProvider } from './providers/theme-provider';
 import { GlobalErrorBoundary } from '../shared/components/global-error-boundary/GlobalErrorBoundary';
 import { GlobalErrorNotice } from '../shared/components/global-error-notice/GlobalErrorNotice';
-import { ModuleIdentityBridge } from './modules/ModuleIdentityBridge';
 
 function ReactiveThemeProvider({
   brandColor,
@@ -62,7 +61,6 @@ export function App({ runtime, startupError }: { runtime?: AppRuntime; startupEr
           >
             <GlobalErrorBoundary coordinator={runtime.errors}>
               <GlobalErrorNotice coordinator={runtime.errors} />
-              <ModuleIdentityBridge />
               <RouterProvider router={runtime.router} />
             </GlobalErrorBoundary>
           </ReactiveThemeProvider>

@@ -26,6 +26,7 @@ export function allowProxyPath(url: string, base: string, hasAgent: boolean) {
   if (!path.startsWith(base)) return true;
   const local = path.slice(base.length);
   if (/^(?:api\/)?(?:agent\/)?(?:api\/)?(?:internal|mcp)(?:\/|$)/i.test(local)) return false;
+  if (/^api\/actuator(?:\/|$)/i.test(local)) return false;
   if (/^api\/agent(?:\/|$)/i.test(local)) return hasAgent && raw.startsWith(base + 'api/agent/');
   return true;
 }

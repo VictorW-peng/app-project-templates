@@ -21,6 +21,13 @@ describe('deployment paths', () => {
       'api/internal;a',
       'api/agent%2fmcp',
       'api/agent/%2e%2e/internal',
+      'api/actuator',
+      'api/actuator/prometheus',
+      'api/actuator/metrics',
+      'api/actuator/info',
+      'api/actuator/health',
+      'api/ACTUATOR/prometheus',
+      'api/%61ctuator/prometheus',
     ]) {
       expect(allowProxyPath(base + suffix, base, true), suffix).toBe(false);
     }
@@ -31,6 +38,8 @@ describe('deployment paths', () => {
     expect(allowProxyPath(base + 'api/agent', base, true)).toBe(false);
     expect(allowProxyPath(base + 'api/agent/stream?cursor=x%2Fy', base, true)).toBe(true);
     expect(allowProxyPath(base + 'api/business/example', base, false)).toBe(true);
+    expect(allowProxyPath(base + 'api/health', base, false)).toBe(true);
+    expect(allowProxyPath(base + 'api/health/liveness', base, false)).toBe(true);
   });
   it('keeps assets, router and API under one root', () => {
     expect(deploymentPaths('/aiapp/python')).toEqual({

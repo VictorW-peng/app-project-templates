@@ -83,6 +83,8 @@ def smoke(image, base, config, upstream):
         if base != "/":
             request("/api/users", 404)
         assert request(base + "api/denied", 403) == b"/api/denied"
+        request(base + "api/actuator/prometheus", 404)
+        request(base + "api/xinjing/entry", 404, body=b"x")
         assert request(base + "api/health/liveness") == b"/health/liveness"
         assert request(base + "api/users?q=1", body=b"sample") == b"/api/users?q=1sample"
         assert b"data: last" in request(base + "api/agent/events")

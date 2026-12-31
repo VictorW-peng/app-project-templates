@@ -67,6 +67,10 @@ describe('module dev proxy declarations', () => {
           'api/internal/agent',
           'api/agent/internal/agent',
           'api/agent/mcp',
+          'api/actuator',
+          'api/actuator/prometheus',
+          'api/actuator/metrics',
+          'api/actuator/info',
           'mcp',
         ]) {
           const response = { end() {} };
@@ -180,11 +184,20 @@ describe('module dev proxy declarations', () => {
     };
     assert.equal(await send('/tools/', 8192), '/tools/login#xj-pending');
     assert.equal(await send('/', 8193), '/login#xj-error');
+    for (const method of ['POST', 'HEAD']) {
+      const reply = await fetch(site + '/api/xinjing/entry?xj_token=sample', {
+        method,
+        redirect: 'manual',
+      });
+      assert.equal(reply.status, 404, `non-GET ${method} must return 404`);
+    }
     assert.deepEqual(seen, [{ length: 8192, referer: undefined, cookie: true }]);
     await new Promise((resolve) => upstream.close(resolve));
     assert.equal(await send('/', 8192), '/login#xj-error');
     assert.deepEqual(logged, [
       '/tools/api/xinjing/entry',
+      '/api/xinjing/entry',
+      '/api/xinjing/entry',
       '/api/xinjing/entry',
       '/api/xinjing/entry',
     ]);
@@ -197,6 +210,11 @@ describe('module dev proxy declarations', () => {
     assert.match(renderer, /loginMode == "xinjing"[\s\S]+502 503 504 = @xj_failed/);
     assert.match(nginx, /large_client_header_buffers 4 32k;/);
     assert.match(nginx, /location = \$\{BASE\}api\/xinjing\/entry/);
+    assert.match(
+      nginx,
+      /if \(\$request_method != GET\) \{[\s\S]*error_page 404 =404 @xj_not_found;[\s\S]*return 404;/,
+    );
+    assert.match(nginx, /location @xj_not_found \{[\s\S]*return 404;[\s\S]*\}/);
     assert.match(nginx, /error_log \/dev\/null/);
     assert.match(nginx, /Referrer-Policy "?no-referrer/);
     assert.match(nginx, /login#xj-error/);
@@ -208,6 +226,7 @@ describe('module dev proxy declarations', () => {
     const render = readFileSync(join(process.cwd(), 'deploy/nginx/start.sh'), 'utf8');
     assert.match(nginx, /proxy_set_header X-Agent-Service-Token "";/i);
     assert.match(nginx, /internal\|mcp/);
+    assert.match(nginx, /if \(\$uri ~\* "\^\$\{BASE\}api\/actuator\(\/\|\$\)"\) \{ return 404; \}/);
     assert.match(render, /api\/agent\/.*return 404;/);
     assert.match(viteConfig, /delete request.headers\['x-agent-service-token'\]/);
     assert.match(viteConfig, /allowProxyPath/);

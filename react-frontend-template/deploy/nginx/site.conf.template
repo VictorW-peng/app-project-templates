@@ -24,6 +24,7 @@ http {
         if ($uri ~ "[%\\\\;]") { return 404; }
         if ($uri ~* "^/mcp(/|$)") { return 404; }
         if ($uri ~* "^${BASE}(api/)?(agent/)?(api/)?(internal|mcp)(/|$)") { return 404; }
+        if ($uri ~* "^${BASE}api/actuator(/|$)") { return 404; }
         proxy_set_header Authorization $http_authorization;
         proxy_set_header Last-Event-ID $http_last_event_id;
         proxy_ssl_server_name on;
@@ -35,7 +36,10 @@ http {
             add_header Cache-Control no-store always;
             add_header Referrer-Policy no-referrer always;
             ${XJ_GATE}
-            if ($request_method != GET) { return 404; }
+            if ($request_method != GET) {
+                error_page 404 =404 @xj_not_found;
+                return 404;
+            }
             if ($arg_xj_token ~ "^.{8193}") { return 303 "${BASE}login#xj-error"; }
             proxy_set_header Referer "";
             proxy_set_header Connection "";
@@ -46,6 +50,12 @@ http {
             proxy_intercept_errors on;
             proxy_redirect off;
             proxy_pass ${API_PROXY_TARGET}/api/xinjing/entry;
+        }
+        location @xj_not_found {
+            error_log /dev/null;
+            add_header Cache-Control no-store always;
+            add_header Referrer-Policy no-referrer always;
+            return 404;
         }
         location @xj_failed {
             error_log /dev/null;

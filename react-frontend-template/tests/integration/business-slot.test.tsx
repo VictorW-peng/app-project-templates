@@ -63,6 +63,7 @@ async function start(permissions: string[], path = '/app') {
 }
 afterEach(() => {
   cleanup();
+  runtime?.dispose?.();
   runtime?.auth.session?.dispose();
   runtime?.router.dispose();
   vi.clearAllMocks();
@@ -93,6 +94,8 @@ it('guards both the slot loader and direct shell-free route independently of led
 it('retains an open slot across normal focus and unchanged idle check, resets on switch and before logout', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await start([agent]);
+  expect(fixture.change).toHaveBeenCalledWith({ type: 'login' });
+  fixture.change.mockClear();
   const draft = await screen.findByLabelText('助手草稿');
   fireEvent.change(draft, { target: { value: '本次编辑' } });
   await act(async () => {

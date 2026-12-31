@@ -37,9 +37,10 @@ test('Frontend subpath proxy keeps API requests and configuration inside the app
   })).json(), { url: '/api/users', body: '{"name":"sample"}' });
   assert.equal((await fetch(`${api}/denied`)).status, 403);
   assert.equal((await (await fetch(`${api}/health/liveness`)).json()).url, '/health/liveness');
+  assert.equal((await fetch(`${api}/actuator/prometheus`)).status, 404);
   const config = await fetch(`${origin}/aiapp/python/runtime-config.json`);
   assert.match(config.headers.get('content-type'), /application\/json/);
   assert.ok((await config.json()).app.id);
   await fetch(`${origin}/api/users`);
-  assert.equal(requests.length, 4, 'unprefixed API must not reach this application backend');
+  assert.equal(requests.length, 4, 'unprefixed API and actuator paths must not reach this application backend');
 });

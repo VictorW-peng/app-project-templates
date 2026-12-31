@@ -21,6 +21,7 @@ import {
   type FrontendObservability,
 } from '../shared/observability/frontend-observability';
 import { deploymentPaths } from '../shared/config/deployment-paths';
+import { activeModules } from '../app/modules/registry';
 import { createQueryClient } from './create-query-client';
 import { loadRuntimeConfig } from './load-runtime-config';
 import { createRouter, type AppRouter } from './create-router';
@@ -37,6 +38,7 @@ export interface AppRuntime {
   errors: ErrorCoordinator;
   apiClient: ReturnType<typeof createHttpClient>;
   router: AppRouter;
+  dispose?: () => void;
 }
 
 export async function createAppRuntime(
@@ -79,6 +81,9 @@ export async function createAppRuntime(
   const auth = session
     ? createBrowserAuthRuntime(session)
     : createAuthRuntime(config.app.id, config.app.env, config.auth.tokenStorage);
+  const unsubscribeModules = activeModules
+    .filter((module) => module.onIdentityChange)
+    .map((module) => auth.subscribe(module.onIdentityChange!));
   const platform = createPlatformRuntime({
     enabled: embedded,
     allowedOrigins: config.platform.postMessageOriginAllowlist,
@@ -141,5 +146,8 @@ export async function createAppRuntime(
     errors,
     apiClient,
     router,
+    dispose: () => {
+      for (const unsubscribe of unsubscribeModules) unsubscribe();
+    },
   };
 }
