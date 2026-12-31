@@ -152,6 +152,10 @@ class XinjingEntryTest
         for (var header : Map.of("Authorization", "Bearer unused", "Sec-Fetch-Dest", "image",
                 "Sec-Fetch-Mode", "cors", "Sec-Purpose", "prefetch").entrySet())
             isolated(get(ENTRY).param("xj_token", valid).header(header.getKey(), header.getValue()), "error");
+        for (String name : List.of("Sec-Purpose", "Purpose", "X-Moz"))
+            isolated(get(ENTRY).param("xj_token", valid).header(name, "PrErEnDeR"), "error");
+        isolated(get(ENTRY).param("xj_token", valid).header("Sec-Fetch-Mode", "navigate", "navigate"), "error");
+        isolated(get(ENTRY).param("xj_token", valid).header("Sec-Fetch-Dest", "document", "document"), "error");
         mvc.perform(post(ENTRY)).andExpect(status().isNotFound());
         verifyNoInteractions(access, directory, cache);
     }

@@ -1,5 +1,7 @@
 package com.app.business.example.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -28,9 +30,10 @@ public class InternalToolingController
 
     @PreAuthorize("hasAuthority('AGENT_SERVICE')")
     @PostMapping(value = "/internal/agent/v1/tooling/in-use", consumes = "application/json", produces = "application/json")
-    public InUseTooling list(@RequestBody ToolingQuery query, @RequestAttribute(AgentAccess.Call.ATTRIBUTE) AgentAccess.Call call)
+    public InUseTooling list(@RequestBody ToolingQuery query, HttpServletRequest request, HttpServletResponse response,
+            @RequestAttribute(AgentAccess.Call.ATTRIBUTE) AgentAccess.Call call)
     {
-        call.correlate(query.runId(), query.invocationId(), query.sessionRef());
+        call.correlate(request, response, query.sessionRef(), query.runId(), query.invocationId());
         var user = access.current(query.appId(), query.userId(), query.sessionRef());
         call.identify(user);
         if (!AgentAccess.correlation(query.runId()) || !AgentAccess.correlation(query.invocationId()))

@@ -23,6 +23,7 @@ import com.app.common.core.domain.entity.SysUser;
 import com.app.common.core.domain.model.LoginUser;
 import com.app.common.core.service.AccessAudit;
 import com.app.common.core.service.UserDirectory;
+import com.app.common.utils.RequestContext;
 import com.app.core.config.properties.SessionProperties;
 import com.app.core.security.filter.Credential;
 import com.app.core.web.filter.RequestIdFilter;
@@ -200,6 +201,47 @@ class AgentAccessContractTest
         denied(request("resolve", read.put("method", "get")).cookie(cookie), "invalid_request");
         denied(request("resolve", body("resolve")), "unauthenticated");
         denied(request("resolve", body("resolve")).header("Authorization", "Bearer " + cookie.getValue()), "unauthenticated");
+    }
+
+    @Test
+    void rechecksRejectUntrustedOrDuplicateOrigins() throws Exception
+    {
+        String ref = resolve(issue(false));
+        for (String op : List.of("decide", LIST))
+        {
+            var payload = body(op).put("session_ref", ref);
+            denied(request(op, payload).header("Origin", "null"), "origin_denied");
+            denied(request(op, payload).header("Origin", "http://localhost:15010", "http://localhost:15010"),
+                    "origin_denied");
+        }
+        verifyNoInteractions(tooling);
+    }
+
+    @Test
+    void privateIdentifiersNeverBecomeAuditOrResponseIds() throws Exception
+    {
+        var credential = issue(false);
+        String ref = resolve(credential);
+        var ids = new ArrayList<String>();
+        doAnswer(call -> ids.add(RequestContext.getRequestId())).when(audit).agent(any(), anyString(), anyInt(), anyString());
+        var query = body(LIST).put("session_ref", ref).put("run_id", KEY);
+        for (var request : List.of(
+                request("resolve", body("resolve")).header("Authorization", "Bearer " + credential.token()),
+                request("decide", decision(ref, "app")), request(LIST, query)))
+        {
+            var response = mvc.perform(request.header("X-Request-ID", ref)).andExpect(status().isOk())
+                    .andReturn().getResponse();
+            assertThat(response.getHeader("X-Request-ID")).matches("[a-f0-9]{32}").isEqualTo(ids.get(ids.size() - 1));
+        }
+        verify(audit).agent(42L, "agent:tooling/in-use", 200, "invocation_id=i1");
+        var target = decision(ref, "tool");
+        ((ObjectNode) target.get("target")).put("run_id", KEY);
+        ok(request("decide", target).header("X-Request-ID", "check-01"));
+        verify(audit, times(2)).agent(42L, "agent:decide", 200, "");
+        assertThat(ids).endsWith("check-01");
+        var rejected = mvc.perform(request("decide", target).header("Origin", "null").header("X-Request-ID", ref))
+                .andExpect(status().isForbidden()).andReturn().getResponse();
+        assertThat(rejected.getHeader("X-Request-ID")).matches("[a-f0-9]{32}").isEqualTo(ids.get(ids.size() - 1));
     }
 
     @Test

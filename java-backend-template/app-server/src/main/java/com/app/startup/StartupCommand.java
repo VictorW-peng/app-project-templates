@@ -6,17 +6,6 @@ public final class StartupCommand
 {
     private StartupCommand() {}
 
-    public static boolean healthy()
-    {
-        try (var c = DatabaseTarget.connect())
-        {
-            c.setReadOnly(true);
-            checkCurrent(c);
-            return FirstAdmin.ready(c, FirstAdmin.channel());
-        }
-        catch (Exception error) { return false; }
-    }
-
     static void checkCurrent(java.sql.Connection c) throws Exception
     {
         var target = new DatabaseTarget(c);

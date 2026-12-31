@@ -25,6 +25,7 @@ import com.app.common.core.domain.model.LoginUser;
 import com.app.common.core.service.AccessAudit;
 import com.app.common.core.service.UserDirectory;
 import com.app.common.utils.SecurityUtils;
+import com.app.common.utils.ip.IpUtils;
 import com.app.common.utils.spring.SpringUtils;
 import com.app.core.config.SecurityConfig;
 import com.app.core.config.properties.PermitAllUrlProperties;
@@ -181,6 +182,34 @@ class SessionSecurityTest
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("account_locked"));
         assertThat(entries).isEmpty();
         verify(audit).rejected(null, "login", null, 403);
+    }
+
+    @Test
+    void loginDenylistUsesTheRemoteAddressDespiteForwardingHeaders() throws Exception
+    {
+        when(directory.loginIpDenylist()).thenReturn("192.0.2.1 ; 127.0.0.1 ; 198.51.100.* ");
+        for (String peer : List.of("::1", "0:0:0:0:0:0:0:1", "198.51.100.5"))
+            mvc.perform(post("/auth/login").with(request -> { request.setRemoteAddr(peer); return request; })
+                    .header("X-Forwarded-For", "203.0.113.1").header("Proxy-Client-IP", "203.0.113.2")
+                    .header("WL-Proxy-Client-IP", "203.0.113.3").header("X-Real-IP", "203.0.113.4")
+                    .contentType("application/json").content(BODY))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("account_locked"));
+        verify(directory, never()).findUserByUsername(anyString());
+        assertThat(IpUtils.getMultistageReverseProxyIp(" unknown , 192.0.2.2 , 192.0.2.3 ")).isEqualTo("192.0.2.2");
+    }
+
+    @Test
+    void suppliedOriginsMustBeUniqueAndTrustedEvenForReadsAndBearer() throws Exception
+    {
+        Cookie cookie = browser();
+        String bearer = api();
+        mvc.perform(get("/auth/me").cookie(cookie).header("Origin", "null"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("permission_denied"));
+        mvc.perform(get("/business/example").header(AUTH, bearer).header("Origin", ORIGIN, ORIGIN))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("AUTH.FORBIDDEN"));
+        mvc.perform(post("/auth/logout").header(AUTH, bearer).header("Origin", "https://other.invalid"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("permission_denied"));
+        mvc.perform(get("/auth/me").header(AUTH, bearer).header("Origin", ORIGIN)).andExpect(status().isOk());
     }
 
     @Test

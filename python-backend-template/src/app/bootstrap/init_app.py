@@ -109,7 +109,8 @@ def create_app(
     install_application_schema(app, resolved.cookie_name)
     if resolved.app.env == "local":
         app.include_router(runtime_states_router, prefix=resolved.app.api_prefix)
-    app.include_router(scheduler_router)
+    if resolved.app.env in ("local", "test"):
+        app.include_router(scheduler_router)
     if resolved.app.static_dir is not None:
         app.mount(
             "/",

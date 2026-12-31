@@ -26,3 +26,10 @@ def test_full_startup_exposes_runtime_surfaces_and_dev_artifacts(monkeypatch) ->
     assert (project_root / ".env.example").exists()
     assert "DATABASE_HOST" in (project_root / "startup.json").read_text(encoding="utf-8")
     assert "Prometheus" in (project_root / "README.md").read_text(encoding="utf-8")
+
+
+def test_production_does_not_expose_scheduler_status() -> None:
+    settings = build_test_settings()
+    settings.app.env = "production"
+    with TestClient(create_app(settings=settings)) as client:
+        assert client.get("/internal/scheduler/status").status_code == 404

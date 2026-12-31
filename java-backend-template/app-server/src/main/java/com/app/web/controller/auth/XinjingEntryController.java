@@ -1,6 +1,7 @@
 package com.app.web.controller.auth;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -113,13 +114,16 @@ public class XinjingEntryController
     private static boolean navigation(HttpServletRequest request)
     {
         if (request.getHeader("Authorization") != null) return false;
-        for (String value : Collections.list(request.getHeaders("Sec-Fetch-Mode")))
-            if (!"navigate".equals(value)) return false;
-        for (String value : Collections.list(request.getHeaders("Sec-Fetch-Dest")))
-            if (!"document".equals(value)) return false;
+        var modes = Collections.list(request.getHeaders("Sec-Fetch-Mode"));
+        var destinations = Collections.list(request.getHeaders("Sec-Fetch-Dest"));
+        if (!modes.isEmpty() && !modes.equals(List.of("navigate"))) return false;
+        if (!destinations.isEmpty() && !destinations.equals(List.of("document"))) return false;
         for (String header : Set.of("Purpose", "Sec-Purpose", "X-Moz"))
             for (String value : Collections.list(request.getHeaders(header)))
-                if (value.toLowerCase(java.util.Locale.ROOT).contains("prefetch")) return false;
+            {
+                String purpose = value.toLowerCase(java.util.Locale.ROOT);
+                if (purpose.contains("prefetch") || purpose.contains("prerender")) return false;
+            }
         return true;
     }
 }

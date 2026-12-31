@@ -14,19 +14,6 @@ def external(conn, settings):
     inspect(conn, settings.app.env).external(conn)
 
 
-def healthy(engine, settings):
-    try:
-        with engine.connect() as conn:
-            if settings.database_migration_mode == "disabled":
-                external(conn, settings)
-            else:
-                conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-                inspect(conn, settings.app.env).validate(conn)
-            return ready(conn, settings)
-    except Exception:
-        return False
-
-
 def startup(engine, settings):
     require("FIRST_ADMIN_FILE" not in os.environ, "permission")
     if settings.database.dialect != "postgresql":

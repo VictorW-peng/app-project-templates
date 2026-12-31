@@ -1,7 +1,10 @@
 package com.app.core.web.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -28,10 +31,44 @@ class RequestIdFilterTest
     }
 
     @Test
-    void replacesUnsafeCallerRequestId()
+    void replacesDuplicateRequestIds() throws Exception
     {
-        String requestId = RequestIdFilter.resolveRequestId("bad\nrequest-id");
+        var request = new MockHttpServletRequest("GET", "/api/auth/me");
+        request.addHeader("X-Request-ID", "duplicate");
+        request.addHeader("X-Request-ID", "duplicate");
+        assertReplaced(request);
+    }
 
-        assertThat(requestId).matches("[a-f0-9]{32}");
+    @ParameterizedTest
+    @CsvSource({
+        "X-Agent-Service-Token,secret",
+        "Authorization,Bearer secret",
+        "Cookie,first=ok; second=secret",
+        "Cookie,first=ok; second=\"secret\""
+    })
+    void neverUsesCredentialsAsRequestIds(String header, String value) throws Exception
+    {
+        var request = new MockHttpServletRequest("GET", "/api/auth/me");
+        request.addHeader("X-Request-ID", "secret");
+        request.addHeader(header, value);
+        assertReplaced(request);
+    }
+
+    private void assertReplaced(MockHttpServletRequest request) throws Exception
+    {
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) ->
+                assertThat(RequestContext.getRequestId()).matches("[a-f0-9]{32}").isEqualTo(response.getHeader("X-Request-ID")));
+    }
+
+    @Test
+    void replacesUnsafeCallerRequestId() throws Exception
+    {
+        for (String id : List.of("bad\nrequest-id", "unsafe:id", "a".repeat(65)))
+        {
+            var request = new MockHttpServletRequest("GET", "/api/auth/me");
+            request.addHeader("X-Request-ID", id);
+            assertReplaced(request);
+        }
     }
 }

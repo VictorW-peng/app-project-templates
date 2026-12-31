@@ -23,6 +23,11 @@ public record Credential(boolean browser, String token)
         return select(request, settings, login, request.getMethod());
     }
 
+    public static boolean allowedOrigin(List<String> origins, SessionProperties settings)
+    {
+        return origins.isEmpty() || origins.size() == 1 && settings.webOrigins().contains(origins.get(0));
+    }
+
     public static Credential select(HttpServletRequest request, SessionProperties settings, boolean login, String method)
     {
         var auth = Collections.list(request.getHeaders("Authorization"));
@@ -36,8 +41,8 @@ public record Credential(boolean browser, String token)
 
         boolean write = List.of("POST", "PUT", "PATCH", "DELETE").contains(method);
         boolean browser = !cookies.isEmpty() || !markers.isEmpty() || (login && !origins.isEmpty());
-        if (write && browser && (!markers.equals(List.of("browser")) || origins.size() != 1
-                || !settings.webOrigins().contains(origins.get(0))))
+        if (!allowedOrigin(origins, settings)
+                || write && browser && (!markers.equals(List.of("browser")) || origins.isEmpty()))
             throw new ServiceException(CommonErrorCode.FORBIDDEN);
         if (!auth.isEmpty())
         {

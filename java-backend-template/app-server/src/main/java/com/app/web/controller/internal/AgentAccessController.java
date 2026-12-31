@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -47,20 +48,23 @@ public class AgentAccessController
     public record Permit(boolean allowed, @JsonProperty("scope_ref") String scope) {}
 
     @PostMapping(AgentBridge.RESOLVE)
-    public Login resolve(@RequestBody Resolve query, HttpServletRequest request, @RequestAttribute(Call.ATTRIBUTE) Call call)
+    public Login resolve(@RequestBody Resolve query, HttpServletRequest request, HttpServletResponse response,
+            @RequestAttribute(Call.ATTRIBUTE) Call call)
     {
         var verified = bridge.resolve(query.appId(), query.method(), request);
+        call.correlate(request, response, verified.reference(), null, null);
         call.identify(verified.user());
         call.record(200);
         return new Login(verified.user().getUserId().toString(), verified.reference());
     }
 
     @PostMapping(AgentBridge.DECIDE)
-    public Permit decide(@RequestBody Decide query, @RequestAttribute(Call.ATTRIBUTE) Call call)
+    public Permit decide(@RequestBody Decide query, HttpServletRequest request, HttpServletResponse response,
+            @RequestAttribute(Call.ATTRIBUTE) Call call)
     {
         var target = query.target();
         if (target == null) throw AgentFailure.invalid();
-        if (target.get("run_id") instanceof String run) call.correlate(run, null, query.reference());
+        call.correlate(request, response, query.reference(), target.get("run_id") instanceof String run ? run : null, null);
         var user = bridge.current(query.appId(), query.userId(), query.reference());
         call.identify(user);
         if (!(target.get("kind") instanceof String kind)) throw AgentFailure.denied();

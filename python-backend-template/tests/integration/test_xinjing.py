@@ -437,6 +437,14 @@ def test_base_role_audit_target_survives_only_committed_writes(signer, existing,
         assert event["target_id"] == (101 if existing else None)
 
 
+def test_malformed_single_prior_cookie_does_not_block_fresh_entry(signer):
+    client = site(signer, xj_first_visit="prelinked")
+    assert client.post(ADMIN, headers=bearer(client), json={"sub": SUB, **NEW}).status_code == 200
+    name = client.app.state.app_state.settings.cookie_name
+    visit(client, signer[0](), "entered", headers={"Cookie": f"{name}=bad!token"})
+    assert client.get("/api/auth/me").json()["user"]["id"] == 100
+
+
 def test_strategy_only_affects_unlinked_and_never_grants_management(signer):
     store = IdentityStore()
     token = signer[0]()

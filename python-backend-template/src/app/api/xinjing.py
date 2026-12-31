@@ -36,7 +36,6 @@ def _navigation(request: Request, access: Access) -> str:
         request.scope["raw_path"] != (settings.app.api_prefix + "/xinjing/entry").encode()
         or "authorization" in headers
         or len(cookies) > 1
-        or (cookies and not re.fullmatch(r"[A-Za-z0-9._~-]+", cookies[0]))
         or headers.getlist("sec-fetch-mode") not in ([], ["navigate"])
         or headers.getlist("sec-fetch-dest") not in ([], ["document"])
         or any(
@@ -49,7 +48,7 @@ def _navigation(request: Request, access: Access) -> str:
     values = request.query_params.getlist("xj_token")
     if len(values) != 1 or not 0 < len(values[0]) <= 8192:
         raise ValueError("expected one ticket")
-    access.token = cookies[0] if cookies else None
+    access.token = cookies[0] if cookies and re.fullmatch(r"[A-Za-z0-9._~-]+", cookies[0]) else None
     return values[0]
 
 

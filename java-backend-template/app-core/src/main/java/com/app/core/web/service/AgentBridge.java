@@ -60,6 +60,8 @@ public final class AgentBridge implements AgentAccess
         if (!RESOLVE.equals(path) && (request.getHeader("Authorization") != null
                 || request.getHeader("Cookie") != null || request.getCookies() != null && request.getCookies().length > 0))
             throw AgentFailure.invalid();
+        if (!RESOLVE.equals(path) && !Credential.allowedOrigin(Collections.list(request.getHeaders("Origin")), sessions))
+            throw AgentFailure.origin();
     }
 
     private void binding(String app)
@@ -82,9 +84,6 @@ public final class AgentBridge implements AgentAccess
             if (error.getErrorCode() == CommonErrorCode.UNAUTHORIZED) throw AgentFailure.expired();
             throw AgentFailure.invalid();
         }
-        var origins = Collections.list(request.getHeaders("Origin"));
-        if (origins.size() > 1 || !origins.isEmpty() && !sessions.webOrigins().contains(origins.get(0)))
-            throw AgentFailure.origin();
         var result = tokens.resolveLogin(credential);
         if (result == null) throw AgentFailure.expired();
         return result;

@@ -42,30 +42,8 @@ public class IpUtils
         {
             return "unknown";
         }
-        String ip = request.getHeader("x-forwarded-for");
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip))
-        {
-            ip = request.getHeader("Proxy-Client-IP");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip))
-        {
-            ip = request.getHeader("X-Forwarded-For");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip))
-        {
-            ip = request.getHeader("WL-Proxy-Client-IP");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip))
-        {
-            ip = request.getHeader("X-Real-IP");
-        }
-
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip))
-        {
-            ip = request.getRemoteAddr();
-        }
-
-        return "0:0:0:0:0:0:0:1".equals(ip) ? "127.0.0.1" : getMultistageReverseProxyIp(ip);
+        String ip = request.getRemoteAddr();
+        return "0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip) ? "127.0.0.1" : ip;
     }
 
     /**
@@ -254,12 +232,12 @@ public class IpUtils
     public static String getMultistageReverseProxyIp(String ip)
     {
         // 多级反向代理检测
-        if (ip != null && ip.indexOf(",") > 0)
+        if (ip != null)
         {
-            final String[] ips = ip.trim().split(",");
-            for (String subIp : ips)
+            for (String part : ip.split(","))
             {
-                if (false == isUnknown(subIp))
+                String subIp = part.trim();
+                if (!isUnknown(subIp))
                 {
                     ip = subIp;
                     break;
@@ -362,8 +340,9 @@ public class IpUtils
             return false;
         }
         String[] ips = filter.split(";");
-        for (String iStr : ips)
+        for (String entry : ips)
         {
+            String iStr = entry.trim();
             if (isIP(iStr) && iStr.equals(ip))
             {
                 return true;
