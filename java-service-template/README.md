@@ -1,39 +1,47 @@
-# Java Service Template
+# Java 独立服务模板（java-service-template）
 
-Linux 入口为 `bash service.sh`，Windows 入口为 `./service.ps1`，详见 [Windows 说明](scripts/windows/README.md)。
+独立 Spring Boot HTTP 服务模板，单 Maven 模块，无前端基座、平台认证、数据库或 Redis 依赖，适合快速构建旁挂算法、接口适配或独立工具服务。支持 Linux（`bash service.sh`）与 Windows 原生（`./service.ps1`，详见 [Windows 说明](scripts/windows/README.md)）双端一致的开发与构建流程。
 
-独立 Spring Boot HTTP 服务模板，单 Maven 模块，无 React、若依管理体系、数据库或 Redis 依赖。工具链沿用仓库 JDK 17 / Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），Spring Boot 4.0.3。
+## 定位与技术基线
 
-- [文档入口](docs/README.md)
-- [初始化新项目](docs/initialization.md)
-- [能力选择](docs/feature-selection.md)
-- [开发规则](AGENTS.md)
+- **核心基线**：JDK 17、Maven 3.9.x（构建镜像固定 `17.0.20` / `3.9.16`）、Spring Boot `4.0.3`。
+- **端口与端点**：默认监听端口 `15013`，健康检查路径 `/health`；`local` 环境另提供示例端点 `/api/example/greeting?name=Ada` 与 `/v3/api-docs`（`test` 与 `production` 自动关闭）。
+- **源码结构**：默认根包 `src/main/java/com/example/service`，按 `api`、`config` 与业务领域组织，保持单模块简洁边界。
 
 ## 独立源码首次运行
 
-在组件目录执行 `./service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。省略环境时默认 `local`。本机向导需要 Git、Python 3.13 和本工程原有工具链。Windows 从 PATH 查找 `python`，Linux 优先使用 `python3.13`，再尝试 `python3`。
+本机需提前安装 Git、Python 3.13、JDK 17 与 Maven 3.9.x。在当前工程根目录执行：
 
-准备 IDE 时只需执行 `setup`。它按 `startup.json` 补齐私有文件 `.env.local`、`.env.test`、`.env.production` 并安装依赖，不连接数据库或启动服务。保留已有配置，仅为本地环境交互补值。非交互缺项时按提示补齐再重试。不要提交私有文件，也不要向向导传入首管或迁移凭据。
+- **准备配置与依赖**：运行 `./service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。命令会按 `startup.json` 生成被 Git 忽略的 `.env.local`、`.env.test`、`.env.production` 并安装依赖，保留已有配置，不启动服务。
+- **拉取更新后同步环境**：运行 `./service.ps1 update local` 或 `bash service.sh update local`。命令会按 `startup.json` 补齐新增默认配置项与注释槽位（不覆盖手工值），并在 Maven 输入变化时自动更新依赖与 JAR，不启动服务。
+- **直接启动服务**：运行 `start local`（后台）或 `run local`（前台）。如缺少本地私有环境文件或初始化尚未完成，脚本会自动补全配置并校验后启动。
 
-拉取模板新提交后可执行 `./service.ps1 update local` 或 `bash service.sh update local`。它按 `startup.json` 安全补齐三套私有文件的新增默认值与按环境注释槽位（保留原注释、显式值、空值、自定义键、过期项和口令，不把进程值落盘，旧键按名称提示，禁止键/重复/冲突/Git 不安全写前拒绝），并通过既有 `install` 入口仅在 Maven 输入变化时重装，保留快速 JAR 复用，不 `git pull`、不升级依赖、不启动服务。
+> 若当前处于初始化器装配的多组件项目，请使用业务仓库根目录的 `scripts/dev.ps1` / `scripts/dev.sh`。当显式设置了 `APP_ENV_FILE` 时，脚本沿用外部配置文件，不再执行 `setup` 或 `update`。私有环境文件不得提交到 Git。
 
-也可直接执行 `start local`（后台）或 `run local`（前台）。独立 Git 检出缺少任一环境文件或存在 `.startup/setup-local.pending` 时会自动继续初始化；已有三套文件且无待完成标记时仅做安全补齐与校验，不重装依赖。失败后修正问题，重试原命令。已装配的项目使用根入口。设置了 `APP_ENV_FILE` 时沿用外部配置，不能执行 `setup` 或 `update`。测试、生产及 `restart` 不触发向导。
+## 日常命令与容器构建
 
-## 本地开发
+| 操作 | Linux | Windows |
+| --- | --- | --- |
+| 安装依赖与编译 | `bash service.sh install` | `./service.ps1 install` |
+| 完整校验与测试 | `bash service.sh verify` | `./service.ps1 verify` |
+| 前台运行 / 后台启动 | `bash service.sh run local` / `start local` | `./service.ps1 run local` / `start local` |
+| 状态查看 / 停止服务 | `bash service.sh status` / `stop` | `./service.ps1 status` / `stop` |
+| 生产打包（跳过测试） | `bash service.sh build production` | `./service.ps1 build production` |
 
-在本工程目录执行以下命令。Windows 请将 `bash service.sh` 换为 `./service.ps1`。
+无需在宿主机预编译 JAR，可直接从源码构建并运行生产配置的隔离容器实例：
 
 ```bash
-bash service.sh install
-bash service.sh verify
-bash service.sh build production
-bash service.sh start local
-bash service.sh status
-bash service.sh stop
+docker build -t java-service-template:local .
+docker compose up -d --build
 ```
 
-默认端口 15013，健康路径 `/health`。仅 local 提供 `/api/example/greeting?name=Ada` 和 `/v3/api-docs`。
+## 文档导航
 
-源码可直接执行 `docker build -t java-service-template:local .`，也可在端口空闲时用 `docker compose up -d --build` 启动生产配置的隔离实例。无需现有 JAR、Git 标签或业务清单。
-
-`build` 跳过测试。原生包、环境变量、日志和生产预检见 [运行说明](docs/operations.md)。从业务标签打包和回退见 [交付流程](docs/delivery.md)。已执行的检查见 [工程状态](docs/STATUS.md)。
+- [文档入口](docs/README.md)
+- [初始化指南](docs/initialization.md)
+- [能力选择](docs/feature-selection.md)
+- [开发指南](docs/development.md)
+- [运行说明](docs/operations.md)
+- [交付流程](docs/delivery.md)
+- [工程状态](docs/STATUS.md)
+- [开发协作规则](AGENTS.md)

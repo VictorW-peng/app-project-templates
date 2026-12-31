@@ -1,157 +1,120 @@
 # Python 后端模板使用指南
 
-本目录是 FastAPI 后端模板源码，包含配置、PostgreSQL/Oracle、调度、
-日志、指标、健康检查以及认证会话链路和运行时状态参考。
-数据库开发必须遵循
-[`PostgreSQL 数据库使用规范 v1.1`](../../standards/database/postgresql-database-standard-v1.1.md)。
-双数据库代码还必须遵循
-[`PostgreSQL 与 Oracle 数据库兼容标准`](standards/database-compatibility-standard.md)。
+本目录是 FastAPI 应用后端源码模板，内置配置管理、PostgreSQL/Oracle 数据访问、定时调度、结构化日志、Prometheus 指标、健康检查以及认证会话链路和运行时状态参考。数据库开发遵循 [`PostgreSQL 数据库使用规范 v1.1`](../../standards/database/postgresql-database-standard-v1.1.md) 与 [`PostgreSQL 与 Oracle 数据库兼容标准`](standards/database-compatibility-standard.md)。
 
 ## 1. 架构与目录
 
 ```text
 src/app/
-├── api/             HTTP 路由、schema 和错误映射
-├── bootstrap/       唯一 Composition Root 和 AppState
+├── api/             HTTP 路由、schema 与错误映射
+├── bootstrap/       唯一 Composition Root 与 AppState
 ├── core/            配置与应用生命周期
-├── db/              Engine、Session 和 ORM 模型
+├── db/              Engine、Session、ORM 模型与受控迁移资源
 ├── sql/             按语句名组织的外部 SQL 文件
-├── system/          认证、会话与用户权限服务
+├── system/          认证、会话、用户权限与选配接入服务
 ├── repositories/    数据访问层
 ├── scheduler/       APScheduler 封装
-└── observability/   日志、HTTP 指标和 Prometheus
-tests/               unit、integration 和 smoke 测试
+└── observability/   结构化日志、HTTP 指标与 Prometheus
+tests/               unit、integration 与 smoke 测试
 ```
 
-依赖方向固定为 `API -> AppState -> Repository/Service -> Database`。共享
-Engine、Session factory、Repository 和 Scheduler 只在 `bootstrap/` 创建并注入。
+依赖方向固定为 `API -> AppState -> Repository/Service -> Database`。共享 Engine、Session factory、Repository 与 Scheduler 仅在 `src/app/bootstrap/` 中创建并注入。
 
-复杂查询可以使用 `db/sql_mapper.py` 将 SQL 独立放在 `src/app/sql/`，通过
-`-- name: system.user.list` 注册语句名，再由 Repository 调用 `fetch_all`、`fetch_one` 或
-`execute`。值参数使用 `:param` 绑定，Mapper 不管理事务；完整约定见
-[`SQL Mapper 约定`](standards/sql-mapper.md)。简单查询继续使用 SQLAlchemy 表达式，避免为了外置
-SQL 而引入不必要的动态模板。
+复杂查询可通过 `db/sql_mapper.py` 将 SQL 外置到 `src/app/sql/`，以 `-- name: system.user.list` 注册语句名，由 Repository 调用 `fetch_all`、`fetch_one` 或 `execute`；值参数统一使用 `:param` 绑定，Mapper 不管理事务（完整规则见 [`SQL Mapper 约定`](standards/sql-mapper.md)）。简单查询继续使用 SQLAlchemy 表达式。
 
 ## 2. 环境与配置
 
-环境只允许 `local`、`test` 和 `production`：
+环境仅允许 `local`、`test`、`production`。配置项统一在 `startup.json` 声明（开发样例见 `.env.example`），命令与进程 `APP_ENV` 须保持一致，按“进程显式值 > 当前环境私有文件 > 声明安全默认值”生效；生产环境仅读取进程注入或显式指定的 `APP_ENV_FILE`，私有文件不得提交或打包。原生包的依赖交付模式默认 `wheels`，进程变量 `BACKEND_DEPENDENCY_MODE` 优先于可选的 `build.env`。
 
-配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
-原生包的依赖交付方式默认 wheels，进程中的 BACKEND_DEPENDENCY_MODE 优先于可选的 `build.env`。
-
-生产运行所需的真实配置由仓库外的交付项目或目标运行环境注入。本源码仓库不规定其
-文件名和目录，也不保存真实凭据。
-
-PostgreSQL 连接分开提供 DATABASE_TYPE、DATABASE_HOST、DATABASE_PORT、DATABASE_NAME、DATABASE_USERNAME、DATABASE_PASSWORD 和 DATABASE_SSL_MODE。口令按原值传入，无需 URL 编码。TLS 可选 disable、prefer、require、verify-ca、verify-full。两种验证模式还需提供容器或原生进程可读的 DATABASE_SSL_ROOT_CERT。
-Oracle 选择 DATABASE_TYPE=oracle，并提供 DATABASE_SERVICE_NAME 与 DATABASE_SCHEMA。PostgreSQL 固定 app。
-新版 PostgreSQL 由[受控入口](startup.md)执行审阅后的修订。Oracle 用户、tablespace 和结构变更仍由外部 DBA/SQL 流程负责。密码、Token、
-钱包和真实数据库连接不得提交。
-
-系统管理依赖的表、索引、软删除约定和 PostgreSQL/Oracle 差异见
-[`系统管理数据库契约`](database/system-management-schema-contract.md)。
-可供 DBA 审核执行的初始化结构脚本和种子模板见
-[`数据库初始化目录`](database/README.md)。这些 SQL 不会被应用、安装、启动、构建或发布脚本自动执行。
+- **PostgreSQL 连接**：使用独立字段 `DATABASE_TYPE`、`DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_USERNAME`、`DATABASE_PASSWORD` 与 `DATABASE_SSL_MODE`（口令传原值，无需 URL 编码；schema 固定为 `app`）。TLS 支持 `disable`、`prefer`、`require`、`verify-ca`、`verify-full`，后两种验证模式需额外提供可读的 `DATABASE_SSL_ROOT_CERT`。
+- **Oracle 连接**：设置 `DATABASE_TYPE=oracle`，并提供 `DATABASE_SERVICE_NAME` 与 `DATABASE_SCHEMA`。
+- **迁移与 DBA 边界**：PostgreSQL 主库通过 [受控入口](startup.md) 执行经审核的 Alembic 修订；Oracle 用户、表空间与结构变更由外部 DBA 负责。表结构与兼容契约见 [`系统管理数据库契约`](database/system-management-schema-contract.md)，手工 DBA 脚本见 [`数据库初始化目录`](database/README.md)（不会被应用、安装、启动、构建或发布脚本自动执行）。
 
 ## 3. HTTP 契约
 
 | 路径 | 用途 |
 | --- | --- |
-| `POST /api/auth/login` | 用账号和密码登录，签发网页 Cookie 或 API Bearer |
-| `GET /api/auth/me` | 获取当前用户、角色与权限 |
-| `POST /api/auth/logout` | 撤销当前令牌 |
-| `PUT /api/auth/password` | 修改当前用户密码 |
+| `POST /api/auth/login` | 账号密码登录，网页签发 HttpOnly Cookie，API 返回 Bearer |
+| `GET /api/auth/me` | 复核当前登录并返回用户、角色、权限与剩余秒数 |
+| `POST /api/auth/logout` | 撤销本次登录（网页同时清除 Cookie） |
+| `PUT /api/auth/password` | 校验旧密码并修改当前用户密码 |
 | `GET/POST /api/admin/members` | 成员列表、开通成员（必选角色） |
 | `GET /api/admin/members/role-options` | 分页获取可分配角色 |
 | `PUT /api/admin/members/{id}/roles`、`/status` | 整组替换角色、启停成员 |
 | `GET/POST /api/admin/roles` | 角色列表、创建普通角色 |
 | `GET /api/admin/permissions`、`PUT /api/admin/roles/{id}/permissions` | 可配置业务权限、整组替换权限 |
-| `GET /api/business/example` | 按 `business:example:query` 校验只读台账 |
+| `GET /api/business/example` | 校验 `business:example:query` 的只读工装台账 |
 | `/api/demo/states` | 可替换的运行时状态参考链路 |
-| `/health/liveness` | 进程存活检查 |
-| `/health/readiness` | 使用共享 Engine 检查数据库 |
-| `/metrics` | Prometheus 指标，可通过配置调整 |
+| `/health/liveness` | 进程存活探针 |
+| `/health/readiness` | 使用共享 Engine 校验数据库就绪 |
+| `/metrics` | Prometheus 指标端点 |
 | `/internal/*` | 内部运维接口 |
-| `/docs` | OpenAPI 界面 |
+| `/docs` | OpenAPI 交互文档 |
 
-登录 JSON 只接受两个必填字段，`username` 为 1–64 个字符，`password` 非全空白、8–256 个字符且最多 72 个 UTF-8 字节。输入无效或多余返回 400 `invalid_request`，错密或停用账号返回 401 `invalid_credentials`。有效账号连续错密 5 次后锁定 10 分钟，锁定期间返回 403 `account_locked`。登录成功清零。
+- **认证规则**：登录 JSON 仅接受 `username`（`1–64` 字符）与 `password`（非全空白、`8–256` 字符且不超过 `72` UTF-8 字节），多余或非法字段返回 `400 invalid_request`，错密或停用返回 `401 invalid_credentials`；有效账号连续错密 5 次锁定 10 分钟并返回 `403 account_locked`，登录成功清零。网页登录与 Cookie 写请求须携带单一精确 `Origin` 与 `X-App-Client: browser`，返回 `user` 与 `expires_in`；API 登录不携带网页头/Origin/Cookie，另返回 `access_token` 与 `token_type`。两种登录均禁止传 `Authorization`，混合凭据直接拒绝。退出与改密返回 `204`；停用撤销全部登录且重新启用不恢复。
 
-网页登录与 Cookie 写请求须有单一精确 Origin 和 `X-App-Client: browser`。登录与 me 只返回 `user` 和 `expires_in`（剩余整秒）。API 登录不传 Origin、网页标记和应用 Cookie，另得 `access_token` 和 `token_type`（Bearer），后续传 `Authorization: Bearer <token>`。两种登录均不传 Authorization。混合凭据拒绝。退出和改密成功返回 204。停用撤销所有登录，启用后需重登。
-
-| 设置 | 取值 |
+| 配置项 | 说明 |
 | --- | --- |
-| `AUTH_EXPIRE_MINUTES` | 新登录的固定期限，默认 4320 分钟。恢复和改权不延长，剩余不足一秒视为失效。 |
-| `AUTH_COOKIE_PERSISTENT` | 默认 true。共享终端设 false 省略持久化时间，交接仍须主动退出。 |
-| `AUTH_COOKIE_PATH` | 浏览器所见 API 前缀，默认 `/api`。主机 Cookie 名由 `app_session_`、服务名、下划线、环境组成，HttpOnly、SameSite=Lax，生产启用 Secure。 |
-| `AUTH_WEB_ORIGINS` | 英文逗号分隔的精确来源。local 默认允许 15010 的 localhost 和 127.0.0.1。生产须由环境注入 HTTPS 来源，缺失拒绝启动。 |
+| `AUTH_EXPIRE_MINUTES` | 新登录固定有效期，默认 `4320` 分钟（72 小时），恢复与改权均不续期 |
+| `AUTH_COOKIE_PERSISTENT` | 默认 `true`；共享终端设为 `false` 省略持久化时间（交接仍须主动退出） |
+| `AUTH_COOKIE_PATH` | 浏览器可见 API 前缀，默认 `/api`；Cookie 名为 `app_session_<APP_NAME>_<APP_ENV>`（`HttpOnly`、`SameSite=Lax`，生产启用 `Secure`） |
+| `AUTH_WEB_ORIGINS` | 逗号分隔的精确网页源；`local` 默认允许 `15010` 的 `localhost` 与 `127.0.0.1`，生产必须注入 HTTPS 来源否则拒绝启动 |
 
-管理列表按 id 升序，`pageNum`、`pageSize` 默认 1、10，每页最多 100 项。新账号和显示名、角色名称均为 1–30 字符。仅首管可分配成员管理、角色管理两种只读角色。内置 admin 不可分配，禁止修改本人或首管的角色与状态。普通角色可获授台账查看权，开启助手后还可选择使用助手。角色与权限的整组替换可传空数组清空。服务端逐次检查权限，撤权立即影响下一次请求。
-
-管理操作的目标路径仅接受正整数字符串。退出必须使用空正文。携带 Origin 时须单一且精确匹配，纯 API 请求可省略。
-
-管理与台账成功返回 `code,msg,data` 或 `code,msg,rows,total`。失败返回 `code,msg,errorCode`，code 等于 HTTP 状态。认证错误沿用 `error.code/message/details`。排查用 `X-Request-ID` 关联审计，勿发送敏感值。
-
-业务 API 前缀由 `APP_API_PREFIX` 控制，默认为 `/api`。只有外部运行环境设置
-`APP_STATIC_DIR` 时，后端才会托管前端静态文件和 SPA 回退；本地开发不需要设置。
+- **管理与错误格式**：列表按 `id` 升序，`pageNum`/`pageSize` 默认 `1`/`10`（单页最多 `100`）；账号、显示名与角色名均为 `1–30` 字符。仅首管可分配内置的成员管理、角色管理只读角色；`admin` 不可分配，禁止修改本人或首管的角色与状态。管理接口路径 ID 仅接受正整数字符串，退出要求空正文。管理与台账成功返回 `{code, msg, data}` 或 `{code, msg, rows, total}`，失败返回 `{code, msg, errorCode}`（`code` 等于 HTTP 状态码）；认证错误沿用 `{error: {code, message, details}}`。排查时使用 `X-Request-ID` 关联审计日志。
+- **前缀与静态托管**：业务 API 前缀由 `APP_API_PREFIX` 控制（默认 `/api`）。仅当外部运行环境设置 `APP_STATIC_DIR` 时后端才托管前端静态文件与 SPA 回退，本地开发无需设置。
 
 ### 按需接入芯境
 
-默认 `AUTH_LOGIN_MODE=local` 不挂首跳或关联操作。选装时先按[双库说明](database/README.md#芯境选配)完成增量与首管确认。将部署模式固定为 `xinjing`。local 保留本地登录，test 和 production 仅放行 `XJ_LOCAL_MEMBER_IDS` 中有本地口令的成员（逗号分隔 ID，默认空），网页、Bearer 和改密同限。主动关闭 `XJ_ENTRY_ENABLED` 仍保留限制和成员管理。
+默认 `AUTH_LOGIN_MODE=local`，不挂载首跳与关联路由。选用芯境登录前，先按 [双库说明](database/README.md#芯境选配) 完成结构增量与首管通道确认，再固定部署模式为 `xinjing`：`local` 保留本地登录，`test` 与 `production` 仅放行 `XJ_LOCAL_MEMBER_IDS`（逗号分隔 ID，默认空）中有本地口令的成员（网页、Bearer 与改密同受限）。关闭 `XJ_ENTRY_ENABLED` 时上述限制与成员关联管理仍保留。
 
-启用 `XJ_ENTRY_ENABLED=true` 前，按应用和环境绑定 `XJ_PUBLIC_KEY_FILE`（只读 RSA 公钥 PEM，至少 2048 位）、`XJ_KID`、`XJ_AUDIENCE` 和 `XJ_RESOURCE_CODE`。容器部署需从运行环境传入模式与这些值，在容器内只读挂载公钥。配置缺失或公钥不可用时拒绝启动。签名私钥不得交给应用。更新后从锁文件重新 install。
+启用 `XJ_ENTRY_ENABLED=true` 前，按应用与环境配置 `XJ_PUBLIC_KEY_FILE`（只读 RSA 公钥 PEM，至少 2048 位）、`XJ_KID`、`XJ_AUDIENCE` 与 `XJ_RESOURCE_CODE`（容器部署须只读挂载公钥）；配置缺失或公钥无效会阻断启动，签名私钥不得交给应用。
 
-- 新标签导航到站点基址下的 `api/xinjing/entry`。仅接受一个 `xj_token`（最多 8192 字符），本机校验 RS256、类型、签发方、受众、资源、时间及主体。代理剥离站点前缀，`/tools/` 配置 `AUTH_COOKIE_PATH=/tools/api`。入口从首个代理起禁记查询串、原始 URL 和凭据，禁用预取与缓存，留至少 16 KiB 的请求行和常规请求头空间。上游故障转向固定 `login#xj-error`，避免带查询回退到前端。所有落地页使用 no-store 和 no-referrer。
-- `XJ_FIRST_VISIT=pending` 仅登记。管理员在成员页核实完整主体后，提交 `pending_id`、`expected_sub` 与新成员的显示名和普通角色，或提交同一身份与已有本地成员 ID。错配或重复关联返回 409。预关联改传 `sub`。`prelinked` 拒绝陌生主体且不登记。`base_role` 仅为未关联人员一次性授予 `XJ_BASE_ROLE_KEY` 指定的有效普通角色。接入时新本地账号禁用 `xj-` 前缀。
-- 再次获准进入时先撤旧次，再签发原应用 Cookie，303 跳转到 `app#xj-entered`。未获准时保留旧次，进入隔离的 `login#xj-pending`、`#xj-denied`、`#xj-disabled` 或 `#xj-error`。页面不恢复旧登录。纯芯境成员不能验密或改密。已有成员关联不改变原授权、数据和会话归属。
-
-首跳和预关联的 `sub` 按[模板存储边界](database/README.md#芯境选配)限制为 1–1024 个 UTF-8 字节，无 NUL 和首尾空白。非法主体首跳落到 `#xj-error`，预关联返回 400，均不登记。`expected_sub` 与锁定的待授权主体按原文精确比对，不修剪、不截断，错配返回 409。
+- **首跳与校验**：新标签页导航到 `<站点基址>/api/xinjing/entry`，仅接受单个 `xj_token`（最多 `8192` 字符），本机校验 RS256 签名、类型、签发方、受众、资源、有效期及主体。网关剥离站点前缀（如 `/tools/` 对应 `AUTH_COOKIE_PATH=/tools/api`），从首个代理起禁记查询串、原始 URL 与凭据，禁用预取与缓存，并留足至少 `16 KiB` 请求行与头空间；上游故障重定向至固定 `login#xj-error`，所有落地页响应 `no-store` 与 `no-referrer`。
+- **首访策略**：`XJ_FIRST_VISIT=pending` 仅登记待授权，管理员核实完整主体后提交 `pending_id`、`expected_sub` 与新成员信息（或已有本地成员 ID），错配或重复关联返回 `409`（预关联提交 `sub`）；`prelinked` 拒绝陌生主体且不登记；`base_role` 仅为未关联人员一次性授予 `XJ_BASE_ROLE_KEY` 指定的有效普通角色。接入后新建本地账号禁止使用 `xj-` 前缀。
+- **落地行为**：获准进入时先撤销旧会话再签发应用 Cookie，303 跳转至 `app#xj-entered`；未获准时保留旧会话并进入隔离的 `login#xj-pending`、`#xj-denied`、`#xj-disabled` 或 `#xj-error`。纯芯境成员不可密码登录或改密；已有成员关联不改变原有权限与历史归属。
+- **主体长度边界**：首跳与预关联的 `sub` 按 [模板存储边界](database/README.md#芯境选配) 限制为 `1–1024` UTF-8 字节且无 NUL 和首尾空白，非法输入不登记；`expected_sub` 按原文精确比对，不修剪、不截断。
 
 ### 按需接入助手
 
-默认 `AGENT_BRIDGE_ENABLED=false`，关闭时没有内部路由或助手目录项。选用助手时按[服务间契约](../../standards/agent-access-v1.md)配置。先由 DBA 核对[首建或追加输入](database/README.md)，再启用。
+默认 `AGENT_BRIDGE_ENABLED=false`，关闭时不注册内部路由或助手权限项。选用助手时按 [服务间契约](../../standards/agent-access-v1.md) 配置，并先由 DBA 核对 [首建或追加输入](database/README.md)：
 
-- 应用端设置 `AGENT_BRIDGE_ENABLED=true`，`AGENT_BRIDGE_APP_ID` 等于显式 `AGENT_ID`。双方按应用和环境独立注入 `AGENT_BRIDGE_TOKEN`，禁止复用其他密钥。缺少绑定或令牌时拒绝启用。Agent 先检查内部目标所属运行域，适配层仅发送部署指定值，用户、模型和业务参数均不能覆盖。
-- Agent 的 `APP_ENV` 与 `APP_ENV` 一致，`AGENT_BRIDGE_COOKIE_NAME` 等于 `app_session_<APP_NAME>_<APP_ENV>`，`AGENT_BRIDGE_BASE_URL` 为固定后端源（本机 15012）。生产只走受控内网 HTTPS。站点根路径和子路径均优先代理助手，隔离内部路径、服务头与 MCP，关闭缓存和重定向。
-- 内部只接收 `POST /api/internal/agent/v1/` 下的 `resolve`、`decide`、`tooling/in-use`，不在 OpenAPI 中公开。首次按原方法和单一凭据解析，之后仅按原登录引用重查成员和当前授权。助手需 `business:agent:use`，复用和取数还需 `business:example:query`。只返回在用工装的编号和名称。不可核验时返回 503，不交付数据。
+- 应用端设置 `AGENT_BRIDGE_ENABLED=true`，`AGENT_BRIDGE_APP_ID` 与 Agent 的显式 `AGENT_ID` 精确一致；双方按应用与环境独立注入 `AGENT_BRIDGE_TOKEN`（禁止复用其他密钥），缺失则拒绝启用。外部绑定值仅来自部署配置，不接受用户、模型或业务参数覆盖。
+- Agent 端的 `APP_ENV` 与应用端一致，`AGENT_BRIDGE_COOKIE_NAME` 为 `app_session_<APP_NAME>_<APP_ENV>`，`AGENT_BRIDGE_BASE_URL` 指向固定后端源（本机 `15012`，生产走受控内网 HTTPS）。网关须优先代理助手路径，隔离内部路径、服务头与 MCP，并关闭缓存与重定向。
+- 内部仅开放 `POST /api/internal/agent/v1/{resolve,decide,tooling/in-use}`（不进入公开 OpenAPI）。首次按原始方法与单一凭据解析，后续仅凭原登录引用实时复核成员与权限：使用助手需 `business:agent:use`，复用与取数另需 `business:example:query`，取数仅返回在用工装的 `id` 与 `name`，无法复核时返回 `503`。
 
-### 导出与联验
+### OpenAPI 导出与前后端联验
 
-向 React 交付应用契约时，从后端工程根用已安装的环境执行下列命令，将输出放入本次独立临时目录。
+向 React 前端交付接口契约时，在后端根目录用已安装环境导出到临时目录：
 
 ```bash
 uv run python scripts/export_openapi.py --scope application --output <输出路径>
 uv run python scripts/export_openapi.py --scope xinjing --output <选配输出路径>
 ```
 
-选配文件从真实路由单独导出两条路径、三个操作，无需公钥或数据库。首跳使用浏览器导航，前端 API 类型只需成员页的 GET/POST。
+Windows 使用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。`--scope application` 仅导出 12 条路径、14 个操作（server 为 `/api`）；`--scope xinjing` 单独导出 2 条路径、3 个管理操作（无需公钥或数据库）；省略 `--scope` 则导出全量文档。在前端将 `OPENAPI_SOURCE` 指向导出文件的绝对路径后，运行 `npm run api:sync` 与 `npm run api:check`。
 
-Windows 使用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。应用模式只导出 12 条路径、14 个操作，server 为 `/api`。在派生前端显式将 `OPENAPI_SOURCE` 设为该文件绝对路径，再执行 `npm run api:sync` 与 `npm run api:check`。省略 scope 导出全量文档，包含本地演示等额外路由。契约变化先同步 [公共认证契约](../../standards/auth-contract.md)并先写失败测试。
-
-本机联验前由 DBA 准备专用环境并注入连接，前端 `API_PROXY_TARGET=http://127.0.0.1:15012`。在后端和前端各自目录依次用 `.\service.ps1 start local`，从 15010 打开网页。部署在 `/tools/` 时设 `PUBLIC_PATH=/tools/`、`AUTH_COOKIE_PATH=/tools/api`，代理将 `/tools/api` 送达后端 `/api` 并保留来源、认证标记、Cookie、Set-Cookie、Authorization 和请求 ID。核验登录、角色授权、成员访问、撤权及退出，再逆序用 `.\service.ps1 stop` 停服。
+本机联验前先准备好专用数据库，前端设置 `API_PROXY_TARGET=http://127.0.0.1:15012`，在后端与前端目录依次启动 `start local` 并从 `15010` 访问。子路径部署（如 `/tools/`）同步设置 `PUBLIC_PATH=/tools/` 与 `AUTH_COOKIE_PATH=/tools/api`，确保代理完整透传 `Origin`、`X-App-Client`、`Cookie`、`Set-Cookie`、`Authorization` 与 `X-Request-ID`。
 
 ## 4. 安装、验证与启停
 
-check local 只核对配置和依赖，无数据库连接。驱动按独立字段组装，口令使用原值。
-
-Linux 需要 Python 3.13.x、uv、Bash、flock、setsid、ps、curl 和可读的 /proc。Windows 原生使用 [PowerShell 指南](../scripts/windows/README.md) 的 `.\service.ps1` 和 .venv-windows/。Linux 使用 .venv/，两套环境分别安装。Windows 挂载盘不支持 Linux 链接时，使用独立 Linux 目录。
+Linux 需要 Python 3.13.x、uv、Bash、`flock`、`setsid`、`ps`、`curl`、`cmp` 与可读的 `/proc`；Windows 原生使用 [PowerShell 指南](../scripts/windows/README.md) 中的 `.\service.ps1` 与 `.venv-windows/`（Linux 使用 `.venv/`，两套环境各自独立维护）。
 
 ```bash
 bash service.sh install
 bash service.sh verify
 bash service.sh run local
-# 结束前台调试，再进行后台操作
+# 结束前台调试后再使用后台命令
 bash service.sh start test
 bash service.sh status
 bash service.sh logs
-# Ctrl+C 退出日志跟随后继续
+# Ctrl+C 仅退出日志跟踪
 bash service.sh restart local
 bash service.sh stop
 ```
 
-安装从锁定依赖导出带哈希的需求并按受控源同步。verify 检查安装记录和依赖声明，再运行 Ruff、pytest 和对应平台控制器契约。模板维护时还会单独运行 tests-template。clean 只清理构建和检查输出，保留依赖、运行记录、日志和配置。
-
-命令与进程 APP_ENV 冲突即停止。启动以 /health/readiness 返回 200 为准。数据库不可用时 /health/liveness 仍可存活，就绪接口返回 503。失败时检查日志与进程记录，不手工杀进程。
-
-升级后首次使用先执行 install。安装在本机虚拟环境内保留受控依赖输入的副本，后续逐项比对。Linux 需要 cmp。旧版安装回执不再使用。
+- `check local` 仅校验配置与依赖，不连接数据库。
+- `install` 按锁定依赖导出带哈希的需求并从受控源同步，同时在虚拟环境内保存受控依赖输入快照供后续比对；`verify` 校验锁一致性并运行 Ruff、pytest 与对应平台控制器契约（模板维护另跑 `tests-template`）；`clean` 仅清理构建与检查输出，保留依赖、运行记录、日志与配置。
+- 命令与进程 `APP_ENV` 冲突会立即中止。后台启动以 `/health/readiness` 返回 `200` 为就绪标准（数据库不可用时 `/health/liveness` 仍存活，readiness 返回 `503`），异常请排查日志与进程记录，切勿手工强杀进程。
 
 ## 5. 原生构建与运行
 
@@ -160,26 +123,28 @@ bash service.sh build production
 BACKEND_DEPENDENCY_MODE=index bash service.sh build test
 ```
 
-build 默认 production，检查依赖状态后生成 dist/，不运行测试。产物含源码、锁、对应的标准配置、Linux 入口和 requirements.txt，排除 DBA 输入、测试和私有覆盖文件。
+`build` 默认构建 `production`，校验依赖状态后生成 `dist/`（不运行测试），包含运行源码、锁文件、标准配置、Linux 入口与 `requirements.txt`，排除 DBA 输入、测试与私有环境文件：
 
-- 默认 wheels。构建机另需自带 pip 的 Python 3.13，Windows 使用 PATH 中的基础解释器，Linux 可用 PYTHON_BIN 指定。目标为 Linux x86_64 和 CPython 3.13，安装只从包内 wheels/ 获取锁定依赖。离线目标须预装 Python、uv 和上述系统工具。
-- index 只附带锁定需求，安装需连接已配置的依赖源。进程中的 BACKEND_DEPENDENCY_MODE 优先。
+- `wheels`（默认）：打包机需具备自带 `pip` 的 Python 3.13（Linux 可通过 `PYTHON_BIN` 指定），面向 Linux `x86_64` / CPython 3.13 收集离线 wheels，目标机无需联网源，仅需预装 Python 3.13、uv 与系统基础工具；
+- `index`：仅附带锁定依赖清单，目标机安装时从受控依赖源拉取。
 
-从源码或生产原生包执行下列命令。源码安装需要依赖源。check 校验配置、依赖和数据库驱动，不连接数据库或启动调度器。前台运行和后台启动二选一。
+在源码或解压后的生产原生包目录按顺序执行（`check` 不连库也不启动调度器）：
 
 ```bash
 bash service.sh install production
 bash service.sh check production
-bash service.sh run production
-# 也可使用 bash service.sh start production
+bash service.sh run production   # 或 bash service.sh start production
 ```
 
 ## 6. 容器与发布
 
-开发 Compose 选用 development 阶段，设置 APP_ENV=local、APP_CONTAINER=1、SERVER_HOST=0.0.0.0，端口仅发布到宿主回环。只挂本组件 .env.local 到 /run/config/local.env 并以 APP_ENV_FILE 选中。仅文件给出的数据库回环地址转换为 host.docker.internal，显式进程值优先，空值会阻断启动。常驻目标目录 /app/.startup/targets 只读，首次核准与重绑在专用短动作中另加 -f compose.prepare.yaml。实际容器路由须单独核准。
+- **开发容器阶段**：多组件开发 Compose 选用 `Dockerfile` 的 `development` 阶段，设置 `APP_ENV=local`、`APP_CONTAINER=1`、`SERVER_HOST=0.0.0.0`（仅发布至宿主回环），将本组件 `.env.local` 只读挂载到 `/run/config/local.env` 并由 `APP_ENV_FILE` 选中。仅来自文件的数据库回环地址会映射为 `host.docker.internal`（显式进程值优先，空值阻断启动）。常驻目标目录 `/app/.startup/targets` 保持只读，首次核准或重绑在专用短任务中追加 `-f compose.prepare.yaml`。启动前会运行 `scripts/check_config.py local` 校验配置与驱动。
+- **生产镜像构建与运行**：默认构建与本工程 `compose.yaml` 使用 `runtime` 阶段（按 `uv.lock` 安装运行依赖，不依赖宿主 `dist/` 或 `wheels/`），必须注入 HTTPS 的 `AUTH_WEB_ORIGINS` 与数据库连接字段（Oracle 另配 `DATABASE_SCHEMA`）：
 
-开发入口拒绝空连接与公开占位口令，启动前运行 `scripts/check_config.py local`。此检查只验证配置与驱动，数据库连通性另看就绪接口。默认构建和本工程 `compose.yaml` 仍使用生产阶段 `runtime`，必须注入 HTTPS 的 `AUTH_WEB_ORIGINS` 和数据库连接。
+```bash
+docker build -t python-backend:local .
+docker compose --env-file /dev/null run --rm --no-deps app python scripts/check_config.py production
+docker compose --env-file /dev/null up -d --build
+```
 
-本地执行 `docker build -t python-backend:local .`。镜像按 uv.lock 安装运行依赖，不依赖宿主机的 dist/ 或 wheels/。启动前注入 数据库连接字段，Oracle 同时配置 DATABASE_SCHEMA。使用 `docker compose --env-file /dev/null run --rm --no-deps app python scripts/check_config.py production` 预检，再执行 `docker compose --env-file /dev/null up -d --build`。容器监听 0.0.0.0:15012，默认只向宿主回环地址映射。
-
-生产不启用自动重载。多实例部署前确定唯一的调度任务执行实例，其他实例注入 SCHEDULER_ENABLED=false。本地 Compose 默认关闭调度。正式发布按 [交付说明](delivery.md) 从标签生成原生包或镜像。迁移前用原版本脚本确认并停止旧实例，保留旧程序和配置。核对外部目录复制任务并切换到版本化交付物，禁止直接覆盖运行目录或修改业务数据。
+容器监听 `0.0.0.0:15012`，默认仅映射宿主回环。生产关闭自动重载；多实例部署须指定唯一的定时任务主实例，其余实例设置 `SCHEDULER_ENABLED=false`（本地 Compose 默认关闭调度）。正式标签发布、离线导入与回退步骤见 [交付说明](delivery.md)。

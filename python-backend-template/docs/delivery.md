@@ -1,10 +1,10 @@
 # 源码构建与正式交付
 
-以下命令在本程序目录执行。Windows 原生入口见 [Windows 运维](../scripts/windows/README.md)。源码可独立复制。构建主机需要能取得基础镜像和项目配置的依赖，运行容器不在启动时安装依赖。
+以下命令均在 Python 后端工程根目录执行。Windows 原生入口见 [Windows 运维说明](../scripts/windows/README.md)。源码可独立复制；构建主机需具备基础镜像与项目依赖源访问能力，运行容器不在启动时安装依赖。
 
 ## 当前源码直接构建
 
-```sh
+```bash
 docker build -t example:local .
 docker compose up -d --build
 docker compose ps
@@ -12,13 +12,13 @@ docker compose logs -f
 docker compose down
 ```
 
-上面前两行是两种选择。第一行用当前目录生成镜像，第二行按本地 compose.yaml 构建并启动。无需 .git、业务清单、已有 dist 或宿主编译环境。修改了应用源码但未提交时，本地镜像仍包含这些改动。`example:local` 是镜像标签。只在本项目的独立 Compose 实例执行 down。
+`docker build` 直接从当前工作区构建镜像，`docker compose up -d --build` 会按本地 `compose.yaml` 构建并启动隔离实例。两者均无需 `.git`、`application.json`、预打包 `dist/` 或宿主机 Python 环境，且包含当前未提交改动。执行 `down` 时请确保处于本工程目录。
 
-应用端口 15012，探针 /health/readiness。预先通过环境注入 数据库分字段配置。按[首次启动与数据库交付](startup.md)投递生产目标和权限。默认只读校验。原生包用 Python 3.13 和 uv。默认收集 Linux x86_64 离线 wheels，打包机需要 Python 3.13 和 pip。index 模式的目标机需有可用依赖源。启用多副本前明确调度职责。
+应用默认监听端口 `15012`，就绪探针为 `/health/readiness`。运行前请注入分字段数据库配置，并按 [首次启动与数据库交付](startup.md) 投递生产核准目标与权限（生产默认只读校验）。原生打包使用 Python 3.13 与 uv，默认收集 Linux `x86_64` 离线 wheels（打包机需具备 Python 3.13 与 `pip`）；`index` 模式由目标机从受控源安装。启用多副本前请明确唯一调度实例。
 
-## Linux 运行
+## Linux 原生命令
 
-需要 Bash、flock、setsid、ps、curl、awk 及 GNU 核心工具。执行 `bash service.sh` 查看命令。安装、构建、验证、清理时先停服，构建不隐式执行测试。
+Linux 原生脚本需要 Bash、`flock`、`setsid`、`ps`、`curl`、`awk` 及 GNU 核心工具，直接执行 `bash service.sh` 可查看全部子命令。安装、构建、验证与清理前请先停服，`build` 不隐式运行测试：
 
 ```bash
 bash service.sh install
@@ -27,13 +27,13 @@ bash service.sh build production
 bash service.sh run local
 ```
 
-前台 run 用 Ctrl+C 停止。后台依次用 `bash service.sh start test`、`status`、`logs`、`restart local`、`stop`，每个动作都通过同一入口。logs 跟随最近 100 行，退出跟随不影响后台进程。身份不符时保留 .runtime 供排查。确认停止后用 `bash service.sh clean` 清理构建输出。
+前台 `run` 按 Ctrl+C 停止；后台管理依次使用 `start`、`status`、`logs`（跟随最近 100 行，Ctrl+C 仅退出跟踪）、`restart` 与 `stop`。进程身份核验不符时会保留 `.runtime/` 供排查；确认停服后可执行 `bash service.sh clean` 清理构建输出。
 
-配置随 `startup.json` 声明。开发可复制 `.env.example` 到 `.env.local`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
+环境配置由 `startup.json` 声明（开发样例见 `.env.example`），命令与进程 `APP_ENV` 须一致，按“进程显式值 > 当前环境私有文件 > 声明安全默认值”生效；生产环境只读取进程注入或显式指定的 `APP_ENV_FILE`，私有文件不得提交或打包。
 
 ## 业务项目身份
 
-本模板带有 template.json。派生业务项目时保留它，再在本程序根目录创建 application.json 并随业务源码提交。示例中的 template、template_dir 和基线版本必须与采用时的 template.json 对应。commit 填采用的模板版本的完整 Git 提交标识，不能保留占位符。独立仓库 project_dir 为点，多程序仓填写相对仓库根的实际 POSIX 路径，例如 services/orders。
+本模板自带 `template.json`。派生业务项目时保留该文件，并在工程根目录创建 `application.json` 随业务源码提交：其中 `template`、`template_dir` 与 `baseline.version` 须与采用时的 `template.json` 一致，`baseline.commit` 填写完整 Git 提交哈希。单仓应用 `project_dir` 填 `.`，多程序仓填写相对仓库根的 POSIX 路径（如 `services/orders`）：
 
 ```json
 {
@@ -49,20 +49,23 @@ bash service.sh run local
 }
 ```
 
-## 在 Linux 发布
+## 在 Linux 正式发布
 
-发布端需要 Git、Python 3.10+ 及所选产物的构建工具。模板本身只能本地构建。正式发布先验证并提交业务代码，给该提交打业务版本标签（独立仓如 v1.2.0，多程序仓如 orders-app/v1.2.0）。检出标签对应提交，整个业务仓保持干净。未提交修改、版本不符或缺少清单都会终止发布，不会自动切换、清理或提交。仅从标签取本程序的必要文件。
+发布端需具备 Git、Python 3.10+ 及对应产物的构建工具。模板本身仅支持本地构建；正式发布前须验证并提交业务代码、打上业务版本标签（单仓如 `v1.2.0`，多程序仓如 `orders-app/v1.2.0`），并检出该标签对应的干净工作区。工作区不干净、版本不符或缺少清单均会中止发布，脚本不会自动切换分支、清理或提交，仅从标签提取必要文件：
 
 ```bash
 python3 scripts/release.py v1.2.0 --artifact source --output ../delivery
 python3 scripts/release.py v1.2.0 --artifact image --registry registry.example.com/team --output ../delivery
 ```
 
-示例为独立仓，输出目录建议在仓外并支持硬链接。原生包为 orders-app-1.2.0-source.tar.gz。镜像发布需要 Docker，产生 orders-app-1.2.0.tar.gz 和 orders-app-1.2.0-compose/。替换示例镜像仓库前缀，凭据通过 Docker 自身管理。只有显式使用 --push 才访问镜像仓库推送，单独使用 --push 不导出离线镜像。不覆盖已有归档或部署目录。带 `--push` 时先查询远端版本，已有的同源镜像可复用，来源冲突或无法确认远端状态会中止。镜像仓库应启用版本标签不可覆盖策略，防止多个流水线同时发布同一版本。
+- 建议将 `--output` 指向仓库外目录。原生交付包为 `orders-app-1.2.0-source.tar.gz`；镜像发布依赖 Docker，产出离线镜像包 `orders-app-1.2.0.tar.gz` 与部署目录 `orders-app-1.2.0-compose/`。
+- 镜像仓库凭据由 Docker 自身管理。仅显式传入 `--push` 时才推送镜像仓库（且不再导出离线 tar 包）；推送前会查询远端同版本标签，同源可复用，来源冲突或无法确认状态则中止。建议仓库开启不可变标签策略。脚本不覆盖已有归档或部署目录。
 
-## 在目标机运行
+## 在目标机运行与回退
 
-原生部署可以用业务源码或解压后的原生包。包内附有[原生运行说明](../deploy/source/README.md)。部署前准备独立生产配置，确保外部依赖就绪。按顺序执行以下命令，解压后先按锁定的依赖准备 Linux 专用虚拟环境。
+### 原生部署
+
+原生部署可使用业务源码或解压后的原生包（包内附带 [原生运行说明](../deploy/source/README.md)）。准备好独立生产配置并确认外部依赖就绪后依次执行（解压后先按锁定依赖初始化 Linux 虚拟环境）：
 
 ```bash
 bash service.sh install production
@@ -71,9 +74,11 @@ bash service.sh start production
 bash service.sh status
 ```
 
-需要 systemd 时先停止脚本后台实例，再按实际账户、程序名和绝对路径填写 deploy/source/app.service.in 的占位符。由管理员安装后托管 `bash service.sh run production`，不要重复后台启动。
+如需由 `systemd` 托管，先停止脚本后台实例，按实际账号、程序名与绝对路径填写 `deploy/source/app.service.in` 模板，安装后托管 `bash service.sh run production`，避免重复后台启动。
 
-镜像部署目标机只需 Docker 和 Compose v2（支持 --wait）。通过进程注入运行参数，或使用 APP_ENV_FILE 指定本服务可读的绝对路径。deploy.sh 按需载入 compose.file.yaml，只读挂载文件。只导入受信任的发布包。在版本对应的 Compose 目录中运行下列命令。
+### 镜像部署
+
+目标机只需 Docker 与 Compose v2（支持 `--wait`）。通过进程环境变量注入运行参数，或设置 `APP_ENV_FILE` 指向服务可读的绝对路径（`deploy.sh` 按需载入 `compose.file.yaml` 只读挂载）。在版本对应的 Compose 目录执行：
 
 ```bash
 bash deploy.sh prepare --load ../orders-app-1.2.0.tar.gz
@@ -81,10 +86,10 @@ bash deploy.sh check
 bash deploy.sh activate
 ```
 
-使用仓库时将第一步换成 `bash deploy.sh prepare --pull`。端口映射通过 BIND_ADDRESS 和 HOST_PORT 调整，默认只绑定本机。部署脚本核验镜像标签、应用提交与模板基线，激活时再次预检。预检失败不切换。切换后未就绪则检查日志，使用上一版的镜像、部署目录和对应配置重复上述步骤。原生部署先用当前版本入口停服，再切回上一版并预检、启动。不要删除持久数据或修改数据库，回退并不保证零停机。
+从镜像仓库拉取时，将第一步改为 `bash deploy.sh prepare --pull`。端口映射可通过 `BIND_ADDRESS` 与 `HOST_PORT` 调整（默认仅绑定本机）。`deploy.sh` 会核验镜像标签、应用提交与模板基线，并在激活时再次预检，预检失败不切换。
 
-## 迁移与验证
+### 回退与发布验证
 
-升级前通过原版本的入口停止旧进程并保存可回退版本。原独立脚本按操作名改用 service.sh 或 service.ps1 子命令。升级后执行一次 `install`，在本系统的专用虚拟环境中记录新依赖输入。停止使用 `publish.sh` 和 `DEPLOY_ROOT`，外部任务改为接收原生包或镜像交付目录。保留原部署目录，待验证新版本后由部署方处理。
+切换后若未就绪，请先排查日志，再使用上一版本的镜像/部署目录（或原生旧目录）与对应配置重新预检并启动；回退不删除持久数据或修改数据库，且不保证零停机。
 
-独立复制时带上隐藏配置、依赖锁、脚本、Dockerfile、Compose 和 deploy/。不要复制依赖目录、运行状态或私有配置。Linux 使用 `python3 tests/ops/test_release.py` 验证发布边界，使用 `bash tests/ops/compose-smoke.sh` 单独验证隔离容器。冒烟测试需要 Docker、所需依赖源和可用的运行配置。
+在 Linux 环境可运行 `python3 tests/ops/test_release.py` 验证发布边界，或运行 `bash tests/ops/compose-smoke.sh` 进行隔离容器冒烟测试（需 Docker、依赖源与可用运行配置）。

@@ -1,51 +1,52 @@
-# Python Service Template
+# Python 独立服务模板（python-service-template）
 
-Linux 入口为 `bash service.sh`，Windows 使用 [PowerShell](scripts/windows/README.md) 的 `.\service.ps1`。
+独立 Python 3.13 工程模板，支持按需选择 FastAPI HTTP 服务或纯 CLI / 批处理模式，无前端、MCP、数据库或平台认证依赖，适合旁挂算法、数据处理或工具服务。支持 Linux（`bash service.sh`）与 Windows 原生（`.\service.ps1`，详见 [Windows 说明](scripts/windows/README.md)）双端一致的开发与构建流程。
 
-独立 Python 3.13 项目模板，可选择 FastAPI HTTP 服务或 CLI/批处理。无 React、MCP、数据库或平台认证依赖。它与同仓库其他工程独立安装、构建和运行。
+## 定位与运行模式
 
-- [文档入口](docs/README.md)
-- [初始化新项目](docs/initialization.md)
-- [能力选择](docs/feature-selection.md)
-- [开发规则](AGENTS.md)
+- **HTTP 模式（默认）**：监听端口 `15014`，提供 `/health` 存活检查；`local` 环境另注册示例路由 `/api/example/greeting?name=Ada`、`/docs` 与 `/openapi.json`（`test` 与 `production` 自动关闭）。
+- **CLI 模式**：执行 `install cli` 仅安装核心依赖（不安装 FastAPI/Uvicorn），通过 `cli local` 执行配置检查与业务子命令，不监听端口；`verify` 会自动跳过 HTTP 专项测试并执行其余校验。
+- **源码结构**：配置校验集中在 `src/service_app/config.py`，HTTP 装配位于 `application.py`，CLI 入口位于 `__main__.py`，业务按领域放在 `modules/<domain>/`。
 
 ## 独立源码首次运行
 
-在组件目录执行 `./service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。省略环境时默认 `local`。本机向导需要 Git、Python 3.13 和本工程原有工具链。Windows 从 PATH 查找 `python`，Linux 优先使用 `python3.13`，再尝试 `python3`。
+本机需提前安装 Git、Python 3.13 与 uv。在当前工程根目录执行：
 
-准备 IDE 时只需执行 `setup`。它按 `startup.json` 补齐私有文件 `.env.local`、`.env.test`、`.env.production` 并安装依赖，不连接数据库或启动服务。保留已有配置，仅为本地环境交互补值。非交互缺项时按提示补齐再重试。不要提交私有文件，也不要向向导传入首管或迁移凭据。
+- **准备配置与依赖**：运行 `.\service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。命令会按 `startup.json` 生成被 Git 忽略的 `.env.local`、`.env.test`、`.env.production` 并安装 HTTP 依赖，保留已有配置，不启动服务。若仅需 CLI 模式，可直接执行 `install cli` 与 `cli local`。
+- **拉取更新后同步环境**：运行 `.\service.ps1 update local` 或 `bash service.sh update local`。命令会按 `startup.json` 补齐新增默认配置项与注释槽位（不覆盖手工值），并在依赖锁变化时按当前 HTTP/CLI 模式自动重装依赖，不启动服务。
+- **直接启动服务**：运行 `start local`（后台）或 `run local`（前台）。如缺少本地私有环境文件或初始化尚未完成，脚本会自动补全配置并校验后启动。
 
-拉取模板新提交后可执行 `./service.ps1 update local` 或 `bash service.sh update local`。它按 `startup.json` 安全补齐三套私有文件的新增默认值与按环境注释槽位（保留原注释、显式值、空值、自定义键、过期项和口令，不把进程值落盘，旧键按名称提示，禁止键/重复/冲突/Git 不安全写前拒绝），并通过既有 `install` 入口仅在依赖锁变化时重装（保持已有 HTTP/CLI 安装模式），不 `git pull`、不升级依赖、不启动服务。
+> 若当前处于初始化器装配的多组件项目，请使用业务仓库根目录的 `scripts/dev.ps1` / `scripts/dev.sh`。当显式设置了 `APP_ENV_FILE` 时，脚本沿用外部配置文件，不再执行 `setup` 或 `update`。私有环境文件不得提交到 Git。
 
-也可直接执行 `start local`（后台）或 `run local`（前台）。独立 Git 检出缺少任一环境文件或存在 `.startup/setup-local.pending` 时会自动继续初始化；已有三套文件且无待完成标记时仅做安全补齐与校验，不重装依赖。失败后修正问题，重试原命令。已装配的项目使用根入口。设置了 `APP_ENV_FILE` 时沿用外部配置，不能执行 `setup` 或 `update`。测试、生产及 `restart` 不触发向导。
+## 日常命令与容器构建
 
-向导默认安装 HTTP 依赖。仅需 CLI 时直接执行 `install cli` 和 `cli local`。
+| 操作 | Linux | Windows |
+| --- | --- | --- |
+| 安装 HTTP / CLI 依赖 | `bash service.sh install http` / `install cli` | `.\service.ps1 install http` / `install cli` |
+| 完整校验与测试 | `bash service.sh verify` | `.\service.ps1 verify` |
+| 启动 HTTP / 执行 CLI | `bash service.sh start local` / `cli local` | `.\service.ps1 start local` / `cli local` |
+| 状态查看 / 停止服务 | `bash service.sh status` / `stop` | `.\service.ps1 status` / `stop` |
+| 生产打包 | `bash service.sh build production` | `.\service.ps1 build production` |
 
-## 本地开发
-
-以下脚本在 Linux/WSL 的本工程目录执行，需要 Bash、uv、flock、setsid、curl。Python 由 uv 按项目版本选择；Windows 环境单独使用 .venv-windows/。
-
-```bash
-bash service.sh install http
-bash service.sh verify
-bash service.sh start local
-bash service.sh stop
-bash service.sh build production
-```
-
-默认端口 15014。`/health` 返回存活状态；local 提供 `/api/example/greeting?name=Ada`、`/docs` 和 `/openapi.json`，test/production 不注册示例及文档路由。
-
-CLI 模式执行 `bash service.sh install cli`，不安装 FastAPI/Uvicorn；通过 `bash service.sh cli local` 验证配置，不启动 HTTP。CLI 业务在该入口增加子命令；HTTP 生命周期脚本只接受 http 安装模式。verify 在 cli 模式跳过 HTTP 测试，其余检查仍执行。
-
-配置随 `startup.json` 声明。手动配置可参照 `.env.example`。命令与进程 `APP_ENV` 必须一致。显式进程值优先，其次为组件当前环境文件、声明中的安全默认。生产只读显式指定的 `APP_ENV_FILE` 或纯进程注入。UTF-8 文件使用逐行字面量赋值，保留特殊字符，重复键、未闭合引号和文件内选择器会阻断启动。私有文件不得提交或打包。
-
-本地构建生成 `dist/python-service-template.tar.gz`，包含运行源码、标准配置、Linux 控制器和依赖锁。依赖仍需从受控源安装。镜像构建不需要先生成本地包。
+本地 `build` 生成 `dist/python-service-template.tar.gz`（含源码、标准配置、Linux 控制器与锁文件）。容器镜像无需预先生成本地包，可直接从源码构建 HTTP 或纯 CLI 目标：
 
 ```bash
+# HTTP 镜像与本地 Compose
 docker build -t python-service:local .
 docker compose up -d --build
+
+# 独立 CLI 镜像（无端口、无网络依赖检查）
 docker build --target cli -t python-service:cli .
 docker run --rm --network none python-service:cli
 ```
 
-按标签生成正式交付物请读 [交付说明](docs/delivery.md)。验证范围见 [状态](docs/STATUS.md)。
+## 文档导航
+
+- [文档入口](docs/README.md)
+- [初始化指南](docs/initialization.md)
+- [能力选择](docs/feature-selection.md)
+- [开发指南](docs/development.md)
+- [运行说明](docs/operations.md)
+- [交付说明](docs/delivery.md)
+- [工程状态](docs/STATUS.md)
+- [开发协作规则](AGENTS.md)

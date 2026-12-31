@@ -1,25 +1,25 @@
 # 应用认证契约 v1
 
-本契约约定 Java Spring Boot 和 Python FastAPI 应用后端向同一 React 宿主提供的登录行为。两端可使用不同的凭据格式和存储方式。支持情况以各模板的接口导出和实际验证为准。
+本契约统一约束 Java Spring Boot 与 Python FastAPI 两个应用后端向同一 React 前端基座提供的登录与会话行为。两端可独立选择内部凭据格式和会话存储方案，具体实现与验证范围以各模板的 OpenAPI 导出和契约测试为准。
 
-## 原则
+## 1. 基本原则
 
-- 业务 API 统一挂 `/api` 前缀，认证端点为 `/api/auth/*`；健康检查、指标不挂业务前缀。
-- 认证端点共四个。仅 login 匿名。网页使用同源 HttpOnly Cookie，API 客户端使用 `Authorization: Bearer <token>`。一次请求只使用一个渠道。
-- 密码哈希算法、令牌格式、会话存储由各后端自决，不出现在契约中。
-- 不提供注册与刷新令牌；令牌过期后客户端重新登录。
+- 业务 API 统一挂载在 `/api` 前缀下，认证端点位于 `/api/auth/*`；健康检查与监控指标不挂业务前缀。
+- 认证接口共四个端点，仅登录接口允许匿名访问。网页客户端使用同源 `HttpOnly` Cookie，API 客户端使用 `Authorization: Bearer <token>`；单次请求只能使用其中一个认证渠道。
+- 密码哈希算法、令牌格式与会话存储细节由各后端自行实现，不暴露在对外契约中。
+- 不提供自助注册与刷新令牌（Refresh Token）；会话到期后由客户端重新登录。
 
-## 端点
+## 2. 认证端点
 
-### POST /api/auth/login
+### `POST /api/auth/login`
 
-匿名访问。只接受下列两个必填 JSON 字段，多余字段按 400 `invalid_request` 处理。密码非空白，8–256 个字符，最多 72 个 UTF-8 字节。开通账号及设置新密码时使用相同约束。
+匿名访问。请求体仅接受以下两个必填 JSON 字段，多余字段按 `400 invalid_request` 拒绝。密码要求非全空白、长度 `8–256` 个字符且 UTF-8 编码不超过 `72` 字节；开通账号及修改密码遵循同一校验规则。
 
 ```json
 { "username": "string(1-64)", "password": "string(8-256)" }
 ```
 
-API 登录成功返回 200。
+API 客户端登录成功返回 HTTP `200`：
 
 ```json
 {
@@ -33,75 +33,91 @@ API 登录成功返回 200。
 }
 ```
 
-`expires_in` 是服务端返回时距离本次登录截止的正整数秒数。应用可配置有效期，默认从登录成功起固定 72 小时。复核、业务访问、订阅和后台任务都不续期。网页登录成功正文只含 `user` 和 `expires_in`，凭据通过 `Set-Cookie` 签发。API 登录成功不写 Cookie。
+- `expires_in` 表示响应返回时距离本次登录截止时刻的正整数秒数。有效期可按应用配置，默认从登录成功起固定 `72` 小时（`259200` 秒）；任何复核、业务访问、流式订阅或后台任务均不续期。
+- 网页登录成功时，响应体只包含 `user` 和 `expires_in`，会话凭据通过 `Set-Cookie` 签发；API 登录成功时不写 `Set-Cookie`。
 
-### GET /api/auth/me
+### `GET /api/auth/me`
 
-对当前登录重新核验成员状态、登录有效性和当前权限。网页与 API 的成功响应字段相同。
+实时复核当前登录的有效性、成员启用状态以及最新角色与权限。网页与 API 客户端的成功响应结构一致：
 
 ```json
-{ "user": { "id": 1, "username": "admin", "display_name": "管理员", "roles": ["admin"], "permissions": ["*:*:*"] }, "expires_in": 258900 }
+{
+  "user": {
+    "id": 1,
+    "username": "admin",
+    "display_name": "管理员",
+    "roles": ["admin"],
+    "permissions": ["*:*:*"]
+  },
+  "expires_in": 258900
+}
 ```
 
-`PermissionUser` 字段固定为 `id`、`username`、`display_name`、`roles[]`、`permissions[]`；后端不得加入令牌、密码、内部状态等字段。
+`user`（`PermissionUser`）固定包含 `id`、`username`、`display_name`、`roles[]`、`permissions[]` 五个字段，后端不得附加令牌、密码哈希或内部状态字段。
 
-**长任务复核**需识别一次具体登录。`me` 只返回当次请求的身份与权限。Agent 的后续复核走[受信任的服务间契约](agent-access-v1.md)，使用非凭据登录引用，不留存用户 Cookie 或 Bearer，也不能只按用户编号放行。无法复核时停止相应操作。
+> **长任务与 Agent 服务复核**：`/api/auth/me` 仅返回当次请求的身份与权限。Agent 等后台服务在长周期任务中需要绑定具体某次登录并反复复核时，必须走 [Agent 访问应用契约 v1](agent-access-v1.md) 定义的受保护服务间接口，通过非凭据登录引用核验，严禁留存用户 Cookie/Bearer，也不能仅凭用户 ID 放行；无法复核时必须中止受限操作。
 
-### POST /api/auth/logout
+### `POST /api/auth/logout`
 
-仅撤销本次登录。已失效的凭据同样返回 204，无正文。缺少凭据返回 401。网页退出成功时按原名和路径清 Cookie。成员停用时撤销其全部登录，重新启用不恢复原登录。
+仅撤销当前携带的本次登录。已失效的凭据同样返回 HTTP `204`（无响应体）；未携带任何凭据时返回 `401`。网页客户端退出成功时，服务端按原 Cookie 名称和路径清除 Cookie。成员被停用时，其名下全部登录立即撤销，后续重新启用也不会恢复旧登录。
 
-### PUT /api/auth/password
+### `PUT /api/auth/password`
 
-登录面。修改当前用户密码。请求体：
+需已登录访问，用于修改当前用户密码。请求体如下：
 
 ```json
 { "old_password": "string", "new_password": "string(8-256)" }
 ```
 
-成功返回 204；`old_password` 校验失败返回 401 `invalid_credentials`。
+修改成功返回 HTTP `204`；`old_password` 校验失败返回 `401 invalid_credentials`。
 
-## 错误契约
+## 3. 错误契约
 
-认证端点的错误统一为 HTTP 状态码 + 稳定错误码：
+四个认证端点的错误响应统一采用 HTTP 状态码搭配稳定错误码结构：
 
 ```json
-{ "error": { "code": "invalid_credentials", "message": "用户名或密码不正确。", "details": null } }
+{
+  "error": {
+    "code": "invalid_credentials",
+    "message": "用户名或密码不正确。",
+    "details": null
+  }
+}
 ```
 
 | 状态码 | 错误码 | 语义 |
 | --- | --- | --- |
-| 400 | `invalid_request` | 参数校验失败 |
-| 401 | `invalid_credentials` | 用户名或密码错误，密码修改时旧密码不正确 |
-| 401 | `unauthenticated` | 未携带令牌或令牌已失效 |
-| 403 | `permission_denied` | 已认证但无权执行 |
-| 403 | `account_locked` | 连续失败触发锁定或命中 IP 黑名单 |
-| 500 | `internal_error` | 未分类服务端错误，不泄露内部细节 |
+| 400 | `invalid_request` | 请求参数或结构校验失败 |
+| 401 | `invalid_credentials` | 用户名或密码错误，或修改密码时旧密码不正确 |
+| 401 | `unauthenticated` | 未携带凭据、渠道不符或凭据已失效 |
+| 403 | `permission_denied` | 已认证但无权执行，或网页来源/标记校验被拒 |
+| 403 | `account_locked` | 连续失败触发账号锁定或命中 IP 黑名单 |
+| 500 | `internal_error` | 未分类服务端异常，不泄露内部细节 |
 
-应用成员管理、角色管理和台账使用业务错误体 `{code,msg,errorCode}`，其中 `code` 等于 HTTP 状态码。上述操作及四个认证操作的参数错误统一返回 400，OpenAPI 与实际行为一致。其余业务接口按各自规范。
+应用成员管理、角色管理和示例台账使用业务错误体 `{code, msg, errorCode}`（其中 `code` 与 HTTP 状态码一致）。上述管理操作与四个认证端点的参数错误统一返回 HTTP `400`，并保持 OpenAPI 描述与运行时行为一致；其余业务接口遵循各自工程规范。
 
-## 权限词表
+## 4. 权限词表
 
-- `roles[]`：角色键，小写，如 `admin`。
-- `permissions[]` 按完整权限码精确匹配，例如 `business:example:query`。不接受单个星号或部分段通配。
-- `*:*:*` 表示全部权限，超级管理员必须拥有该权限码。
-- 前端守卫只做界面裁剪，访问控制以后端校验为准。
+- `roles[]`：小写角色标识列表，例如 `admin`。
+- `permissions[]`：按完整三段式权限码精确匹配，例如 `business:example:query`，不支持单星号或部分段通配。
+- `*:*:*` 代表全部权限，超级管理员角色必须关联该权限码。
+- 前端路由和按钮守卫仅做界面裁剪，所有访问控制以后端逐次鉴权为准。
 
-两后端的种子数据必须保证 `admin` 角色关联 `*:*:*` 权限（Java 在管理员分支显式赋予；Python 通过种子权限行提供）。
+Java 与 Python 两套后端的初始权限配置必须保证 `admin` 角色拥有 `*:*:*`（Java 在管理员分支显式赋予，Python 通过初始权限关联提供）。
 
-## 验证要求
+## 5. 独立网页会话规则
 
-- 两个后端都应验证四个操作及登录请求与响应的准确字段、参数无效 400 `invalid_request`、错误凭据 401 `invalid_credentials`、me 形状、logout 204 与改密 401/204。
-- 接口变化必须同步本契约与两侧 OpenAPI 快照；契约测试先红后绿。
+网页登录以及依赖 Cookie 的写操作，必须同时携带 `X-App-Client: browser` 请求头与精确匹配允许列表的单个 `Origin` 请求头：
 
-## 版本
+- **Cookie 属性**：签发仅对当前主机生效的 `HttpOnly`、`SameSite=Lax` Cookie，路径为站点前缀拼接 `/api`（例如 `/api` 或 `/tools/api`）。生产环境强制要求 HTTPS 并启用 `Secure` 属性。默认持久化时间取本次登录的剩余秒数；共享终端场景可关闭持久化，使其随浏览器会话结束失效。
+- **渠道隔离**：API 客户端登录不得携带 `X-App-Client: browser`、`Origin` 或应用 Cookie；网页与 API 两种登录请求均禁止携带 `Authorization` 头。
+- **单一凭据校验**：每次请求只接受一个本应用 Cookie 或一个格式合法的 Bearer 令牌。重复、混用凭据，或 Bearer 与网页标记头同时出现时返回 `400 invalid_request`；来源或网页标记不合法返回 `403 permission_denied`；渠道不符或会话失效返回 `401 unauthenticated`；会话存储异常返回 `500 internal_error`。所有敏感认证响应必须带 `Cache-Control: no-store`。
+- **页面恢复与实时鉴权**：首次打开、刷新或重新进入页面时先调用 `/api/auth/me`，校验通过后再渲染受保护内容。权限变更实时生效，后端对每次业务请求重新鉴权。
 
-- v1（2026-12）统一 `/api/auth/*` 四个端点、账号密码登录和错误形态。
+## 6. 验证与版本
 
-## 独立网页会话
+- 两套后端均须通过契约测试覆盖四个端点的请求与响应精确字段、非法参数 `400 invalid_request`、错误凭据 `401 invalid_credentials`、`/me` 响应结构、`/logout` 返回 `204` 以及改密 `401`/`204` 行为。
+- 推荐的联调验证场景：分别以网页头与纯 API 方式登录同一账号，确认仅 API 响应含 `access_token`、仅网页响应含 `Set-Cookie`；网页退出后 API 的 `/me` 仍返回 `200`；撤回业务权限后对应业务请求立返 `403`；停用并重新启用账号后旧 API 的 `/me` 返回 `401`；跨站或缺头的网页退出返回 `403` 且原有会话不受影响。
+- 接口契约发生任何变更时，须同步更新本文档与两端 OpenAPI 快照，先补充失败测试再修改实现。
 
-网页登录和使用 Cookie 的写操作要求 `X-App-Client: browser` 以及与配置精确匹配的单个 Origin。签发仅当前主机有效的 HttpOnly、SameSite=Lax Cookie，路径为站点前缀下的 `api`，例如 `/api`、`/tools/api`。生产强制 HTTPS 和 Secure。默认持久化时间取本次登录的剩余秒数，共享终端可关闭跨重启保留。API 登录不携带网页标记、Origin 或应用 Cookie。两种登录均禁止携带 Authorization。
-
-- 每次只接受一个本应用 Cookie 或一个严格的 Bearer。重复、混合或 Bearer 加网页标记返回 400 invalid_request，来源拒绝为 403 permission_denied，渠道不符或失效为 401 unauthenticated，存储失败为 500 internal_error。敏感响应 no-store。
-- 首次打开、刷新或重新打开页面时先请求 me，核验通过后显示业务内容。权限变化只影响对应资源，后端对每次访问重新授权。
-- 验证样例可分别以网页头和纯 API 登录同一账号，确认仅 API 正文有 access_token，仅网页有 Set-Cookie。网页退出后 API 的 me 仍为 200。撤销业务权限后直接请求业务应为 403，停用再启用后旧 API 的 me 应为 401。跨站或缺头的网页退出应为 403 且旧登录仍有效。
+**版本记录**：`v1`（2026-12）—— 统一 `/api/auth/*` 四个认证端点、账号密码登录流程、网页 Cookie 会话规则及错误契约。
