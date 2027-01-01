@@ -65,4 +65,4 @@ Spring Boot 4 应用后端模板：认证基座 + `app-business` 业务承载。
 
 ## 文档维护边界
 
-开发规则归 `development.md`，接口与错误码归 `api.md`，缓存/数据源/观测/运行归 `operations/`，手工 DBA SQL 归 `database/`。`designs/` 保留功能设计空白模板及基座核心设计；已实现功能的常规说明并入对应专题，源码旁模块 README、AGENTS 与 `STATUS.md` 各司其职。
+开发规则归 `development.md`，接口与错误码归 `api.md`，缓存/数据源/观测/运行归 `operations/`，手工 DBA SQL 归 `database/`。`designs/` 保留功能设计空白模板；已实现功能的常规说明并入对应专题，源码旁模块 README、AGENTS 与 `STATUS.md` 各司其职。

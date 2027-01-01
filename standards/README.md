@@ -17,9 +17,9 @@ FastAPI 装配、HTTP/CLI 选配、认证和错误协议由各 Python 项目自�
 
 ## 数据库通则
 
-- [PostgreSQL 数据库使用规范](database/postgresql-database-standard-v1.1.md)：公司业务项目可选用的数据库设计与开发通则。
+- [PostgreSQL 数据库使用规范](database/postgresql-database-standard-v1.1.md)由业务项目按需采用，采用后作为该项目的设计、开发和运维基线。最低 PostgreSQL 14，推荐 17.x。
 
-具体项目的数据库类型、Schema、SQL 加载、DBA 输入和测试契约由项目自行维护，不能根据通用示例修改真实数据或既有结构。
+启动契约 v2 的受控专库使用单一应用账号。第 10.3 节和附录 13.6 的分权示例仅供外管或 DBA 分权部署参考。具体 schema、SQL 加载、DBA 输入与测试由项目维护，禁止直接将通用示例应用于已有库。
 
 ## 认证契约
 

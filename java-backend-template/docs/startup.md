@@ -4,11 +4,11 @@
 
 ## 1. 开发与测试环境准备
 
-派生与运行时请保留 `startup.json`、`.env.example`、启停脚本、迁移资源与业务迁移计划，并在同一项目内保持 `PROJECT_ID` 稳定。数据库实例、受控网络路由和单个应用账号由环境提供方预先准备；应用与脚本严禁自动建库、创建角色、接管存量业务数据或改写已发布修订。Windows 原生操作使用工程根目录 `./service.ps1`（仅支持 `local` 与 `test`）。
+源码派生时请保留 `startup.json`、`.env.example`、启停脚本、迁移资源与业务迁移计划，并在同一项目内保持 `PROJECT_ID` 稳定。数据库实例、受控网络路由和单个应用账号由环境提供方预先准备；应用与脚本严禁自动建库、创建角色、接管存量业务数据或改写已发布修订。Windows 原生操作使用工程根目录 `./service.ps1`（仅支持 `local` 与 `test`）。
 
-- **本机配置初始化**：独立源码检出可先按 [独立源码首次运行](../README.md#独立源码首次运行) 执行 `setup local`（或拉取更新后执行 `update local`），这两项操作均不连接数据库，也不会导致已初始化项目重跑首次 `prepare`；多组件装配项目统一使用仓库根入口。
-- **配置优先级与数据库连接**：配置项在 `startup.json` 中声明（样例见 `.env.example`），命令与进程 `APP_ENV` 须一致，按“进程显式值 > 当前环境私有文件 > 声明安全默认值”生效，生产仅接受进程注入或显式 `APP_ENV_FILE`。PostgreSQL 连接采用独立字段配置（`DATABASE_TYPE`、`DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_USERNAME`、`DATABASE_PASSWORD`、`DATABASE_SSL_MODE`），口令直接传原值，无需 URL 编码。TLS 模式支持 `disable`、`prefer`、`require`、`verify-ca`、`verify-full`，后两种验证模式需额外提供进程可读的 `DATABASE_SSL_ROOT_CERT`。
-- **网页来源与 Cookie**：`AUTH_WEB_ORIGINS` 填写逗号分隔的精确网页源；部署在 `/tools/` 子路径时对应配置 `AUTH_COOKIE_PATH=/tools/api`，Cookie 名称自动生成为 `app_session_<APP_NAME>_<APP_ENV>`。开发与测试环境的健康探针额外返回 `X-App-Project`、`X-App-Env`、`X-App-Service` 诊断头（生产不返回）。
+- **仅独立源码**：在 Git 检出目录运行 `setup local`，拉取更新后用 `update local`。两项操作均不连接数据库。装配项目使用仓库根入口。正式原生包按 `deploy/source/README.md` 操作，DBA 审阅目录只提供核对材料。
+- **配置优先级与数据库连接**：配置项在 `startup.json` 中声明（源码样例见 `.env.example`），命令与进程 `APP_ENV` 须一致，按“进程显式值 > 当前环境私有文件 > 声明安全默认值”生效，生产仅接受进程注入或显式 `APP_ENV_FILE`。PostgreSQL 连接采用独立字段配置（`DATABASE_TYPE`、`DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_NAME`、`DATABASE_USERNAME`、`DATABASE_PASSWORD`、`DATABASE_SSL_MODE`），口令直接传原值，无需 URL 编码。TLS 模式支持 `disable`、`prefer`、`require`、`verify-ca`、`verify-full`，后两种验证模式需额外提供进程可读的 `DATABASE_SSL_ROOT_CERT`。
+- **网页来源与 Cookie**：`AUTH_WEB_ORIGINS` 填写逗号分隔的精确网页源；部署在 `/tools/` 子路径时对应配置 `AUTH_COOKIE_PATH=/tools/api`，Cookie 名称自动生成为 `app_session_<APP_NAME>_<APP_ENV>`。`local` 和 `test` 仅用 `/api/actuator/health/readiness` 的 HTTP 200 响应及 `X-App-Project`、`X-App-Env`、`X-App-Service` 三个诊断头确认实例就绪。liveness 和生产环境不提供这些头。Java 在处理 readiness 请求前写入头，单看响应头无法判定成功。
 
 推荐的本机首次启动顺序：
 

@@ -37,7 +37,7 @@ bash service.sh stop
 | `/app/integrations` | 开发演示（native / iframe 适配器），仅开发构建注册 |
 | `/app/reference-examples` | 业务参考样例，仅开发构建注册 |
 | `/app/design-system` | Agentic UI 设计系统与 6+6 白盒组件交互样板间，仅开发构建注册 |
-| `/embed` | 嵌入形态容器，仅 `embedMode=iframe` 时注册 |
+| `/embed` | 嵌入形态容器，仅 `platform.embedMode=iframe` 时注册 |
 | `/integration/manifest.json` | 第三方宿主接入清单 |
 
 ## 模块化开发
@@ -46,7 +46,7 @@ bash service.sh stop
 2. 在 `src/app/modules/registry.ts` 注册该模块；
 3. 路由守卫、应用壳、导航栏与身份事件广播由基座统一处理，模块无需编写重复样板；
 4. 技术选型与视觉规范遵循 [Agentic 应用前端技术栈与架构选型决策](standards/frontend/agentic-frontend-stack-decisions.md)、[Agentic 应用 UI/UX 设计系统规范](standards/ui/agentic-ui-design-system.md)、[白盒组件体系与样式工程规范](standards/frontend/whitebox-component-standard.md) 及 [AI UI 设计与样式工程标准](standards/frontend/ai-ui-design-engineering-standard.md)，开发态可在 `/app/design-system` 预览双主题、双密度与 6+6 白盒组件；
-5. 新增页面前可参考 `src/modules/reference-examples/`（仅 local 开发态注册，覆盖运行时访问、状态反馈、表单校验与测试模式）。
+5. `src/modules/reference-examples/` 演示运行时访问、状态反馈、表单校验和测试。`devOnly` 模块按 `import.meta.env.DEV` 注册，`service.sh` 和 `service.ps1` 启动的 `local` 与 `test` Vite 开发服务器均可访问。生产构建会剔除这些模块。
 
 ## 认证与会话恢复
 
@@ -60,7 +60,9 @@ bash service.sh stop
 
 ## 派生后同步接口
 
-派生项目先完成后端应用名称、`spring.application.name`、运行环境与网页路径配置。以 Java 后端为例，先在后端目录执行 `.\service.ps1 verify`，由 `SystemOpenApiTest` 导出 `app-server/target/openapi/system.json`，确认导出标题及 Cookie 名（`app_session_<应用标识>_<环境>`）与派生应用一致（前端不直接读写该 Cookie），再在前端目录执行同步：
+派生项目先完成后端应用名称、`spring.application.name`、运行环境与网页路径配置。以 Java 后端为例，先在后端目录执行 `.\service.ps1 verify`，由 `SystemOpenApiTest` 导出 `app-server/target/openapi/system.json`，确认导出标题及 Cookie 名（`app_session_<应用标识>_<环境>`）与派生应用一致（前端不直接读写该 Cookie），再在前端目录执行同步。
+
+以下路径适用于维护仓的相邻 Java 模板。派生项目将 `OPENAPI_SOURCE` 指向真实后端导出文件，芯境另用 `XINJING_OPENAPI_SOURCE`。未指定基础来源时只自动识别相邻 `backend/` 下的 Python 工程，没有该工程时使用已提交快照。
 
 ```powershell
 $env:OPENAPI_SOURCE = '../java-backend-template/app-server/target/openapi/system.json'
@@ -75,18 +77,21 @@ npm run api:check
 
 浏览器公开配置存放在 `runtime-config/runtime-config.<env>.json`（`local`/`test`/`production`）。构建时会复制为 `dist/runtime-config.json` 并覆盖公开样例，开发服务则按当前 `APP_ENV` 动态返回。字段定义与校验规则见 `src/shared/config/runtime-config-schema.ts`，字段变更时须同步更新三份 JSON 与对应测试。
 
+独立网页在 `auth.loginMode=xinjing` 时用 `auth.localLoginEnabled` 控制本地登录入口，只有显式 `true` 才展示。实际准入由后端决定。
+
 ## 嵌入第三方系统
 
 当本应用需要被第三方系统以 `iframe` 方式嵌入时：
 
-1. 将运行配置中的 `embedMode` 设为 `iframe`，基座会自动注册 `/embed` 路由；
+1. 将运行配置中的 `platform.embedMode` 设为 `iframe`，基座会自动注册 `/embed` 路由；
 2. 跨窗口 `postMessage` 通信同时校验精确 `origin allowlist` 与 Zod schema；
 3. 宿主可通过 `runtime.auth.acceptPlatformToken` 注入已有平台登录态；
 4. 第三方宿主可通过 `/integration/manifest.json` 获取标准接入清单。
 
 ### 嵌入调试
 
-- 本地联调嵌入时，可将宿主域名加入 `postMessageOriginAllowlist`（仅限 `local`；`production origin allowlist` 默认为空，生产环境必须显式配置受信宿主域名）；
+- 各环境按实际宿主填写 `platform.postMessageOriginAllowlist`，精确匹配协议、主机和端口。生产白名单（`production origin allowlist`）默认空，接入前须显式配置可信来源。
+- 只有 `local` 嵌入模式允许非空 `permissions.localDefaults`。独立网页和其他环境保持空数组。
 - iframe 内页面高度通过 `base/embed` 的 resize 上报与宿主同步，若视口异常请优先检查宿主 CSP；
 - 嵌入形态下的登录态优先来自 `acceptPlatformToken`，不依赖本地持久化存储。
 
@@ -116,7 +121,7 @@ PUBLIC_PATH=/tools/ npm run test:e2e -- tests/e2e/deployment-paths.spec.ts tests
 
 带 Agent 侧栏的派生应用在上述两次运行前需设置 `PLAYWRIGHT_AGENT_DRAWER=1`，普通基座无需设置。PowerShell 中可通过 `$env:PUBLIC_PATH='/tools/'` 设置当前会话变量后再执行命令。
 
-生产构建产物受 `build:budget` 体积预算守护：生产包不得包含 `devOnly` 模块，基础入口 ≤ `250KB`、单 chunk ≤ `550KB`、基础总量 ≤ `1,300,000B`。
+生产 `build` 利用注册表的 `import.meta.env.DEV` 分支剔除 `devOnly`，需另查产物内容。`build:budget` 检查未压缩 JS 体积，入口上限 `250,000 B`，基础单块 `550,000 B`，基础包总量 `1,300,000 B`。
 
 ## 生产配置与部署
 
@@ -163,7 +168,7 @@ python3 tests/contract/nginx-smoke.py frontend:orders /orders/
 
 ## 派生与回退
 
-派生业务项目时，完整复制源码、锁文件、配置、`scripts/`、`tests/`、`deploy/`、Docker 文件、`template.json`、`startup.json`、`.env.example` 与文档，按需复制公共认证契约并修正相对链接；排除 `node_modules/`、`dist/`、运行记录、测试输出与三套私有环境文件。
+派生时完整复制源码、锁文件、配置、`scripts/`、`tests/`、`deploy/`、Docker 文件、`template.json`、`startup.json`、`.env.example` 与文档。另将 `standards/auth-contract.md` → `standards/agent-access-v1.md` → `standards/agent-access-v1.json` 整条依赖链复制到目标根目录，重建 `standards/README.md` 并修正相对链接。排除 `node_modules/`、`dist/`、运行记录、测试输出与三套私有环境文件。
 
 随后定点更新 `package.json` 及锁文件项目名、`startup.json` 中的项目身份、`runtime-config/runtime-config.<env>.json`、`public/integration/manifest.json` 与名称断言，并按 [正式交付说明](delivery.md) 创建 `application.json` 记录模板基线。
 

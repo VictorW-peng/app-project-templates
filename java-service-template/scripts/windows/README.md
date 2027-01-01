@@ -2,9 +2,11 @@
 
 在工程目录用 PowerShell 5.1 或 7 运行根入口。此目录只存内部实现和控制测试。Linux 与正式发布见 [交付指南](../../docs/delivery.md)。
 
-独立 Git 源码可用 `./service.ps1 setup local` 准备 IDE 配置和依赖，用 `./service.ps1 update local` 同步新增配置项并按需更新依赖（保留 JAR 复用），或直接 `./service.ps1 start local`（已有三套环境文件时仅做安全补齐与校验）。本地向导另需 PATH 上的 Python 3.13。使用外部文件或已装配项目时，按[工程说明](../../README.md#独立源码首次运行)选择入口。
+## 源码向导
 
-以下是分步操作命令。
+独立 Git 源码可用 `./service.ps1 setup local` 准备 IDE 配置和依赖，用 `./service.ps1 update local` 同步新增配置项并按需更新依赖（保留 JAR 复用），或直接 `./service.ps1 start local`（三套环境文件齐全且无待完成标记时仅做安全补齐与校验）。本地向导另需 PATH 上的 Python 3.13。使用外部文件或已装配项目时，按[工程说明](../../README.md#独立源码首次运行)选择入口。
+
+## 安装与运行
 
 ```powershell
 .\service.ps1 install
@@ -26,7 +28,11 @@
 .\service.ps1 clean
 ```
 
-只允许 local 和 test 原生启停，production 仅可作本机构建参数。进程值优先于服务自己的当前环境文件和声明安全默认。请勿把凭据写进工程。需要 JDK 17 和 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），保持项目 .mvn/maven-settings.xml 及现有工具链校验。build 跳过测试，须单独 verify。
+只允许 local 和 test 原生启停，production 仅可作本机构建参数。进程值优先于服务自己的当前环境文件和声明安全默认。请勿把凭据写进工程。
+
+需要 JDK 17 和 Maven 3.9.x（构建镜像钉 17.0.20 / 3.9.16），保持项目 .mvn/maven-settings.xml 及现有工具链校验。build 跳过测试，须单独 verify。
+
+## 进程排查与清理
 
 进程记录、锁和后台日志位于 `.runtime/windows/`。工作进程用专属 Job Object 管理子进程树，停止前验证工作目录、创建时间、可执行路径和随机标记。归属异常则保留状态供排查，禁止按端口或进程名结束服务。
 

@@ -1,6 +1,6 @@
 # 系统管理数据库契约
 
-独立应用通过共享 SQLAlchemy Session 和 `src/app/sql/system/` 中的命名 SQL 访问下表。部署前由 DBA 依照[初始化说明](README.md)准备全新环境。
+应用通过共享 SQLAlchemy Session 和 `src/app/sql/system/` 中的命名 SQL 访问下表。按数据库管理方式选择上线流程。
 
 ## 表和关系
 
@@ -37,9 +37,7 @@ PostgreSQL 固定 `app`，Oracle 使用当前目标 schema。Oracle 时间读写
 
 ## 上线前检查
 
-1. DBA 审核并执行 [`database/`](.) 中与目标数据库匹配的结构脚本。
-2. DBA 按本契约检查表、索引、外键、审计字段、schema owner 和应用账号授权。
-3. 使用对应的种子模板生成并审核初始化数据；必须替换占位符，不能使用示例密码。
-4. 使用脱敏数据验证 `src/app/sql/system/` 中的查询和分页语句。
-5. 首次上线前配置管理员账号的 `password_hash`，并配置至少一个角色、菜单权限和用户角色关系。
-6. 用网页 Cookie 和 API Bearer 分别检查 `/api/auth/login`、`/api/auth/me` 和 `/api/auth/logout`，验证单次退出与停用全撤。
+- **受控 PostgreSQL** 按[启动说明](../startup.md)核准目标，使用 `prepare` 或 `db-migrate` 执行版本化修订。首次开通由 `prepare` 引导或使用 `admin-init`。不得另行写入首管散列或导入种子。
+- **Oracle 或外管 PostgreSQL** 仅在全新环境按[DBA 说明](README.md)审核结构与种子脚本，安全配置首管 `password_hash`、角色、菜单权限与关联。存量库单独评审增量。
+
+两种流程都需核对表、索引、外键、审计字段、schema 属主与应用授权。用脱敏数据验证查询和分页，再分别用网页 Cookie 与 API Bearer 检查 `/api/auth/login`、`/api/auth/me`、`/api/auth/logout`，验证单次退出与停用全撤。

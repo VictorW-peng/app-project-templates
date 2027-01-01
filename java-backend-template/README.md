@@ -4,7 +4,7 @@ Spring Boot 4 应用后端模板，由分层裁剪的认证基座与 `app-busine
 
 ## 工程定位与模块结构
 
-- **核心定位**：认证 + 业务应用后端。实现 [应用认证契约](../standards/auth-contract.md) 定义的 `/api/auth/*` 四端点（`POST /auth/login`、`GET /auth/me`、`POST /auth/logout`、`PUT /auth/password`，认证错误统一 `{ "error": { "code", "message", "details" } }`），内置应用成员管理、角色授权、只读产线工装台账与受控 Flyway 数据库迁移（设计见 [本地应用设计](docs/designs/foundation-local.md)）。不自带管理后台前端、自助注册或刷新令牌。
+- **核心定位**：认证 + 业务应用后端。实现 [应用认证契约](../standards/auth-contract.md) 定义的 `/api/auth/*` 四端点（`POST /api/auth/login`、`GET /api/auth/me`、`POST /api/auth/logout`、`PUT /api/auth/password`，认证错误统一 `{ "error": { "code", "message", "details" } }`），内置应用成员管理、角色授权、只读产线工装台账与受控 Flyway 数据库迁移（见[基础操作与权限矩阵](docs/api.md#基础操作与权限矩阵)）。不自带管理后台前端、自助注册或刷新令牌。
 - **多模块结构**：
   - `app-common`：无业务语义的公共类型与通用工具；
   - `app-core`：安全认证、缓存、数据源与全局异常处理基础设施；
@@ -19,7 +19,7 @@ Spring Boot 4 应用后端模板，由分层裁剪的认证基座与 `app-busine
 
 - **准备配置与依赖**：运行 `./service.ps1 setup local`（Windows）或 `bash service.sh setup local`（Linux）。命令会依据 `startup.json` 生成被 Git 忽略的 `.env.local`、`.env.test`、`.env.production` 并安装依赖，保留已有配置，不连接数据库或启动服务。
 - **拉取更新后同步环境**：运行 `./service.ps1 update local` 或 `bash service.sh update local`。命令会按 `startup.json` 补齐新增默认配置项与注释槽位（不覆盖手工值），并在 Maven 输入变化时自动更新依赖与 JAR，不连接数据库、不启动服务，也不会触发已初始化项目的首次 `prepare`。
-- **直接启动与首次数据库准备**：运行 `start local`（后台）或 `run local`（前台）。首次启动前请先准备好获准使用的 PostgreSQL 开发专库与应用账号，脚本会自动调用 `prepare local` 引导核对目标库归属、执行受控 Flyway 迁移并开通首位管理员（详见 [首次启动与数据库交付](docs/startup.md)）。
+- **首次准备**：先取得获准的 PostgreSQL 开发专库和应用账号。独立 Git 源码未指定 `APP_ENV_FILE` 时，`start local`（后台）或 `run local`（前台）进入本地向导。三套私有文件缺任一份，或存在 `.startup/setup-local.pending` 标记时，向导会调用 `prepare local`。文件齐全且无标记时跳过此步，未核准的专库请先按[首次启动说明](docs/startup.md)显式执行 `prepare local`，确认归属、迁移和首管。
 
 > 若当前处于初始化器装配的多组件项目，请使用业务仓库根目录的 `scripts/dev.ps1` / `scripts/dev.sh`。当显式设置了 `APP_ENV_FILE` 时，脚本沿用外部配置文件，不再执行 `setup` 或 `update`。私有环境文件与一次性首管文件不得提交到 Git。
 
@@ -40,7 +40,7 @@ Spring Boot 4 应用后端模板，由分层裁剪的认证基座与 `app-busine
 docker build -t java-backend-template:local .
 ```
 
-注入获准使用的数据库、认证密钥与缓存配置后，可执行 `docker compose up -d --build` 启动本地隔离容器实例。
+源码 `compose.yaml` 使用 `production`。注入数据库连接、HTTPS 网页来源 `AUTH_WEB_ORIGINS`、`TOKEN_SECRET` 和所选缓存的配置。受控 PostgreSQL 需通过 `DATABASE_TARGET_DIR` 只读挂载已绑定的 `production.json` 所在目录，提前完成版本校验和首管开通。离线 `check` 不能代替数据库校验。满足条件后可运行 `docker compose up -d --build`。
 
 ## 文档导航
 

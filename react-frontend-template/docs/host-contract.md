@@ -67,20 +67,20 @@
 
 ## 开发与生产代理
 
-需要独立后端的模块在 `manifest.ts` 中声明 `devProxy: { prefix, env }`（如 `{ prefix: '/api/agent', env: 'AGENT_PROXY_TARGET' }`），部署网关须保持一致的前缀与转发约束：
+`manifest.ts` 中的 `devProxy: { prefix, env }`（例如 `{ prefix: '/api/agent', env: 'AGENT_PROXY_TARGET' }`）仅为模块元数据，不能自动注册 Vite 或生产代理。新增前缀按[开发代理](module-contract.md#开发代理)同步 `startup.json`、`vite.config.ts`、`deployment-paths.ts`、Nginx 模板与契约测试。
 
-- Vite 代理规则中，模块前缀必须排在通用 `/api` 规则之前（由 `tests/contract/proxy-declarations.test.mjs` 守护）；
+- 专用前缀排在通用 `/api` 之前。`tests/contract/proxy-declarations.test.mjs` 验证已接入的固定规则，新增前缀需补正反例。
 - 流式响应（SSE）路径必须关闭代理缓冲与缓存，并透传 `Authorization` 与 `Last-Event-ID`；
 - Linux 原生生产与容器镜像共用 [Nginx 站点模板](../deploy/nginx/site.conf.template)。上游地址仅接受纯 HTTP(S) 源地址（如 `http://backend:15011`），不带账号、路径、查询参数或尾斜杠。
 - 以构建路径 `/orders/` 为例：`/orders/api/auth/me` 转发至 `API_PROXY_TARGET` 的 `/api/auth/me`，`/orders/api/health/liveness` 转发至 `/health/liveness`；配置 `AGENT_PROXY_TARGET` 后，`/orders/api/agent/events` 优先转发至 Agent 的 `/api/events` 并关闭缓冲，未配置时返回 404。
-- 开发代理与生产 Nginx 均在通用转发前拦截内部路径（`/api/internal/*`）与 MCP 路径并移除 `X-Agent-Service-Token`，同时透传同源 Cookie/Bearer、`Origin`、`X-App-Client`、`X-Chat-Viewer`、`Last-Event-ID` 与请求 ID。若采用同端口服务模式，可在 `rewriteAgentPath` 显式选择 `shared` 并同步调整生产代理分支。
+- 开发代理与生产 Nginx 均在通用转发前拦截内部路径（`/api/internal/*`）、Actuator 与 MCP 路径并移除 `X-Agent-Service-Token`，同时透传同源 Cookie/Bearer、`Origin`、`X-App-Client`、`X-Chat-Viewer`、`Last-Event-ID` 与请求 ID。若采用同端口服务模式，可在 `rewriteAgentPath` 显式选择 `shared` 并同步调整生产代理分支。
 - 应用页面刷新回退到首页 `index.html`；缺失的静态文件或配置返回 404；API 原样透传上游状态码与响应体。生产部署后需在实际站点前缀下核对 `runtime-config.json` 与 `integration/manifest.json`。
 
 ## 可选的芯境网页入口
 
-默认配置 `auth.loginMode=local`，网页展示常规账号密码登录表单，不调用芯境接口。启用 `xinjing` 模式时，需在对应环境的运行时配置中同时声明 `auth.localLoginEnabled`，仅当显式为 `true` 时显示折叠的本地登录入口。白名单、准入与权限全部由后端校验，前端不持有账号名单、验签配置或密钥。修改登录模式后需按工程流程重启开发服务或重新渲染生产 Nginx 配置。
+默认配置 `auth.loginMode=local`，网页展示常规账号密码登录表单，不调用芯境接口。启用 `xinjing` 模式时，接入约定要求显式配置 `auth.localLoginEnabled`。解析器允许省略该字段，只有值为 `true` 才显示折叠的本地登录入口。白名单、准入与权限全部由后端校验，前端不持有账号名单、验签配置或密钥。修改登录模式后需按工程流程重启开发服务或重新渲染生产 Nginx 配置。
 
-- **首跳入口**：芯境在新标签页打开同源的 `<base>api/xinjing/entry`，由网关直接转交给应用后端，网页不自行拼接首跳链接。网关剥离站点前缀、来源头与内部服务头，关闭缓存与原始查询日志记录，并确保代理与上游支持 `8192` 字符参数及原有 Cookie；上游异常时统一跳转至站内固定错误页。
+- **首跳入口** 芯境在新标签页打开同源 `<base>api/xinjing/entry`，网页不拼接票据。网关只转发 GET，其他方法返回 404。剥离站点前缀并移除 `Referer` 和 `X-Agent-Service-Token`，此规则不移除 `Origin`。关闭缓存与原始查询日志，代理和上游须容纳最长 8192 字符的票据及已有 Cookie。后端另按 1024 个 UTF-8 字节限制主体。上游异常时跳转到固定站内错误页。
 - **落地结果处理**：
   - 成功返回 `<base>app#xj-entered`：宿主移除哈希标记、通知其他标签页复核，并仅采信 `/api/auth/me` 核验后的身份与权限；
   - 失败返回 `<base>login` 附带 `#xj-pending`、`#xj-denied`、`#xj-disabled` 或 `#xj-error`：当前标签页处于隔离状态，不复核共享会话、不退出其他标签页，也不提供返回裸登录页的链接；用户可从芯境重新进入或在已开放入口显式登录。退出仅撤销当前应用会话。
@@ -90,7 +90,7 @@
 
 常规 `npm run api:sync` 与 `npm run api:check` 优先读取 `OPENAPI_SOURCE`；当相邻 `backend/` 为 Python 工程且未指定来源时，会使用已安装的 `.venv-windows` 或 `.venv` 自动调用 `--scope application` 导出器（不新建虚拟环境）；独立模板无相邻后端时回退使用本地快照。
 
-对于芯境选配接口（包含首跳与管理操作），前端仅将管理类 `GET`/`POST` 同步到 `openapi/xinjing.json` 与 `src/generated/xinjing/`。派生后将 `XINJING_OPENAPI_SOURCE` 指向实际后端导出文件并核对应用标题与 Cookie 名称：
+前端只同步芯境管理类 `GET` 和 `POST` 至 `openapi/xinjing.json` 与 `src/generated/xinjing/`。下例为维护仓相邻 Java 模板路径。派生项目将 `XINJING_OPENAPI_SOURCE` 指向真实后端的选配导出并核对标题和 Cookie 名。省略该变量时使用本地选配快照。
 
 ```powershell
 $env:XINJING_OPENAPI_SOURCE = '../java-backend-template/app-server/target/openapi/xinjing.json'

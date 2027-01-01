@@ -39,10 +39,8 @@
 
 ---
 
-## 4. 复用 vs 复制源码（White-box Escape Hatch）
+## 4. 复用与模块定制
 
-白盒体系的核心价值是「默认即用、需要时可随时接管源码」：
-
-- **直接 `import` 拼装（90% 场景）**：从 `../../shared/ui` 与 `../../shared/blocks` 导入组合标准数据页、管理页、副驾工作台或对话产物画布；通过标准 Props（`variant`、`tone`、`surface`、`density`）即可覆盖绝大多数需求。
-- **复制到模块内定制（10% 非标场景）**：当某个业务模块需要显著偏离平台规范的专属结构（如复杂工艺流程图、多维排程画布、特殊审批卡片）时，**不要向 `src/shared/` 不断堆叠一次性 Props**，而应直接将最接近的白盒组件文件复制到 `src/modules/<feature>/components/` 下自由改写，仅保留 `--app-*` Token 消费与可访问性底线。
+- **直接复用** 当 `variant`、`tone`、`surface`、`density` 等现有 Props 能表达需求时，直接从 `src/shared/ui/` 和 `src/shared/blocks/` 导入并组合。
+- **模块内定制** 复杂工艺流程图、多维排程画布等需要专属结构时，可将最接近的组件复制到 `src/modules/<feature>/components/` 修改，沿用 `--app-*` Token 和可访问性要求。避免向共享组件添加一次性 Props。
 - **回流原则**：只有当同一改进在**两个及以上真实业务模块**中稳定复用时，再提炼回 `src/shared/`。

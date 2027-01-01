@@ -1,11 +1,6 @@
 # 共享缓存与 Key 命名空间
 
-在后端运行环境选择一个值，使用项目脚本重启生效：
-
-```dotenv
-# 新应用 local 默认 database。test 和 production 保留 redis，存量环境不自动切换。
-CACHE_TYPE=database
-```
+在各环境配置 `CACHE_TYPE`，使用项目脚本重启生效。
 
 | 设置 | 运行依赖 | 多实例共享 |
 | --- | --- | --- |
@@ -16,18 +11,16 @@ database 模式不会创建 Redis 客户端，不需要 Redis 地址或密码，
 
 ## 启用数据库模式
 
-1. 新建环境先由 DBA 执行 [完整初始化](../database/postgresql-schema-and-seed.template.sql)，其中已包含缓存表，无需单独建表 SQL。表应由应用账号拥有，或由 DBA 授予 SELECT、INSERT、UPDATE、DELETE 权限。应用和工程脚本不会自动建表。
+1. 按[首次启动](../startup.md)核准 PostgreSQL 专库，经 `prepare` 或 `db-migrate` 执行 Flyway 修订。`V1` 已包含 `sys_cache_entry`。仅外管库由 DBA 按[手工输入](../database/README.md)准备。核实应用账号拥有表或具备 SELECT、INSERT、UPDATE、DELETE 权限。
 2. 在维护窗口停止全部后端实例，设置 `CACHE_TYPE=database`。
 3. 设置新的 `CACHE_KEY_PREFIX`，同一应用所有实例保持一致。主库连接沿用 [首次启动](../startup.md) 的 DATABASE_* 字段。
-4. 所有实例使用对应环境的 `bash service.sh start local` 或生产启动流程启动，检查 readiness、登录、退出、字典和参数缓存刷新。
-
-本地默认数据库缓存，测试和生产默认 Redis。显式选择后重启生效。
+4. 按环境使用 `./service.ps1` 或 `bash service.sh` 启动各实例，检查 readiness、登录、退出及跨实例撤销。
 
 ## 配置契约
 
 | 环境变量 | 默认值与约束 |
 | --- | --- |
-| `CACHE_TYPE` | `redis`；仅允许小写 `redis`、`database`，非法值启动失败 |
+| `CACHE_TYPE` | `local` 默认 `database`，`test` 和 `production` 默认 `redis`。仅允许这两个小写值。选 Redis 时必须提供 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD` |
 | `CACHE_KEY_PREFIX` | 未设置则兼容 `REDIS_KEY_PREFIX`，再默认 `java-backend-template:<APP_ENV>:`；非空、首字母或数字、允许字母数字冒号下划线连字符，最长 128 字符，自动补末尾冒号 |
 | `CACHE_DB_CLEANUP_INTERVAL_MS` | `60000` 毫秒，正数；仅 database 模式清理过期数据 |
 | `CACHE_DB_CLEANUP_BATCH_SIZE` | `1000` 条，范围 1 至 10000；每实例每轮清理上限 |
@@ -40,7 +33,7 @@ TTL 由 PostgreSQL 时间判断，过期后立即不可读，物理删除允许�
 
 ## 切换边界
 
-这是一项部署配置，不是后台页面中的热切换按钮，也不进行 Redis 故障后的自动双写/回退。已选缓存不可用时失败并反映到 readiness，不绕过限流或认证。
+所有实例必须停服后统一切换。没有运行时热切换、双写或自动故障回退。所选缓存不可用时 readiness 失败，不绕过限流或认证。
 
 两种存储之间不迁移登录态、密码错误次数和防重状态。切换时用户需重新登录；不要让部分实例使用 Redis、部分使用数据库。每次切换或回滚都必须使用新的 CACHE_KEY_PREFIX，避免切回旧存储后尚未过期的旧会话重新有效。旧命名空间由运维在确认保留期后另行处理。
 
@@ -48,7 +41,7 @@ TTL 由 PostgreSQL 时间判断，过期后立即不可读，物理删除允许�
 
 ## 验证与容量
 
-执行 `bash service.sh verify`。可选真库测试要求 DBA 事先在专用本机空测试库执行完整初始化，准备包含缓存表的测试环境，再显式注入以下变量；用户名和密码不得写入仓库：
+默认运行 `bash service.sh verify` 或 `./service.ps1 verify`。可选真库测试需先在获准的本机专用测试库准备好缓存表和应用账号权限，再显式注入以下变量。用户名和密码不得写入仓库。
 
 ```dotenv
 # 本机独立测试库 JDBC URL，仅接受 localhost 或 127.0.0.1；未设置则跳过真库测试。
@@ -63,22 +56,15 @@ TTL 由 PostgreSQL 时间判断，过期后立即不可读，物理删除允许�
 
 数据库缓存用独立 MASTER 事务，防止 Oracle 路由或业务回滚影响安全状态；外层事务占用主库连接时会额外借用连接。生产需要按并发数配置连接池，并验证接口延迟、写入量、清理积压和 WAL。数据库模式用于减少组件依赖，不能据此承诺与 Redis 相同的高并发吞吐。
 
-
-
 ## Key 命名空间与业务调用
 
-- 两种实现统一使用 CACHE_KEY_PREFIX；未设置时兼容 REDIS_KEY_PREFIX，再按应用和环境给出默认前缀。业务传逻辑 key，不手工重复拼接前缀。
+- 两种实现统一使用 `CACHE_KEY_PREFIX`。业务只传逻辑 key，不重复拼接前缀。
 - Redis 实现由统一 RedisTemplate 处理顶层 key；Hash 内部字段不加前缀，值序列化、TTL 和 Lua 原子性保持原语义。查询得到的逻辑键再删除时不能重复加前缀。
 - 通用业务使用 CacheService；需要 Redis 专有集合能力时使用项目现有 RedisCache。不得绕过命名空间使用原始连接或另建未配置的 StringRedisTemplate / Spring Cache。
 - 命名空间只隔离逻辑 key，不提供 Redis ACL、内存、CPU 或连接数隔离；运维仍需配置受控账号和容量。前缀不得包含密码、Token 或隐私，日志不输出缓存值。
-- 不同应用/环境使用不同前缀，同一应用所有实例保持一致。更换前缀会使现有登录态及安全计数不可见；需重新登录并评估回滚时旧状态重新有效的风险，不自动清理旧 key。
+- 不同应用和环境使用不同前缀，切换及回退按上面的切换边界处理。
 
-开发检查覆盖非法前缀、单键与批量操作、中文键、Hash 字段、Lua KEYS、TTL 及命名空间隔离；使用本项目 `bash service.sh verify`，真实缓存和容量测试在受控环境另行验收。
+## 验收范围
 
-## 验收边界
-
-该能力没有新增 HTTP API、权限码或 OpenAPI，不提供自动故障切换、双写、状态迁移、运行时热切换或进程内缓存。运维负责统一配置和实例重启，DBA 负责预备缓存表及 DML 权限，应用不执行 DDL。
-
-database 模式应验证：不创建 Redis 客户端、不读取 Redis 必填配置、不连接 Redis；状态跨实例共享；过期、令牌、安全计数及原子操作正确。还需覆盖超时、并发、独立 MASTER 事务与 Oracle 路由隔离、异常后清理、连接/WAL/清理积压和缓存状态切换后的重新登录。
-
-单元与模拟 JDBC 检查不等于真实 PostgreSQL/Redis、多实例或容量验收。PostgreSQL 高可用由基础设施提供，共享缓存表不会把单点数据库变成分布式数据库；吞吐与延迟要在目标资源预算内实测。切换和回滚均需评估旧安全状态重新有效的风险。
+- 离线检查覆盖非法前缀、单键与批量操作、中文键、Hash 字段、Lua KEYS、TTL 及命名空间隔离。
+- 真库验证需覆盖共享状态、过期、安全计数、原子操作、连接超时、并发清理、独立 MASTER 事务与 Oracle 路由隔离。切换后验证重新登录，数据库模式还须确认无 Redis 连接。容量与高可用按目标部署单独验收。

@@ -29,6 +29,6 @@
 ## 3. 版本与预算基线
 
 - **依赖锁权威源**：标准宿主以 `react-frontend-template/{package.json,package-lock.json}` 为准；挂载 Agent 聊天 UI 的项目使用 `combinations/react-agent/{package.json,package-lock.json}` 配对锁文件。
-- **生产包体积红线（未压缩 JS）**：入口 chunk `≤ 250,000 B`、基础最大单块 `≤ 550,000 B`、基础静态可达总量 `≤ 1,300,000 B`（聊天异步 Mermaid / KaTeX 渲染器独立预算核算），任何 `devOnly` 模块（如 `/app/design-system`、`/app/reference-examples`）严禁混入生产包。
+- **生产包体积红线（未压缩 JS）**：入口 chunk `≤ 250,000 B`、基础最大单块 `≤ 550,000 B`、基础包总量 `≤ 1,300,000 B`（聊天异步 Mermaid / KaTeX 渲染器独立预算核算），任何 `devOnly` 模块（如 `/app/design-system`、`/app/reference-examples`）严禁混入生产包。
 
 相关规范见 [Agentic 应用 UI/UX 设计系统规范](../ui/agentic-ui-design-system.md)、[离线交互视觉手册](../ui/agentic-ui-design-system.html)、[白盒组件体系与样式工程规范](whitebox-component-standard.md)、[应用认证契约](../../../../standards/auth-contract.md) 与 [模块契约](../../module-contract.md)。

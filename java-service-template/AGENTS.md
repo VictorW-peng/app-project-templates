@@ -12,7 +12,7 @@ Linux 统一使用 `bash service.sh`，Windows 使用 `./service.ps1`，先读 [
 - 数据库、Redis、调度和认证尚未接入，增加前确认能力选择。数据库结构与种子交 DBA；应用、构建、启停和默认测试不得执行 DDL、迁移、种子或自动修复。
 - 凭据由运行环境注入；配置模板逐项中文说明。异常返回稳定 errorCode 和正确 HTTP 状态，日志不输出参数、Token、正文或连接串。
 - 本地使用 `bash service.sh install`、`verify`、`build production`，启停用 `run local`、`start test`、`status`、`logs`、`restart test` 和 `stop`。先核对进程身份和就绪状态。生产按[运行说明](docs/operations.md)预检，正式发版遵循[交付流程](docs/delivery.md)。
-- Maven 源使用 .mvn/maven-settings.xml，不改全局配置或其他工程的依赖；源码和构建不依赖 Python、React 或仓库根脚本。
+- Maven 使用 `.mvn/maven-settings.xml`，不改全局配置或其他工程的依赖。JVM 运行与常规 Maven 编译无需 Python。源码 `setup`、`update`、首次本地启动向导和 `scripts/release.py` 使用 Python 3.13。
 - 行为变化执行 `bash service.sh verify`；接口变化验证路径、输入输出、错误及 /v3/api-docs。构建 package 跳过测试不能代替 verify。
 - 实质进展更新 [状态](docs/STATUS.md)，区分自动化与目标验收；外部发布、服务器和数据库操作按对应授权执行。
 

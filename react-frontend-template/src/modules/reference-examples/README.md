@@ -1,6 +1,6 @@
 # 前端业务工程与重控件参考样例索引
 
-本模块只在 Vite `local` 开发环境注册 `/app/reference-examples` 路由。页面骨架（A/B/C/D）、
+`devOnly` 示例在 `import.meta.env.DEV` 为真时注册 `/app/reference-examples`。`service.sh` 和 `service.ps1` 的 `local`、`test` 都使用 Vite 开发服务器，生产构建剔除该模块。页面骨架（A/B/C/D）、
 轻量原语与 Agentic 积木请优先对照 `/app/design-system` 与 `src/shared/ui` +
 `src/shared/blocks`，图标统一使用 `lucide-react`；本目录各样例重点供查阅
 `runtime.apiClient`、TanStack Query、Zod 校验、乐观锁及 Ant Design 复杂表单/表格/抽屉/

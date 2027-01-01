@@ -29,7 +29,7 @@ Oracle 独立使用 `SELECT 1 FROM DUAL` 校验连接、Oracle StatFilter/WallFi
 
 ## Service 使用方式
 
-在真实业务需求到来后，直接在已预建的 `app-business` 内按领域开发，为 Oracle 编写独立 Domain、Mapper 和 XML。以下是使用片段，不是已实现的业务接口：
+在 `app-business` 按领域为 Oracle 编写独立 Domain、Mapper 和 XML。下方代码演示数据源选择。
 
 ```java
 @DataSource(DataSourceType.ORACLE)
@@ -64,7 +64,7 @@ public List<ExternalRecord> listRecords(ExternalRecordQuery query)
 
 1. 运行 `bash service.sh verify`，覆盖路由、嵌套清理、配置、事务及动态分页测试；这些测试使用模拟 JDBC，不连接外部数据库。
 2. 在已授权的开发环境注入受控 Oracle 配置，使用 `bash service.sh restart local`；检查基座 PostgreSQL 登录/权限查询及 Oracle 独立业务查询、分页、失败回滚和健康指标。
-3. 由 DBA 检查真实 SQL、账号权限和连接预算，再进行容量测试。源码不会创建数据库、表或种子。
+3. 由 DBA 准备 Oracle 结构与种子，核查 SQL、授权与连接预算，再进行容量测试。PostgreSQL 主库按[启动说明](../startup.md)经 `prepare` 或 `db-migrate` 执行受控 Flyway 修订，外管模式另走 DBA 流程。
 4. 回滚前停止调用 Oracle 的业务，再设置 `ORACLE_ENABLED=false` 并使用对应环境的项目重启脚本；仍调用 ORACLE 的代码会明确失败，不能依靠自动回退。
 
 启用数据源的状态参与数据库 readiness；Oracle 故障会影响就绪结果。真实 Oracle 版本、服务名/SID、字符集、时区、账号授权、业务 SQL、补偿策略及连接池容量由接入方和 DBA 确认。模拟 JDBC 和静态扫描不代替真实连接、事务、分页与容量验收。

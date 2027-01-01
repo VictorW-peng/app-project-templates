@@ -52,7 +52,7 @@ app-project-templates/
 **本机快速上手要点：**
 
 - 首次配置本机需要 Git、Python 3.13 以及所选模板对应的开发工具链（Node.js / JDK & Maven / uv）。
-- 在单个模板目录执行 `setup local`，会依据 `startup.json` 与 `.env.example` 生成由 Git 忽略的三套私有环境文件（`.env.local`、`.env.test`、`.env.production`）并安装依赖，不连接数据库或启动服务；拉取新代码后可执行 `update local` 补齐新增配置项并按需同步依赖。
+- 在单个模板目录执行 `setup local`。向导按 `startup.json` 和已有私有配置生成或补齐 Git 忽略的 `.env.local`、`.env.test`、`.env.production` 并安装依赖，不连接数据库或启动服务。`.env.example` 仅供人工参考，向导不读取它。拉取新代码后可执行 `update local` 补齐新增项并按需同步依赖。
 - 已由初始化器装配的多组件项目，请从业务仓库根目录使用 `scripts/dev.ps1` 或 `scripts/dev.sh` 统一启停。
 - 环境配置按“进程显式注入 > 当前环境私有文件（或显式 `APP_ENV_FILE`）> `startup.json` 安全默认值”的优先级生效；生产环境仅接受进程注入或显式指定的 `APP_ENV_FILE`，私有配置文件严禁提交或打入交付包。
 - Windows 运行状态存放在 `.runtime/windows/`、Python 虚拟环境默认 `.venv-windows/`，与 Linux 的 `.runtime/` 和 `.venv/` 各自独立维护。

@@ -4,7 +4,9 @@
 
 ## 1. 基本原则
 
-- 业务 API 统一挂载在 `/api` 前缀下，认证端点位于 `/api/auth/*`；健康检查与监控指标不挂业务前缀。
+- 业务 API 统一挂载在 `/api` 前缀下，认证端点位于 `/api/auth/*`。
+- Java 的 Actuator 随 `/api` 上下文提供 `/api/actuator/health/liveness`、`/api/actuator/health/readiness` 和 `/api/actuator/prometheus`。浏览器代理拦截 `/api/actuator/*`，探测与采集走受控运维网络。
+- Python 探针为 `/health/liveness` 和 `/health/readiness`，Prometheus 默认路径为 `/metrics`，均位于业务前缀之外。
 - 认证接口共四个端点，仅登录接口允许匿名访问。网页客户端使用同源 `HttpOnly` Cookie，API 客户端使用 `Authorization: Bearer <token>`；单次请求只能使用其中一个认证渠道。
 - 密码哈希算法、令牌格式与会话存储细节由各后端自行实现，不暴露在对外契约中。
 - 不提供自助注册与刷新令牌（Refresh Token）；会话到期后由客户端重新登录。

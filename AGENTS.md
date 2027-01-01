@@ -37,7 +37,7 @@
 - 修改前先检查当前文件与 `git status`，搜索已有实现、权限与测试，保留未提交工作、真实配置和凭据。
 - 端口分配：前端 `15010`、Java 后端 `15011`、Python 后端 `15012`、Java 服务 `15013`、Python 服务 `15014`。环境只允许 `local`、`test`、`production` 三套。
 - 业务 API 统一使用 `/api` 前缀；认证接口遵循 [standards/auth-contract.md](standards/auth-contract.md)，Java 与 Python 两个应用后端实现同一契约。
-- 前端基座按 [模块契约](react-frontend-template/docs/module-contract.md) 组织业务能力，基座层永不 import 模块；Agent 等 AI 能力模块挂载进前端基座，网页通过 `/api/auth/me` 复核会话，后端与 Agent 服务之间的身份与权限复核遵循 [standards/agent-access-v1.md](standards/agent-access-v1.md) 的受保护内部契约（`/api/internal/agent/v1/{resolve,decide}`）。
+- 前端基座按 [模块契约](react-frontend-template/docs/module-contract.md) 组织业务能力，基座仅允许 `src/app/modules/registry.ts` 导入模块清单；Agent 等 AI 能力模块挂载进前端基座，网页通过 `/api/auth/me` 复核会话，后端与 Agent 服务之间的身份与权限复核遵循 [standards/agent-access-v1.md](standards/agent-access-v1.md) 的受保护内部契约（`POST /api/internal/agent/v1/{resolve,decide,tooling/in-use}`）。
 - 数据库实例、账号与基础授权由环境提供方准备。应用后端仅通过 PostgreSQL 受控迁移入口核对目标归属、权限和历史，并持锁执行经审核的版本化修订：开发专库确认后默认 `auto`，测试与生产默认 `validate`，独立迁移与显式 `auto` 均使用当前环境的应用账号；首管由受控命令单独开通。Oracle 沿用外部 DBA 流程。禁止自动建库、接管无归属旧库或修复业务数据。安装、构建、离线检查、健康探针、默认测试与发布打包均不写库。
 - 凭据不得提交，也不得写入文档、日志、URL 或交付模板。新增或变更 `.env` 变量须按主题使用中文标题和空行分段，每个变量上一行注明用途、单位与默认策略，敏感项注明需由运行环境注入。
 - 安装、启停、构建、验证和清理统一使用所在目录脚本。人工启停不得直接运行 `uvicorn`、`npm run dev` 或使用 `kill`/`pkill`/`killall`，不得绕过 PID 身份校验；测试框架为临时端口拉起的隔离子进程按各工程测试规则管理。

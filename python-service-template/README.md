@@ -2,10 +2,12 @@
 
 独立 Python 3.13 工程模板，支持按需选择 FastAPI HTTP 服务或纯 CLI / 批处理模式，无前端、MCP、数据库或平台认证依赖，适合旁挂算法、数据处理或工具服务。支持 Linux（`bash service.sh`）与 Windows 原生（`.\service.ps1`，详见 [Windows 说明](scripts/windows/README.md)）双端一致的开发与构建流程。
 
+> 本页中的 Windows 和开发文档链接仅适用于源码仓库。Linux 正式原生包请按包内 `deploy/source/README.md` 安装、预检和运行。
+
 ## 定位与运行模式
 
 - **HTTP 模式（默认）**：监听端口 `15014`，提供 `/health` 存活检查；`local` 环境另注册示例路由 `/api/example/greeting?name=Ada`、`/docs` 与 `/openapi.json`（`test` 与 `production` 自动关闭）。
-- **CLI 模式**：执行 `install cli` 仅安装核心依赖（不安装 FastAPI/Uvicorn），通过 `cli local` 执行配置检查与业务子命令，不监听端口；`verify` 会自动跳过 HTTP 专项测试并执行其余校验。
+- **CLI 模式** 执行 `install cli` 仅安装核心依赖，不安装 FastAPI/Uvicorn。`cli local` 运行 `check-config` 后退出，不监听端口。自定义业务子命令需在派生服务时添加。CLI 模式的 `verify` 跳过 HTTP 专项测试并执行其余校验。
 - **源码结构**：配置校验集中在 `src/service_app/config.py`，HTTP 装配位于 `application.py`，CLI 入口位于 `__main__.py`，业务按领域放在 `modules/<domain>/`。
 
 ## 独立源码首次运行
@@ -40,7 +42,7 @@ docker build --target cli -t python-service:cli .
 docker run --rm --network none python-service:cli
 ```
 
-## 文档导航
+## 源码仓库文档导航
 
 - [文档入口](docs/README.md)
 - [初始化指南](docs/initialization.md)

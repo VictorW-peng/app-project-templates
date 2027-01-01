@@ -15,7 +15,8 @@
   - `/api/internal/agent/v1/resolve`
   - `/api/internal/agent/v1/decide`
   - `/api/internal/agent/v1/tooling/in-use`
-- **请求头与正文**：`Content-Type` 固定为 `application/json`。每次请求必须携带唯一的 `X-Agent-Service-Token` 与请求追踪 ID（`X-Request-ID`）。
+- **调用方请求头** 每次发送 `Content-Type: application/json`，并各提供一个 `X-Agent-Service-Token` 与 `X-Request-ID`。追踪 ID 限 1–64 个英文字母、数字、点、下划线或连字符，禁止使用凭据或登录引用。
+- **接收方校验** 每次严格校验服务令牌的唯一性与值，缺失、重复或不匹配即拒绝。追踪 ID 仅用于关联请求，缺失、重复、格式非法或与凭据相同时由接收方生成替代 ID。替换追踪 ID 不会放宽服务鉴别。
 - **令牌与环境隔离**：
   - `AGENT_BRIDGE_ENABLED` 默认关闭（`false`）。
   - 每个应用、每个环境独立注入专属的 `AGENT_BRIDGE_TOKEN`，禁止与 JWT 签名密钥或 MCP 令牌共用。
@@ -37,7 +38,7 @@
 
 用于在会话存续期间或工具调用前实时复核准入资格：
 
-1. 请求仅携带服务鉴别头与结构体中的 `app_id`、`user_id`、`session_ref` 和 `target`，**严禁留存或传递用户 Cookie / Bearer 凭据**。
+1. 按上述公共要求发送服务鉴别和追踪请求头，正文只含 `app_id`、`user_id`、`session_ref` 和 `target`。**严禁留存或传递用户 Cookie / Bearer 凭据**。
 2. 应用端按应用、环境和 `session_ref` 查询原登录记录，严格核验成员 ID 匹配、成员处于启用状态、会话版本一致且未超过固定到期时间，并实时重读该成员当前权限。
 3. 复核绝不按用户 ID 切换或借用其他登录记录，不对原登录续期，也不缓存授权决定；用户退出、切换账号或被停用后，原 `session_ref` 永久失效且不可复活。
 4. 按 `target.kind` 执行分级授权校验（未列出的目标类型及额外未声明参数一律拒绝）：

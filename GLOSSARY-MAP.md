@@ -13,5 +13,5 @@
 ## 工程关系
 
 - 完整 Web 应用由前端基座和一个应用后端组成。Java 与 Python 应用后端遵循同一份[认证契约](standards/auth-contract.md)。
-- Agent 等 AI 能力通过[模块契约](react-frontend-template/docs/module-contract.md)接入前端基座，相关服务通过 `/api/auth/me` 获取基座身份。
+- Agent 等 AI 能力按[模块契约](react-frontend-template/docs/module-contract.md)接入前端。网页用 `GET /api/auth/me` 复核会话。仅当 `AGENT_BRIDGE_ENABLED=true` 时，受信 Agent 才能调用[内部桥接](standards/agent-access-v1.md)的 `POST /api/internal/agent/v1/{resolve,decide,tooling/in-use}`，依次解析原登录、复核权限并按需受限取数。
 - 算法或工具可以采用独立服务模板单独部署。独立服务模板不自带应用后端的认证能力。

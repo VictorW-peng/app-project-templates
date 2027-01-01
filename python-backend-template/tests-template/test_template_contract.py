@@ -63,10 +63,8 @@ REQUIRED_PATHS = (
     "src/app/sql/system/auth_find_user.sql",
     "docs/README.md",
     "docs/guide.md",
-    "docs/docs/README.md",
-    "docs/docs/development.md",
-    "docs/docs/STATUS.md",
-    "docs/docs/template-initialization.md",
+    "docs/development.md",
+    "docs/initialization.md",
     "docs/database/README.md",
     "scripts/windows/README.md",
     "scripts/windows/common.ps1",
@@ -105,6 +103,7 @@ def _iter_scan_files() -> list[Path]:
 
 class TemplateContractTests(unittest.TestCase):
     def test_backend_template_key_files_exist(self) -> None:
+        self.assertFalse((TEMPLATE_ROOT / "docs/docs").exists())
         for relative_path in REQUIRED_PATHS:
             self.assertTrue(
                 (TEMPLATE_ROOT / relative_path).is_file(),
@@ -138,9 +137,7 @@ class TemplateContractTests(unittest.TestCase):
             self.assertNotIn(LEGACY_IDENTITY, content, str(path.relative_to(TEMPLATE_ROOT)))
 
     def test_initialization_guide_is_not_part_of_the_target_project(self) -> None:
-        guide = (TEMPLATE_ROOT / "docs/docs/template-initialization.md").read_text(
-            encoding="utf-8"
-        )
+        guide = (TEMPLATE_ROOT / "docs/initialization.md").read_text(encoding="utf-8")
         self.assertIn("不属于最终业务项目", guide)
         self.assertIn("--scope application", guide)
         self.assertIn("AUTH_COOKIE_PATH", guide)
@@ -152,7 +149,7 @@ class TemplateContractTests(unittest.TestCase):
 
         for requirement in ("禁止自动建库", "PostgreSQL", "Alembic", "生产默认", "Oracle", "不写库"):
             self.assertIn(requirement, agents)
-        guide = (TEMPLATE_ROOT / "docs/docs/template-initialization.md").read_text(encoding="utf-8")
+        guide = (TEMPLATE_ROOT / "docs/initialization.md").read_text(encoding="utf-8")
         self.assertIn("版本化修订", guide)
         self.assertIn("不得自动接管", guide)
         self.assertIn("bash service.sh start local", agents)

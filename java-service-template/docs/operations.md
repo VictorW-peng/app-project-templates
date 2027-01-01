@@ -2,7 +2,7 @@
 
 ## 本地开发与脚本管理
 
-本工程要求 JDK 17 与 Maven 3.9.x（构建镜像固定 `17.0.20` / `3.9.16`），默认通过 [`.mvn/maven-settings.xml`](../.mvn/maven-settings.xml) 使用阿里云 Maven Central 镜像，缓存位于当前用户的 `.m2/repository`。Linux 原生脚本依赖 Bash、`flock`、`setsid`、`curl`、`ps` 和 `/proc`；Windows 使用同名动作的 `./service.ps1`（原生支持 `local` 与 `test`）。
+原生包只需 Java 17 和下述 Linux 运行工具，无需 Maven。源码构建要求 JDK 17 与 Maven 3.9.x（构建镜像固定 `17.0.20` / `3.9.16`），默认通过源码目录的 `.mvn/maven-settings.xml` 使用阿里云 Maven Central 镜像，缓存位于当前用户的 `.m2/repository`。Linux 原生脚本依赖 Bash、`flock`、`setsid`、`curl`、`ps` 和 `/proc`；Windows 使用同名动作的 `./service.ps1`（原生支持 `local` 与 `test`）。
 
 ```bash
 bash service.sh install

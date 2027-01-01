@@ -16,7 +16,7 @@ Windows 原生操作按 [Windows 说明](scripts/windows/README.md) 调用 `.\se
 ## 边界规则
 
 - 页面与业务能力放在 `src/modules/<feature>/`，先编写 `manifest.ts`，再在 `src/app/modules/registry.ts` 登记；
-- 出现两个以上真实复用点时才下沉到 `src/shared/`；基座层（`src/base`、`src/shared`、`src/app`）**永不 import 模块**；
+- 出现两个以上真实复用点时才下沉到 `src/shared/`；基座层（`src/base`、`src/shared`、`src/app`）仅允许 `src/app/modules/registry.ts` 导入模块清单；
 - 基座通过 `runtime.auth.subscribe` 发布身份事件，模块挂载时订阅；基座不感知具体模块；
 - 不引入第二套路由、全局状态库、UI 系统或 runtime 配置源。
 
@@ -50,7 +50,7 @@ bash service.sh verify
 bash service.sh build production
 ```
 
-入口、路由、runtime、嵌入或代理逻辑有改动时，追加执行 `npm run test:e2e`。构建预算（`build:budget`）失败通常意味着生产包混入了 `devOnly` 模块或体积超限，必须修复根因，禁止调大预算放过。
+入口、路由、runtime、嵌入或代理逻辑有改动时，追加执行 `npm run test:e2e`。`build:budget` 检查 JS 体积，超限须修复根因，禁止调大预算放过。另查生产产物是否含 `devOnly` 模块。
 
 ## 项目环境 v2
 

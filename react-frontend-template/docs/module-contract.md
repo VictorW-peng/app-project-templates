@@ -6,10 +6,10 @@
 
 | 规则 | 含义 | 守护机制 |
 | --- | --- | --- |
-| 零侵入接入 | 新增能力只需放入模块目录并在注册表登记一行 | `src/app/modules/registry.ts` |
+| 注册模块 | 将页面和清单放入模块目录，在注册表登记。新增代理前缀另按开发代理要求接入 | `src/app/modules/registry.ts` |
 | 零残留移除 | 删除目录并移除注册行后，对应路由、导航与守卫自动消失 | 注册表作为唯一事实源 |
 | 单向依赖 | `src/base` 与 `src/shared` 永不导入 `src/modules`；`src/app` 仅通过唯一注册表导入各模块的 `manifest.ts` | `tests/contract/import-boundaries.test.mjs` |
-| 不重复样板 | 模块无需自写登录守卫、应用壳、代理或身份监听样板 | 路由生成器统一包裹、`auth.subscribe`、env 代理钩子 |
+| 复用基座能力 | 模块复用登录守卫、应用壳与身份监听 | 路由生成器、`auth.subscribe` |
 
 ## 模块清单（manifest）
 
@@ -45,10 +45,16 @@ export const appModules: AppModule[] = import.meta.env.DEV
 
 `create-module-router.tsx` 根据注册表自动生成路由树：
 
-- 模块路由默认包裹 `AuthGuard`（声明 `public: true` 时跳过）与极简 `AppShell`（声明 `shell: false` 时跳过）；
+| 路由声明 | 实际守卫 | 布局 |
+| --- | --- | --- |
+| `public: true` 且未声明 `permission` | 无，直接渲染模块 | 不包裹 `AppShell` |
+| 未公开且无 `permission` | `AuthGuard` | 默认使用 `AppShell` |
+| 声明 `permission`，包括同时设置 `public: true` | 先 `AuthGuard`，再 `PermissionGuard` | 默认使用 `AppShell` |
+
+- 受保护路由设置 `shell: false` 可去掉应用壳，守卫仍然生效。
 - `layout?: 'contained' | 'fluid'` 控制主视口宽度：默认 `'contained'`（居中最大宽度 `1280px`，适用于标准数据与管理页），`'fluid'` 为全宽视口（适用于左右分屏工作台与对话产物画布）；
 - `/login` 由基座提供（`base/auth/login-page/`），派生项目可按需替换；
-- `embedMode=iframe` 时自动注册 `/embed` 嵌入容器路由；
+- `platform.embedMode=iframe` 时自动注册 `/embed` 嵌入容器路由；
 - 未知路径默认回退到 `/app`。
 
 ## 业务页操作区与独立页
@@ -80,14 +86,17 @@ const dispose = runtime.auth.subscribe((event) => {
 
 ## 开发代理
 
-模块在 `manifest.ts` 中声明 `devProxy: { prefix, env }` 属于契约声明，`vite.config.ts` 实际仅在对应环境变量（如 `AGENT_PROXY_TARGET`）非空时启用转发，否则对应路径返回 404。`tests/contract/proxy-declarations.test.mjs` 会校验声明与 Vite 代理规则保持一致，且 Agent 代理规则排在通用 `/api` 规则之前。
+`manifest.ts` 中的 `devProxy: { prefix, env }` 仅描述模块需要的代理。Vite 按固定规则转发，未配置 `AGENT_PROXY_TARGET` 时拒绝 Agent 路径并返回 404。自行声明其他前缀不会注册代理，请求可能落入通用 `/api` 规则。
+
+新增前缀需同步 `startup.json`、`.env.example`、`vite.config.ts`、`src/shared/config/deployment-paths.ts` 和 `deploy/nginx/site.conf.template`。在通用规则前匹配专用前缀，补充正常转发、未配置、越界拒绝与匹配顺序的契约测试。
 
 ## 契约测试
 
 | 测试 | 守护的规则 |
 | --- | --- |
 | `tests/unit/module-registry.test.ts` | 模块目录与注册表一一对应、`id` 唯一、导航均指向真实路由 |
-| `tests/contract/import-boundaries.test.mjs` | `base`/`shared`/`app` 不导入 `modules`（含动态 `import`） |
-| `tests/contract/proxy-declarations.test.mjs` | `devProxy` 声明与 Vite 代理规则一致且匹配顺序正确 |
+| `tests/contract/import-boundaries.test.mjs` | 基座禁止直接或动态导入业务模块，仅 `src/app/modules/registry.ts` 可导入模块清单 |
+| `tests/contract/proxy-declarations.test.mjs` | 校验固定代理路径、顺序与拒绝规则，不逐项扫描模块清单 |
 | `tests/e2e/agent-drawer.spec.ts` | 普通宿主首屏不预取聊天资源；派生侧栏覆盖模型状态、草稿、换人与断流续读 |
-| `build:budget` | 生产构建剔除 `devOnly` 模块且资源体积不超预算 |
+| `build` | `registry.ts` 通过 `import.meta.env.DEV` 限定开发模块，生产构建通过常量折叠和摇树优化剔除 `devOnly`。需另查产物内容 |
+| `build:budget` | 检查未压缩 JS 的入口、单块和总量预算 |

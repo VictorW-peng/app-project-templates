@@ -1,6 +1,6 @@
 # business 自定义业务模块
 
-以后自定义的 Java 业务统一在本模块开发。显示名称为 **business**，Maven 坐标 `com.app:app-business`，根包 `com.app.business`。已完成父工程聚合、依赖版本管理和 server 接线，随后台一起运行。当前含只读[产线工装台账](../docs/designs/foundation-local.md)，示例不依赖业务表。
+自定义业务统一在 `com.app:app-business` 开发，根包为 `com.app.business`，由 `app-server` 聚合运行。只读[产线工装台账](../docs/api.md#基础操作与权限矩阵)示例不依赖业务表。
 
 ## 从哪里开始
 
@@ -28,7 +28,7 @@
 | Controller/权限测试 | `app-business/src/test/java/com/app/business/<domain>/controller/` |
 | 业务设计、DBA 输入 | `docs/designs/`、`docs/database/` |
 
-Controller 与完整业务实现都在 business，负责请求校验、权限、审计和响应转换；业务规则与事务在同领域 Service。business 不引用 server 的类型。server 仅聚合启动与认证接口，不再承载自定义业务 Controller。DBA 输入仍集中在 `../docs/database/`，不混入 Java 启动过程。
+业务 Controller 负责请求校验、权限、审计和响应转换，业务规则与事务放在同领域 Service。`app-server` 聚合启动与基座接口，业务模块不得反向引用其类型。
 
 ## 依赖与公共能力
 
@@ -49,11 +49,11 @@ app-server → app-business → app-common
 - PostgreSQL 为默认主库，持久化 Service 显式标注 `@DataSource(DataSourceType.MASTER)`；Oracle Service 显式标注 `@DataSource(DataSourceType.ORACLE)`。后者需要受控配置启用。
 - 一个 Service 本地事务只访问同一数据源；跨库调用由无事务编排层分别调用独立 Service 事务，补偿/幂等按实际需求设计。完整限制见 [多数据源接入](../docs/operations/datasources.md)。
 - 数据库 SQL 必须匹配实际数据源；同领域需同时访问两种库时，用不同 Mapper 接口名与 XML namespace（例如 `.../mapper/` 下按库区分接口名），不共享跨库二级缓存。
-- 不在业务启动或测试中建表、迁移、写种子；DBA 输入集中到 `../docs/database/`。
+- PostgreSQL 业务修订与计划放在 `app-business/src/main/resources/db/business/`，由[受控入口](../docs/startup.md)通过 `prepare` 或 `db-migrate` 执行。仅外管库或 Oracle 使用独立 DBA 输入。业务请求和默认测试不执行 DDL、迁移或种子。
 
 ## 验证与运行
 
-在 `java-backend-template/` 工程根使用项目脚本：
+在后端工程根目录使用项目脚本：
 
 ```bash
 bash service.sh install

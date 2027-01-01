@@ -25,7 +25,7 @@ bash service.sh start local    # 本地启动（禁止直接运行 uvicorn）
 bash service.sh stop           # 按 PID 身份校验停止
 ```
 
-单个测试可运行 `uv run pytest tests/unit -q`；Windows 使用 [PowerShell 入口](../../scripts/windows/README.md) `.\service.ps1`，虚拟环境固定 `.venv-windows/`。
+单个测试可运行 `uv run pytest tests/unit -q`；Windows 使用 [PowerShell 入口](../scripts/windows/README.md) `.\service.ps1`，虚拟环境固定 `.venv-windows/`。
 
 ### 2.2. OpenAPI 导出
 
@@ -40,11 +40,11 @@ Windows 用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。派生
 ### 2.3. 数据访问
 
 - 简单查询使用 SQLAlchemy 表达式，直接走 Repository。
-- 稳定复杂查询按 [SQL Mapper 约定](../standards/sql-mapper.md) 外置到 `src/app/sql/`，语句名注册后由 Repository 调用 `fetch_all`、`fetch_one` 或 `execute`；PostgreSQL 与 Oracle 差异按 `.oracle.sql` 变体维护。
+- 稳定复杂查询按 [SQL Mapper 约定](standards/sql-mapper.md) 外置到 `src/app/sql/`，语句名注册后由 Repository 调用 `fetch_all`、`fetch_one` 或 `execute`；PostgreSQL 与 Oracle 差异按 `.oracle.sql` 变体维护。
 
 ### 2.4. 开发风险控制
 
-- 仅[受控入口](../startup.md)可对已确认的 PostgreSQL 专库执行审核后的版本化修订。禁止自动建库。业务请求、健康检查、安装、构建、打包和默认测试不执行迁移。Oracle 与外管仍由 DBA 负责。
+- 仅[受控入口](startup.md)可对已确认的 PostgreSQL 专库执行审核后的版本化修订。禁止自动建库。业务请求、健康检查、安装、构建、打包和默认测试不执行迁移。Oracle 与外管仍由 DBA 负责。
 - 本地服务必须使用目录自带脚本 `bash service.sh start local` / `bash service.sh stop`。禁止直接用 `uvicorn`、`kill`、`pkill` 或 `killall` 管理项目服务；测试框架为临时端口拉起的隔离子进程属于例外。
 - 依赖安装、清理、构建和发布必须使用 `bash service.sh install`、`bash service.sh clean`、`bash service.sh build`、`scripts/release.py`，不得绕过安装记录校验。发布目标必须显式指定，未经授权不得连接生产数据库或外部运行目录。
 - 涉及删除、终止进程、数据库写入、发布覆盖或远程操作时，先说明影响范围、回滚方案和验证方式；没有明确授权时只做只读检查或源码修改。
@@ -52,12 +52,7 @@ Windows 用 `.\.venv-windows\Scripts\python.exe` 替代 `uv run python`。派生
 ## 3. 通用主提示词
 
 ```text
-你正在基于当前项目既有的 FastAPI 后端架构实现业务功能。
-
-开始前必须：
-1. 完整阅读根 AGENTS.md、docs/docs/development.md，以及修改目录最近的 AGENTS.md 和 README。
-2. 检查 git status，搜索已有相似模块、配置、错误模型、测试和 SQL Mapper 用法。
-3. 说明你理解的需求、边界和必要假设；不要自行发明业务字段、权限、数据库结构或接口语义。
+按 AGENTS.md 和 docs/development.md 的读取顺序检查工作区与相似实现。说明需求、边界和必要假设，未经确认的字段、权限、表结构和接口语义标为待定。
 
 业务目标：{业务目标}
 使用场景：{用户和场景}
@@ -67,14 +62,7 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 错误与边界：{业务错误、空状态、重试、并发；未知则写待确认}
 验收标准：{可验证的完成条件}
 
-实现约束：
-- 保持 API -> AppState -> Repository/Service -> Database 分层；src/app/bootstrap/ 是唯一 Composition Root，不在路由中创建数据库连接。
-- 使用统一错误模型和既有配置分组，不另建第二套方案。
-- 同时兼容 PostgreSQL 与 Oracle；业务代码不得执行结构变更、启动种子或自动数据修复。
-- 行为变化先补测试，再做最小实现；不删除测试或放宽校验制造通过。
-- 本任务未明确包含外部交付项目时，不修改 Docker、安装、服务器运行文件或数据库对象；本地服务启停只能使用自带脚本。
-
-完成前运行范围匹配的验证。最终输出：完成内容、关键决定和假设、修改文件、已运行验证、未运行验证及原因、剩余风险。
+行为变化先补测试，再实现功能。完成后按本文交付检查表核对，报告关键决定、修改文件、验证结果、未运行项及原因和剩余风险。
 ```
 
 ## 4. 场景提示词
@@ -84,7 +72,7 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 ```text
 使用本项目的通用主提示词执行。新增接口 {模块名}，先查找现有端到端参考实现，只复用工程模式，不复制示例业务语义。
 
-先定义请求、响应和统一错误契约并补测试；再实现 Service/Repository 数据访问（复杂查询走 SQL Mapper）；最后确认 OpenAPI 与测试一致。新版 PostgreSQL 新增对象同步独立业务修订、清单、授权与兼容范围。Oracle 保留独立 DBA 输入。
+先定义请求、响应和统一错误契约并补测试，再实现 Service/Repository 数据访问，最后核对 OpenAPI 与测试。涉及数据库对象时按交付检查表处理。
 
 验收标准：{接口、权限、数据和测试条件}。
 ```
@@ -92,7 +80,7 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 ### 4.2. 评审 AI 生成代码
 
 ```text
-请按根及目标目录 AGENTS 评审当前工作区改动，不先重写代码。重点检查：是否把示例值当成业务需求；是否出现重复配置、绕过统一错误模型或在路由中直连数据库；是否破坏双数据库兼容、依赖注入或 SQL Mapper 约定；是否加入自动迁移或擅自修改外部交付项目；测试是否验证真实行为。先按严重程度列出可定位问题，再给出最小修复方案。
+请按根及目标目录 AGENTS 评审当前工作区改动，不先重写代码。重点检查：是否把示例值当成业务需求；是否出现重复配置、绕过统一错误模型或在路由中直连数据库；是否破坏双数据库兼容、依赖注入或 SQL Mapper 约定；是否绕过受控迁移入口或擅自修改外部交付项目；测试是否验证真实行为。先按严重程度列出可定位问题，再给出最小修复方案。
 ```
 
 ### 4.3. 信息不完整的需求
@@ -119,7 +107,8 @@ API 契约：{输入、输出、分页、排序、状态码；未知则写待确
 - [ ] 复用项目既有分层、错误模型、配置分组和 SQL Mapper 约定，没有第二套实现。
 - [ ] 未覆盖维护者已有改动。
 - [ ] 示例值与真实业务值边界清楚。
-- [ ] 未添加数据库迁移、自动建表、自动种子或启动时数据修复。
+- [ ] 受控 PostgreSQL 新增对象已有独立业务修订、对象与权限清单和兼容范围。Oracle 或外管库的变更单独交 DBA 审核。
+- [ ] 没有绕过审批的迁移、未登记的 DDL、启动时补种或自动修复数据。
 - [ ] 已使用自带脚本启停、安装、清理和发布，未绕过进程身份或安装记录校验。
 - [ ] 接口契约与 OpenAPI 导出一致。
 - [ ] 测试已运行，或明确说明未运行原因。

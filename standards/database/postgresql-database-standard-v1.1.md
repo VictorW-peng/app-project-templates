@@ -2,8 +2,8 @@
 
 
 > **版本**：v1.1
-> **适用范围**：公司各业务项目组
-> **数据库版本**：PostgreSQL 14+（推荐 15 或 16）
+> **适用范围** 业务项目按需采用，采用后在项目内执行。
+> **数据库版本** PostgreSQL 14+（推荐 17.x）
 > **文档目标**：统一数据库设计、开发、运维标准，降低维护成本，提升系统稳定性与可扩展性
 
 ---
@@ -160,11 +160,11 @@ ALTER DATABASE pay_trade_prod SET timezone TO 'Asia/Shanghai';
 ALTER ROLE  app_pay_trade     SET timezone TO 'Asia/Shanghai';
 ```
 
-创建数据库示例（完整版本见附录 13.6）：
+以下建库片段仅供外管分权环境的 DBA 参考，完整示例见附录 13.6。
 
 ```sql
 CREATE DATABASE pay_trade_prod
-    WITH OWNER = app_pay_trade
+    WITH OWNER = own_pay_trade
     ENCODING = 'UTF8'
     LC_COLLATE = 'en_US.UTF-8'
     LC_CTYPE = 'en_US.UTF-8'
@@ -693,7 +693,7 @@ CREATE TABLE t_order_202602 PARTITION OF t_order
 
 ### 10.1 账号管理
 
-下表适用于按用途分设账号的项目。采用启动契约 v2 的新应用遵循 10.2 的专库规则。
+下表适用于外管或 DBA 分权项目。启动契约 v2 的受控 PostgreSQL 专库使用 10.2 的单账号规则。
 
 | 账号类型 | 用途 | 权限 |
 |---------|------|------|
@@ -714,21 +714,23 @@ CREATE TABLE t_order_202602 PARTITION OF t_order
 
 ### 10.3 授权示例
 
+仅用于外管或 DBA 分权项目。由 DBA 建立运行账号并安全配置凭据，再由对象属主授予所需业务权限。启动契约 v2 的专库按 10.2 核对同一应用账号的权限，不照抄此例。
+
 ```sql
 -- 创建应用账号
-CREATE ROLE app_pay_trade LOGIN PASSWORD 'xxxxxxxx';
+CREATE ROLE app_pay_trade LOGIN;
 
 -- 授予 schema 使用权限
-GRANT USAGE ON SCHEMA order TO app_pay_trade;
+GRANT USAGE ON SCHEMA trade TO app_pay_trade;
 
 -- 授予表 DML 权限
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA order TO app_pay_trade;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA trade TO app_pay_trade;
 
 -- 授予序列使用权限
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA order TO app_pay_trade;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA trade TO app_pay_trade;
 
 -- 设置默认权限（未来新建的表自动授权）
-ALTER DEFAULT PRIVILEGES IN SCHEMA order
+ALTER DEFAULT PRIVILEGES IN SCHEMA trade
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_pay_trade;
 ```
 
@@ -919,7 +921,7 @@ DBA / Tech Lead 在评审数据库相关改动时，应核对以下要点：
 
 ### 13.6 创建数据库完整示例
 
-以下示例演示从零创建一个生产可用数据库的完整步骤，按顺序执行，包含：创建角色、创建数据库、配置时区、创建 schema、启用扩展、授予权限、设置默认权限。
+以下手工流程仅用于外管或 DBA 分权环境。数据库与对象归无登录属主角色，运行账号仅获业务权限。启动契约 v2 的受控专库使用第 10.2 节的单账号规则，不采用此处的角色与授权脚本。账号凭据和有效期由环境提供方通过受控通道配置。
 
 **场景**：为"支付交易"业务线创建数据库 `pay_trade_prod`，应用账号 `app_pay_trade`，只读账号 `ro_pay_trade`。
 
@@ -929,20 +931,16 @@ DBA / Tech Lead 在评审数据库相关改动时，应核对以下要点：
 -- 应用账号：业务读写
 CREATE ROLE app_pay_trade
     LOGIN
-    PASSWORD 'Please_Change_Me_Str0ng!'
-    CONNECTION LIMIT 200
-    VALID UNTIL '2027-01-01';
+    CONNECTION LIMIT 200;
 
 -- 只读账号：报表 / BI 查询
 CREATE ROLE ro_pay_trade
     LOGIN
-    PASSWORD 'Read0nly_Str0ng_Pwd!'
-    CONNECTION LIMIT 50
-    VALID UNTIL '2027-01-01';
+    CONNECTION LIMIT 50;
 
 -- 业务 owner 角色（不登录，仅用于持有对象）
 CREATE ROLE own_pay_trade NOLOGIN;
-GRANT own_pay_trade TO app_pay_trade;
+-- 不将属主角色授予运行账号或只读账号。
 ```
 
 **步骤 2：创建数据库**
@@ -1077,16 +1075,3 @@ idleTimeout           = 600000ms
 maxLifetime           = 1800000ms
 connectionInitSql     = SET timezone = 'Asia/Shanghai'
 ```
-
----
-
-## 14. 版本历史
-
-| 版本 | 日期 | 作者 | 变更说明 |
-|------|------|------|---------|
-| v1.0 | 2026-04-17 | DBA 团队 | 初版发布 |
-| v1.1 | 2026-04-17 | DBA 团队 | 1) 新增 4.4 历史表（归档表 / 变更历史表）规范；2) 4.2 新增乐观锁 `version` 字段要求；3) 时区统一为 `Asia/Shanghai` 北京时间（3.2 / 5.1 / 5.3）；4) 附录新增 13.6 创建数据库完整示例 |
-
----
-
-> 本规范为团队协作基线，所有项目组必须遵守。规范将根据实际执行情况与 PostgreSQL 版本演进持续迭代。如有疑问或改进建议，请联系 DBA 团队。
