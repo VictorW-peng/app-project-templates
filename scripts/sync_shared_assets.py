@@ -24,33 +24,26 @@ def lf(data: bytes) -> bytes:
     return data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
 
 
-def split_review(path: Path) -> tuple[bytes, bytes, bytes]:
-    """Locate the exact top-level object without reformatting sibling definitions."""
-    decoder = json.JSONDecoder()
+def reviewed_bytes(path: Path) -> bytes:
+    """Validate the canonical review before copying all three protocol domains."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate key")
+        return result
+
+    data = lf(path.read_bytes())
     try:
-        text = path.read_bytes().decode("utf-8")
-        document = decoder.decode(text)
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
     except ValueError as exc:
         raise ValueError(f"{path}: {exc}") from exc
-    if not isinstance(document, dict):
-        raise ValueError(f"{path}: expected a JSON object")
-
-    # The document is valid JSON. Skip whole values, including nested keys and strings.
-    end = 0
-    parts = None
-    while (key_start := text.find('"', end)) != -1:
-        key, key_end = decoder.raw_decode(text, key_start)
-        start = text.index(":", key_end) + 1
-        while text[start].isspace():
-            start += 1
-        value, end = decoder.raw_decode(text, start)
-        if key == "project_meta":
-            if parts is not None or not isinstance(value, dict):
-                raise ValueError(f"{path}: expected exactly one project_meta object")
-            parts = text[:start].encode(), text[start:end].encode(), text[end:].encode()
-    if parts is None:
-        raise ValueError(f"{path}: missing project_meta")
-    return parts
+    if (
+        not isinstance(document, dict)
+        or document.keys() != {"project_meta", "agentscope", "agent_app"}
+        or not all(isinstance(domain, dict) and domain for domain in document.values())
+    ):
+        raise ValueError(f"{path}: expected project_meta, agentscope and agent_app objects")
+    return data
 
 
 def pending_changes() -> dict[Path, bytes]:
@@ -63,13 +56,10 @@ def pending_changes() -> dict[Path, bytes]:
 
     source = JAVA / "reviewed.json"
     target = PYTHON / "reviewed.json"
-    before, shared, after = split_review(source)
-    expected = lf(shared)
-    if shared != expected:
-        changes[source] = before + expected + after
-    before, current, after = split_review(target)
-    if current != expected:
-        changes[target] = before + expected + after
+    expected = reviewed_bytes(source)
+    for path in (source, target):
+        if not path.exists() or path.read_bytes() != expected:
+            changes[path] = expected
     return changes
 
 
@@ -88,8 +78,6 @@ def main() -> int:
         if not args.sync:
             for path in changes:
                 name = path.relative_to(ROOT).as_posix()
-                if path.name == "reviewed.json":
-                    name += "#project_meta"
                 print(f"Out of sync: {name}", file=sys.stderr)
             return int(bool(changes))
 

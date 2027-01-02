@@ -96,10 +96,18 @@ class Xinjing:
     def enter(self, access: Access, ticket: str) -> tuple[str, str | None, int]:
         if self.verifier is None:
             raise ValueError("entry disabled")
-        subject = self.verifier.verify(ticket, self.auth.clock())
+        now = self.auth.clock()
+        verified = self.verifier.verify_ticket(ticket, now)
+        # 消费独立提交，后续登记、授权或签发失败不能恢复票据。
+        with self.auth.repository.transaction() as tx:
+            consumed = tx.consume_ticket(self.scope, verified.jti, verified.expires_at, now)
+        if not consumed:
+            raise ValueError("replayed ticket")
+        if verified.expires_at <= self.auth.clock():
+            raise ValueError("expired ticket")
         try:
             with self.auth.repository.transaction() as tx:
-                record = self._resolve(tx, subject, access)
+                record = self._resolve(tx, verified.subject, access)
         except PermissionDeniedError:
             self.auth.denied(access, 403, "denied")
             return "denied", None, 0

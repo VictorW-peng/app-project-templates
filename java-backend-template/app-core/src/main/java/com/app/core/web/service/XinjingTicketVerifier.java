@@ -1,11 +1,13 @@
 package com.app.core.web.service;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -38,7 +40,18 @@ public class XinjingTicketVerifier
         else key = null;
     }
 
+    public record VerifiedTicket(String subject, String jti, Instant expiresAt)
+    {
+        @Override public String toString() { return "VerifiedTicket[redacted]"; }
+    }
+
     public String subject(String[] values) throws Exception
+    {
+        var ticket = verify(values);
+        return ticket == null ? null : ticket.subject();
+    }
+
+    public VerifiedTicket verify(String[] values) throws Exception
     {
         if (key == null || values == null || values.length != 1 || values[0].length() > 8192) return null;
         String token = values[0];
@@ -61,7 +74,9 @@ public class XinjingTicketVerifier
                 || !settings.resourceCode().equals(claims.path("resource_code").textValue())
                 || !iat.isIntegralNumber() || !iat.canConvertToLong() || iat.longValue() > now
                 || !exp.isIntegralNumber() || !exp.canConvertToLong() || exp.longValue() <= now
-                || !XinjingSettings.validSubject(subject) || id == null || id.isBlank()) return null;
-        return subject;
+                || !XinjingSettings.validSubject(subject) || id == null || id.isBlank()
+                || !id.equals(id.strip()) || id.indexOf('\0') >= 0
+                || id.getBytes(StandardCharsets.UTF_8).length > 512) return null;
+        return new VerifiedTicket(subject, id, Instant.ofEpochSecond(exp.longValue()));
     }
 }

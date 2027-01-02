@@ -289,13 +289,15 @@ throw new ServiceException(OrderErrorCode.STATUS_CONFLICT);
 
 ## 可选芯境入口与成员关联
 
-默认 `AUTH_LOGIN_MODE=local`，不注册芯境路由。接入时固定为 `xinjing`，关闭入口仍保留同一模式。先核对[芯境身份与首管](database/README.md#芯境身份与首管)，受控库由 Flyway `V2` 准备身份表。选配组 `xinjing` 单独导出至 `app-server/target/openapi/xinjing.json`，共两条路径、三项操作。
+默认 `AUTH_LOGIN_MODE=local`，不注册芯境路由。接入时固定为 `xinjing`，关闭入口仍保留同一模式。先核对[芯境身份与首管](database/README.md#芯境身份与首管)，受控库由 Flyway `V2` 准备身份表、`V5` 准备票据消费表。选配组 `xinjing` 单独导出至 `app-server/target/openapi/xinjing.json`，共两条路径、三项操作。
 
 | 方法与路径 | 准入和结果 |
 | --- | --- |
 | GET `/api/xinjing/entry` | 仅精确导航，单个非空 `xj_token` 至多 8192 字符。无正文，固定 303，无缓存、不转发 `Referer`。Bearer、重复应用 Cookie、预取、子资源请求均拒绝。 |
 | GET `/api/admin/xinjing/identities` | `system:user:list`。按 pageNum、pageSize 分页返回待授权 id、subject_hint、UTC first_seen_at。改传重复键 member_ids 时最多 100 个不重复正整数，返回 member_id、source 及可选 subject_hint。两种查询都允许 rows 为空数组。local、both、xinjing 仅表示来源。 |
 | POST `/api/admin/xinjing/identities` | 待授权用 pending_id 和手工核对的 expected_sub，预关联用 sub，拒绝首尾空白。身份方式与开通或关联方式各选一种，混填、显式 null 或缺项返回 400。开通用 display_name 和非空普通 role_ids，需 `system:user:add`。关联用 member_id，需 `system:user:edit`。沿用站点来源、网页标记或单一 Bearer 和原 Member 响应。错配、抢占或重复确认返回 409。待授权记录锁定后发生的拒绝只以该记录内部编号为审计目标。查无记录时目标留空。禁止关联本人、管理身份、停用或已绑定成员。 |
+
+首跳票据的 `jti` 必须非空，UTF-8 长度最多 512 字节，不含 NUL 和首尾空白。验签和声明校验通过后，在查询成员前独立提交消费记录。即使待授权、准入失败或签发失败，重试也需要新票据。重复使用有效期内的同一标识会返回 303，跳转至 `login#xj-error`，不签发 Cookie，也不撤销当前会话。
 
 首跳验签后的 `sub` 与预关联输入 `sub` 必须非空，按 UTF-8 计最多 1024 字节，不含 NUL，首尾无空白。原值匹配，不修剪或截断。模板按 PostgreSQL 唯一键及 Oracle 列兼容性设定此本地存储边界，完整票据仍独立限制为 8192 字符。主体无效时首跳转至 `#xj-error`，预关联返回 400，均不登记。确认时 `expected_sub` 与锁定记录按原文精确比较，不符返回 409。
 

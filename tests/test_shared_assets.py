@@ -21,6 +21,11 @@ SETUPS = [
 JAVA = Path("java-backend-template/app-server/src/main/resources/db")
 PYTHON = Path("python-backend-template/src/app/db/startup")
 META = b'{\n    "2": [["table", "example", true]]\n  }'
+REVIEW = (
+    b'{\n  "project_meta": ' + META
+    + b',\n  "agentscope": {"0005_voice_profiles": [["table", "voice"]]},'
+    + b'\n  "agent_app": {"0011_native_thinking": [["table", "native"]]}\n}\n'
+)
 
 
 def run_command(root, *args):
@@ -42,14 +47,8 @@ class SharedAssetTests(unittest.TestCase):
             **dict.fromkeys(SETUPS, b"print('hello')\n"),
             JAVA / "project-meta.sql": b"SELECT 1;\n",
             PYTHON / "project-meta.sql": b"SELECT 1;\n",
-            JAVA / "reviewed.json": b'{\n  "project_meta": '
-            + META
-            + b',\n  "java": 1\n}\n',
-            PYTHON / "reviewed.json": (
-                b'{\n  "other": {"project_meta": {}},\n  "project_meta": '
-                + META
-                + b"\n}\n"
-            ),
+            JAVA / "reviewed.json": REVIEW,
+            PYTHON / "reviewed.json": REVIEW,
         }
         for name, content in self.files.items():
             path = self.root / name
@@ -85,7 +84,19 @@ class SharedAssetTests(unittest.TestCase):
                 self.assertEqual(self.snapshot(), before)
                 path.write_bytes(self.files[name])
 
-    def test_sync_normalizes_lf_and_preserves_unshared_json(self):
+    def test_sync_checks_both_agent_domains_and_replaces_the_whole_review(self):
+        target = self.root / PYTHON / "reviewed.json"
+        for value in (b"voice", b"native"):
+            with self.subTest(value=value):
+                drift = REVIEW.replace(value, b"changed")
+                target.write_bytes(drift)
+                self.assertEqual(run_command(self.root, "--check").returncode, 1)
+                self.assertEqual(target.read_bytes(), drift)
+                self.assertEqual(run_command(self.root, "--sync").returncode, 0)
+                self.assertEqual(target.read_bytes(), REVIEW)
+                self.assertEqual(run_command(self.root, "--check").returncode, 0)
+
+    def test_sync_normalizes_lf_for_all_shared_files(self):
         for name in (SETUPS[0], JAVA / "project-meta.sql"):
             (self.root / name).write_bytes(self.files[name].replace(b"\n", b"\r\n"))
         source = JAVA / "reviewed.json"
@@ -113,6 +124,8 @@ class SharedAssetTests(unittest.TestCase):
             b"{}",
             b'{"project_meta": null}',
             b'{"project_meta":{},"project_meta":{}}',
+            REVIEW.replace(b'"agent_app":', b'"agent_app": {}, "agent_app":'),
+            REVIEW.replace(b'"agentscope":', b'"unknown":'),
         ):
             with self.subTest(invalid=invalid):
                 (self.root / JAVA / "reviewed.json").write_bytes(invalid)

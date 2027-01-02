@@ -9,6 +9,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class StartupEnvironmentTest {
+    @Test void ticketMigrationMatchesStartupManifest() throws Exception {
+        var framework = Stream.plans().get(0);
+        var revisions = DatabaseTarget.JSON.readTree(Files.readString(Path.of("../startup.json")))
+                .path("database").path("revisions");
+        assertEquals(5, framework.head());
+        assertEquals("5", revisions.get(0).path("to").asText());
+        assertEquals("4", revisions.get(1).path("from").asText());
+        assertEquals("5", revisions.get(1).path("to").asText());
+        String table = "sys_xinjing_ticket_jti";
+        assertTrue(framework.objects(4).stream().noneMatch(o -> table.equals(o.object_name())));
+        assertTrue(framework.objects(5).stream().anyMatch(o -> table.equals(o.object_name())));
+        assertEquals("SELECT,INSERT,DELETE", framework.at(5).grants().get(table));
+        assertTrue(DatabaseTarget.JSON.readTree(DatabaseTarget.resource("shape.json")).path("framework").has(table));
+    }
+
     @Test void showConnectionEndpointBeforePostgresAddress() {
         var cloud = new DatabaseTarget.Route("db.example.org", 5442, "172.18.0.2", 5432, 1);
         assertEquals("连接入口 db.example.org:5442，PostgreSQL 服务端 172.18.0.2:5432", cloud.display());

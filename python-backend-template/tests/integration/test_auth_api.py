@@ -146,6 +146,24 @@ def test_me_requires_bearer_token_and_returns_user() -> None:
     assert current.json()["user"]["username"] == "admin"
 
 
+def test_issue_and_logout_purge_only_128_expired_sessions_per_scope():
+    store = Store()
+    client = make_auth_client(store)
+    active = bearer(client)
+    row = next(iter(store.sessions.values()))
+    expired = dict(row, expires_at=store.now)
+    for i in range(257):
+        store.sessions[str(i)] = dict(expired, token_hash=str(i))
+    store.sessions["other"] = dict(expired, application="other")
+    store.sessions["test"] = dict(expired, environment="other")
+    new = bearer(client)
+    assert sum(key.isdecimal() for key in store.sessions) == 129
+    assert client.post("/api/auth/logout", headers=new).status_code == 204
+    assert sum(key.isdecimal() for key in store.sessions) == 1
+    assert {"other", "test"} <= store.sessions.keys()
+    assert client.get("/api/auth/me", headers=active).status_code == 200
+
+
 def test_logout_returns_204_and_revokes_token():
     store = Store()
     client = make_auth_client(store)

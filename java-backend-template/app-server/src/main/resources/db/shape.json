@@ -323,6 +323,7 @@
     "sys_user": "user_id bigint NOT NULL IDENTITY, dept_id bigint, user_name character varying(30) NOT NULL, nick_name character varying(30) NOT NULL, user_type character varying(2) DEFAULT, email character varying(50) DEFAULT, phonenumber character varying(11) DEFAULT, sex character(1) DEFAULT, avatar character varying(255) DEFAULT, password character varying(100) NOT NULL, session_version bigint NOT NULL DEFAULT, status character(1) DEFAULT, del_flag character(1) DEFAULT, login_ip character varying(128) DEFAULT, login_date timestamp without time zone, pwd_update_date timestamp without time zone, create_by character varying(64) DEFAULT, create_time timestamp without time zone, update_by character varying(64) DEFAULT, update_time timestamp without time zone, remark character varying(500)",
     "sys_user_post": "user_id bigint NOT NULL, post_id bigint NOT NULL",
     "sys_user_role": "user_id bigint NOT NULL, role_id bigint NOT NULL",
-    "sys_xinjing_identity": "id bigint NOT NULL IDENTITY, issuer character varying(32) NOT NULL, subject text NOT NULL, first_seen_at timestamp with time zone NOT NULL DEFAULT, member_id bigint"
+    "sys_xinjing_identity": "id bigint NOT NULL IDENTITY, issuer character varying(32) NOT NULL, subject text NOT NULL, first_seen_at timestamp with time zone NOT NULL DEFAULT, member_id bigint",
+    "sys_xinjing_ticket_jti": "issuer character varying(32) NOT NULL, jti character varying(512) NOT NULL, expires_at timestamp with time zone NOT NULL, consumed_at timestamp with time zone NOT NULL DEFAULT"
   }
 }

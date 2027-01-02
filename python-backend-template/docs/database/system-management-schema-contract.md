@@ -14,6 +14,7 @@
 | `sys_role_menu` | 角色菜单关系 | `role_id`, `menu_id`, 审计字段和 `is_deleted` |
 | `sys_login_session` | 每次登录 | `user_id`, `token_hash`, `session_ref`, `application`, `environment`, `channel`, `session_version`, `expires_at`, `revoked_at`, `created_at` |
 | `sys_xinjing_identity` | [选配的首访及关联](README.md#芯境选配) | `id`, `application`, `environment`, `issuer`, `subject`, `first_seen_at`, `member_id` |
+| `sys_xinjing_ticket_jti` | 首跳防重放 | `application`, `environment`, `issuer`, `jti`, `expires_at`, `consumed_at` |
 | `sys_access_audit` | 访问与变更记录 | `occurred_at`, `application`, `environment`, `request_id`, `actor_id`, `action_key`, `target_id`, `http_status`, `detail` |
 
 ## 约束建议
@@ -23,7 +24,8 @@
 - `sys_user_role(user_id, role_id)` 和 `sys_role_menu(role_id, menu_id)` 建立唯一约束，应用层仍保留软删除字段。
 - 所有业务表使用 `is_deleted = 0` 表示有效记录；`status = 1` 表示可用。
 - `sys_department.parent_id` 根节点统一使用 `0`，并建立 `parent_id` 索引。
-- `sys_login_session.token_hash` 建立唯一索引，`expires_at` 和 `(user_id, revoked_at)` 建立查询索引。
+- `sys_login_session.token_hash` 建立唯一索引，`expires_at` 和 `(user_id, revoked_at)` 建立查询索引。会话表和票据消费表均按 `(application, environment, expires_at)` 建立过期清理索引。
+- 票据消费表以 `(application, environment, issuer, jti)` 为主键。消费在成员准入前独立提交，已消费标识在有效期内不得再次使用。
 - 每次登录均在同一事务写入独立随机 UUIDv4 字符串 `session_ref`，36 字符、非空、唯一。仅经服务鉴别后可按应用、环境、原引用复核本人，不得替代凭据，不得交给浏览器、模型或日志。Agent 无数据库访问权。
 - `sys_access_audit.detail` 按 2000 字符声明，Oracle 仍受数据库字节上限约束。助手仅记合法运行和调用编号，授权差异使用受限长度的权限码和数字 ID。
 - 在同应用和环境内，芯境发行者与主体唯一，空成员表示待授权，非空成员唯一。绑定锁定身份、目标及角色，核实完整主体后仅更新仍未关联的行。纯芯境成员口令列固定为不可验密标记 `!xinjing`，已关联的本地成员保留原散列。

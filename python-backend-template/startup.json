@@ -1602,7 +1602,12 @@
       {
         "domain": "application",
         "from": "empty",
-        "to": "004"
+        "to": "005"
+      },
+      {
+        "domain": "application",
+        "from": "004",
+        "to": "005"
       }
     ],
     "privileges": [

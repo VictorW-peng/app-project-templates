@@ -15,6 +15,7 @@ public interface AccessManagement
     record Pending(long id, String hint, java.time.Instant firstSeenAt) {}
     record Source(long memberId, String source, String hint) {}
 
+    boolean consumeTicket(String jti, java.time.Instant expiresAt);
     Visit visit(String subject);
     Page<Pending> pending(int page, int size);
     Page<Source> sources(List<Long> ids);

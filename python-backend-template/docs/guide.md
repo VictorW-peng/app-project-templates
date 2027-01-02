@@ -65,12 +65,13 @@ tests/               unit、integration 与 smoke 测试
 
 ### 按需接入芯境
 
-默认 `AUTH_LOGIN_MODE=local`，不挂载首跳与关联路由。选用芯境登录前，先按 [双库说明](database/README.md#芯境选配) 核对受控修订 `002` 或外管结构增量，并确认首管通道，再固定部署模式为 `xinjing`：`local` 保留本地登录，`test` 与 `production` 仅放行 `XJ_LOCAL_MEMBER_IDS`（逗号分隔 ID，默认空）中有本地口令的成员（网页、Bearer 与改密同受限）。关闭 `XJ_ENTRY_ENABLED` 时上述限制与成员关联管理仍保留。
+默认 `AUTH_LOGIN_MODE=local`，不挂载首跳与关联路由。选用芯境登录前，先按 [双库说明](database/README.md#芯境选配) 核对受控修订 `002`、`005` 或外管结构增量，并确认首管通道，再固定部署模式为 `xinjing`：`local` 保留本地登录，`test` 与 `production` 仅放行 `XJ_LOCAL_MEMBER_IDS`（逗号分隔 ID，默认空）中有本地口令的成员（网页、Bearer 与改密同受限）。关闭 `XJ_ENTRY_ENABLED` 时上述限制与成员关联管理仍保留。
 
 启用 `XJ_ENTRY_ENABLED=true` 前，按应用与环境配置 `XJ_PUBLIC_KEY_FILE`（只读 RSA 公钥 PEM，至少 2048 位）、`XJ_KID`、`XJ_AUDIENCE` 与 `XJ_RESOURCE_CODE`（容器部署须只读挂载公钥）；配置缺失或公钥无效会阻断启动，签名私钥不得交给应用。
 
 - **首跳与校验**：新标签页导航到 `<站点基址>/api/xinjing/entry`，仅接受单个 `xj_token`（最多 `8192` 字符），本机校验 RS256 签名、类型、签发方、受众、资源、有效期及主体。网关剥离站点前缀（如 `/tools/` 对应 `AUTH_COOKIE_PATH=/tools/api`），从首个代理起禁记查询串、原始 URL 与凭据，禁用预取与缓存，并留足至少 `16 KiB` 请求行与头空间；上游故障重定向至固定 `login#xj-error`，所有落地页响应 `no-store` 与 `no-referrer`。
 - **首访策略**：`XJ_FIRST_VISIT=pending` 仅登记待授权，管理员核实完整主体后提交 `pending_id`、`expected_sub` 与新成员信息（或已有本地成员 ID），错配或重复关联返回 `409`（预关联提交 `sub`）；`prelinked` 拒绝陌生主体且不登记；`base_role` 仅为未关联人员一次性授予 `XJ_BASE_ROLE_KEY` 指定的有效普通角色。接入后新建本地账号禁止使用 `xj-` 前缀。
+- 首跳票据的 `jti` 必须非空，UTF-8 长度最多 512 字节，不含 NUL 和首尾空白。验签和声明校验通过后，在查询成员前独立提交消费记录。即使待授权、准入失败或签发失败，重试也需要新票据。重复使用有效期内的同一标识会返回 303，跳转至 `login#xj-error`，不签发 Cookie，也不撤销当前会话。
 - **落地行为**：获准进入时先撤销旧会话再签发应用 Cookie，303 跳转至 `app#xj-entered`；未获准时保留旧会话并进入隔离的 `login#xj-pending`、`#xj-denied`、`#xj-disabled` 或 `#xj-error`。纯芯境成员不可密码登录或改密；已有成员关联不改变原有权限与历史归属。
 - **主体长度边界**：首跳与预关联的 `sub` 按 [模板存储边界](database/README.md#芯境选配) 限制为 `1–1024` UTF-8 字节且无 NUL 和首尾空白，非法输入不登记；`expected_sub` 按原文精确比对，不修剪、不截断。
 

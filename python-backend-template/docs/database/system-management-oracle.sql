@@ -169,4 +169,6 @@ CREATE INDEX idx_sys_user_dept_status ON sys_user (dept_id, status, id);
 CREATE INDEX idx_sys_role_status ON sys_role (status, id);
 CREATE INDEX idx_sys_menu_parent_order ON sys_menu (parent_id, order_num, id);
 CREATE INDEX idx_sys_session_expiry ON sys_login_session (expires_at);
+
+CREATE INDEX ix_login_session_expires ON sys_login_session (application, environment, expires_at);
 CREATE INDEX idx_sys_session_user_revoked ON sys_login_session (user_id, revoked_at);

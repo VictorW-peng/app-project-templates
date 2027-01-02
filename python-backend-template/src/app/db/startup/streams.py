@@ -54,11 +54,14 @@ class Stream:
 
 def plans():
     first, second = (json.loads((HERE / f"objects-{n}.json").read_text()) for n in ("001", "002"))
+    # The pre-migration check must only require the DML used by the installed revision.
+    legacy = {**FRAMEWORK, "sys_login_session": "SELECT,INSERT,UPDATE"}
     streams = [Stream("framework", "alembic_version", {
-        "001": dict(objects=first, grants=FRAMEWORK),
-        "002": dict(objects=second, grants=FRAMEWORK),
-        "003": dict(objects=second, grants=FRAMEWORK),
-        "004": dict(objects=json.loads((HERE / "objects-004.json").read_text()), grants=FRAMEWORK),
+        "001": dict(objects=first, grants=legacy),
+        "002": dict(objects=second, grants=legacy),
+        "003": dict(objects=second, grants=legacy),
+        "004": dict(objects=json.loads((HERE / "objects-004.json").read_text()), grants=legacy),
+        "005": dict(objects=json.loads((HERE / "objects-005.json").read_text()), grants=FRAMEWORK),
     })]
     business = json.loads((HERE / "business/plan.json").read_text(), object_pairs_hook=unique)
     require(isinstance(business, list), "history")

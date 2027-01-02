@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from datetime import timedelta
 from threading import RLock
+from uuid import uuid4
 
 import jwt
 import pytest
@@ -27,6 +28,7 @@ class IdentityStore(Store):
     def __init__(self):
         super().__init__()
         self.identities = {}
+        self.tickets = {}
         self.lock = RLock()
         self.roles[4] = {"id": 4, "role_key": "reader", "role_name": "查看"}
         self.links["roles"][4] = [9]
@@ -34,12 +36,23 @@ class IdentityStore(Store):
     @contextmanager
     def transaction(self):
         with self.lock, super().transaction():
-            old = deepcopy(self.identities)
+            old = deepcopy((self.identities, self.tickets))
             try:
                 yield self
             except Exception:
-                self.identities = old
+                self.identities, self.tickets = old
                 raise
+
+    def consume_ticket(self, scope, jti, expires_at, now):
+        prefix = (scope["application"], scope["environment"], scope["issuer"])
+        expired = sorted((exp, k) for k, exp in self.tickets.items() if k[:3] == prefix and exp <= now)
+        for _, key in expired[:128]:
+            del self.tickets[key]
+        key = (*prefix, jti)
+        if key in self.tickets:
+            return False
+        self.tickets[key] = expires_at
+        return True
 
     def identity(self, scope, *, subject=None, pending_id=None):
         return next(
@@ -98,7 +111,7 @@ def signer(tmp_path_factory):
         claims = dict(
             iss="xinjing",
             sub=SUB,
-            jti="test-visit",
+            jti=uuid4().hex,
             iat=now,
             exp=now + 60,
             aud="test-site",
@@ -151,6 +164,44 @@ def visit(client, token, result, *, headers=None, base="", params=None):
     assert ("set-cookie" in response.headers) == (result == "entered")
     assert not response.content
     return response
+
+
+def test_once_only_even_across_clients_and_failed_admission(signer):
+    store = IdentityStore()
+    client = site(signer, store, base="/tools", xj_first_visit="base_role", xj_base_role_key="reader")
+    other = site(signer, store, base="/tools")
+    jti = "界" * 170 + "ab"
+    token = signer[0](jti=jti)
+    visit(client, token, "entered", base="/tools")
+    original = deepcopy(store.sessions)
+    visit(client, token, "error", base="/tools")
+    visit(other, signer[0](jti=jti, sub="another"), "error", base="/tools")
+    assert store.sessions == original and len(store.identities) == 1
+    assert store.events[-1]["detail"] == "error" and store.events[-1]["target_id"] is None
+    assert list(store.tickets.values()) == [START + timedelta(seconds=60)]
+
+    store.fail_action = "xinjingCreate"
+    failed = signer[0](sub="failed")
+    visit(client, failed, "error", base="/tools")
+    store.fail_action = None
+    visit(client, failed, "error", base="/tools")
+    assert len(store.identities) == 1 and store.sessions == original
+
+
+def test_ticket_expiry_cleanup_is_scoped_and_bounded(signer):
+    store = IdentityStore()
+    client = site(signer, store)
+    visit(client, signer[0](jti="first"), "pending")
+    prefix = next(iter(store.tickets))[:3]
+    for i in range(129):
+        store.tickets[(*prefix, str(i))] = store.now
+    other = (prefix[0], "test", "xinjing", "other")
+    store.tickets[other] = START
+    visit(client, signer[0](jti="second"), "pending")
+    assert len(store.tickets) == 4 and other in store.tickets
+    visit(client, signer[0](jti="first"), "error")
+    assert store.tickets[(*prefix, "first")] == START + timedelta(seconds=60)
+    assert len(store.tickets) == 3 and other in store.tickets
 
 
 @pytest.mark.parametrize("base", ["", "/tools"])
@@ -367,8 +418,7 @@ def test_switch_isolation_and_original_agent_login(signer, monkeypatch):
     admin = bearer(other)
     client.post("/api/auth/login", headers=WEB, json=LOGIN)
     old = identity(client, {})
-    token = signer[0]()
-    visit(client, token, "pending")
+    visit(client, signer[0](), "pending")
     visit(client, "invalid", "error")
     assert client.get("/api/auth/me").json()["user"]["id"] == 1
     assert (
@@ -376,21 +426,21 @@ def test_switch_isolation_and_original_agent_login(signer, monkeypatch):
         == 200
     )
     store.status(100, False, 1)
-    visit(client, token, "disabled")
+    visit(client, signer[0](), "disabled")
     store.status(100, True, 1)
     with monkeypatch.context() as patch:
         patch.setattr(store, "revoke", lambda key, now: False)
-        visit(client, token, "error")
+        visit(client, signer[0](), "error")
     assert identity(client, {}) == old
     assert other.get("/api/auth/me", headers=admin).status_code == 200
-    visit(client, token, "entered")
+    visit(client, signer[0](), "entered")
     current = identity(client, {})
     assert current["user_id"] == "100" and current["session_ref"] != old["session_ref"]
     decide(other, old, {"kind": "app"}, 401, "unauthenticated")
     decide(other, current, {"kind": "app"})
     assert other.get("/api/auth/me", headers=admin).status_code == 200
     store.fail_action = "xinjingEntry"
-    visit(client, token, "error")
+    visit(client, signer[0](), "error")
     assert client.get("/api/auth/me").status_code == 401
     assert len(store.sessions) == 1 and other.get("/api/auth/me", headers=admin).status_code == 200
     assert len([e for e in store.events if e["action_key"] == "logout"]) == 2
@@ -447,13 +497,12 @@ def test_malformed_single_prior_cookie_does_not_block_fresh_entry(signer):
 
 def test_strategy_only_affects_unlinked_and_never_grants_management(signer):
     store = IdentityStore()
-    token = signer[0]()
     client = site(signer, store, xj_first_visit="prelinked")
     headers = bearer(client)
-    visit(client, token, "denied")
+    visit(client, signer[0](), "denied")
     assert not store.identities
     assert client.post(ADMIN, headers=headers, json={"sub": SUB, **NEW}).status_code == 200
-    visit(client, token, "entered")
+    visit(client, signer[0](), "entered")
     store.links["members"][100] = []
     for key in ("admin", "member-manager", "role-manager", "unknown", "reader"):
         base = site(signer, store, xj_first_visit="base_role", xj_base_role_key=key)
@@ -467,7 +516,7 @@ def test_strategy_only_affects_unlinked_and_never_grants_management(signer):
     store.links["roles"][4] = [9]
     visit(base, signer[0](sub="another"), "entered")
     assert base.get("/api/auth/me").json()["user"]["roles"] == ["reader"]
-    visit(base, token, "entered")
+    visit(base, signer[0](), "entered")
     assert base.get("/api/auth/me").json()["user"]["roles"] == []
     assert len(store.users) == 3
 
@@ -503,6 +552,10 @@ def test_navigation_and_verification_are_closed_and_redacted(signer, capsys):
         {"resource_code": "wrong"},
         {"sub": " "},
         {"jti": ""},
+        {"jti": " leading"},
+        {"jti": "trailing "},
+        {"jti": "a\x00b"},
+        {"jti": "界" * 171},
         {"iat": now + 1},
         {"iat": str(now)},
         {"exp": now},

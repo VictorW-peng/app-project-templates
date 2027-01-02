@@ -1,11 +1,13 @@
 package com.app.system.service.impl;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import com.app.common.config.XinjingSettings;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -163,6 +165,15 @@ public class AccessManagementImpl implements AccessManagement
         users.insertUser(user);
         user.setPassword(null);
         return saveRoles(user, List.of(), selected, "system:user:add");
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean consumeTicket(String jti, Instant expiresAt)
+    {
+        // 首访登记或签发失败也不能恢复已使用的票据。
+        identities.purgeExpiredTickets();
+        return identities.consumeTicket(jti, expiresAt) == 1;
     }
 
     @Override

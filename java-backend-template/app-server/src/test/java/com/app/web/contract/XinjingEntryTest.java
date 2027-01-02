@@ -75,6 +75,8 @@ class XinjingEntryTest
     void setup()
     {
         when(clock.instant()).thenReturn(NOW);
+        Set<String> consumed = new HashSet<>();
+        when(access.consumeTicket(anyString(), any())).thenAnswer(call -> consumed.add(call.getArgument(0)));
         when(cache.setIfAbsent(anyString(), any(), anyLong(), any())).thenAnswer(call ->
                 entries.putIfAbsent(call.getArgument(0), call.getArgument(1)) == null);
         when(cache.getCacheObject(anyString())).thenAnswer(call -> entries.get(call.getArgument(0)));
@@ -97,7 +99,7 @@ class XinjingEntryTest
     private io.jsonwebtoken.JwtBuilder ticket()
     {
         return Jwts.builder().setHeaderParam("kid", "test").setHeaderParam("typ", "xj-app+jwt")
-                .setSubject("issuer-subject").setIssuer("xinjing").setId("test-jti").setAudience("tools-test")
+                .setSubject("issuer-subject").setIssuer("xinjing").setId(UUID.randomUUID().toString()).setAudience("tools-test")
                 .claim("resource_code", "tools").setIssuedAt(Date.from(NOW)).setExpiration(Date.from(NOW.plusSeconds(60)))
                 .signWith(SignatureAlgorithm.RS256, keys.getPrivate());
     }
@@ -137,6 +139,8 @@ class XinjingEntryTest
         String valid = ticket().compact();
         var other = KeyPairGenerator.getInstance("RSA").generateKeyPair();
         for (String invalid : List.of("", "x".repeat(8193), ticket().setId(" ").compact(),
+                ticket().setId(" leading").compact(), ticket().setId("trailing ").compact(),
+                ticket().setId("a\0b").compact(), ticket().setId("界".repeat(171)).compact(),
                 ticket().setSubject("").compact(), ticket().setIssuer("other").compact(),
                 ticket().setAudience("other").compact(), ticket().claim("resource_code", "other").compact(),
                 ticket().setIssuedAt(Date.from(NOW.plusSeconds(1))).compact(), ticket().setExpiration(Date.from(NOW)).compact(),
@@ -161,19 +165,58 @@ class XinjingEntryTest
     }
 
     @Test
+    void replayCannotIssueOrReplaceASession() throws Exception
+    {
+        member(9L);
+        when(access.visit("issuer-subject")).thenReturn(new AccessManagement.Visit(1, 9L));
+        String jti = "界".repeat(170) + "ab";
+        String token = ticket().setId(jti).compact();
+        var response = mvc.perform(get(ENTRY).param("xj_token", token)).andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/tools/app#xj-entered"))
+                .andExpect(header().exists("Set-Cookie")).andReturn().getResponse();
+        isolated(get(ENTRY).param("xj_token", token).cookie(response.getCookie(sessions.cookieName())), "error");
+        var order = inOrder(access);
+        order.verify(access).consumeTicket(jti, NOW.plusSeconds(60));
+        order.verify(access).visit("issuer-subject");
+        order.verify(access).consumeTicket(jti, NOW.plusSeconds(60));
+        verify(access).visit("issuer-subject");
+        verify(audit).rejected(null, "xinjing:error", null, 403);
+        verify(cache, never()).deleteObject(anyString());
+        assertThat(entries).hasSize(1);
+    }
+
+    @Test
+    void consumeCleansExpiredTicketsBeforeCheckingInsertCount()
+    {
+        var identities = mock(XinjingMapper.class);
+        var service = new AccessManagementImpl(mock(SysUserMapper.class), mock(SysRoleMapper.class),
+                mock(SysUserRoleMapper.class), mock(SysRoleMenuMapper.class), audit, false, identities,
+                mock(com.app.common.config.XinjingSettings.class));
+        Instant expiry = NOW.plusSeconds(60);
+        when(identities.consumeTicket("once", expiry)).thenReturn(1, 0);
+        assertThat(service.consumeTicket("once", expiry)).isTrue();
+        assertThat(service.consumeTicket("once", expiry)).isFalse();
+        var order = inOrder(identities);
+        for (int i = 0; i < 2; i++)
+        {
+            order.verify(identities).purgeExpiredTickets();
+            order.verify(identities).consumeTicket("once", expiry);
+        }
+    }
+
+    @Test
     void pendingDeniedDisabledAndStaleVersionLeavePriorLoginAlone() throws Exception
     {
         var prior = browser(member(8L));
-        String valid = ticket().compact();
         when(access.visit("issuer-subject")).thenReturn(new AccessManagement.Visit(1, null), null,
                 new AccessManagement.Visit(1, 9L));
         var target = member(9L);
         target.getUser().setStatus("1");
         for (String result : List.of("pending", "denied", "disabled"))
-            isolated(get(ENTRY).param("xj_token", valid).cookie(prior), result);
+            isolated(get(ENTRY).param("xj_token", ticket().compact()).cookie(prior), result);
         target.getUser().setStatus("0");
         when(directory.current(9, 0)).thenReturn(Optional.empty());
-        isolated(get(ENTRY).param("xj_token", valid).cookie(prior), "error");
+        isolated(get(ENTRY).param("xj_token", ticket().compact()).cookie(prior), "error");
         isolated(get(ENTRY).param("xj_token", "invalid").cookie(prior), "error");
         verify(cache, never()).deleteObject(anyString());
         verify(audit, never()).signedOut(any());
@@ -436,6 +479,7 @@ class XinjingEntryTest
             isolated(get(ENTRY).param("xj_token", signed), "error");
         }
         verify(access).visit(limit);
+        verify(access).consumeTicket(anyString(), eq(NOW.plusSeconds(60)));
         verifyNoMoreInteractions(access);
         verifyNoInteractions(directory, cache);
     }

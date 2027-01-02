@@ -48,13 +48,13 @@ bash service.sh start local
 以下资源仅供 DBA 审阅与合规比对，禁止将单个 SQL 直接手工导入生产库：
 
 - **锁与元数据**：迁移持库级咨询锁 `(1095782476, 1)` 串行复核，首管开通另持锁 `(1095782476, 2)`。`project-meta.sql` 初始化 v2 登记，`approve_domain`、`begin_stream` 与 `finish_stream` 负责核对当前登录并记录流转状态。
-- **Flyway 基线与框架修订**：采用 Flyway `11.14.1`（核心及 PostgreSQL 模块，Apache License 2.0，两份 JAR 合计约 `0.75 MiB`，离线缓存需一并预置）。`dba-review` 导出同版本框架与业务资源（主库 schema 代入 `appSchema`）：修订 `1` 建立应用表、缓存表、基础权限与序列，`2` 引入芯境，`3` 引入助手可分配权限，`4` 加入首管保留号双向约束并收窄菜单权限。请一并审阅 `framework/V*.sql`、`shape.json`、`objects-*.json`、`Privileges.java`、`ownership.sql`、`schema-owners.sql`、`agent-streams.sql` 与 `functions.sql`。Flyway 分别记录在 `java_framework_history` 与 `java_business_history` 的 `flyway_schema_history` 表中。
+- **Flyway 基线与框架修订**：采用 Flyway `11.14.1`（核心及 PostgreSQL 模块，Apache License 2.0，两份 JAR 合计约 `0.75 MiB`，离线缓存需一并预置）。`dba-review` 导出同版本框架与业务资源（主库 schema 代入 `appSchema`）：修订 `1` 建立应用表、缓存表、基础权限与序列，`2` 引入芯境，`3` 引入助手可分配权限，`4` 加入首管保留号双向约束并收窄菜单权限，`5` 增加芯境票据消费表及过期索引。请一并审阅 `framework/V*.sql`、`shape.json`、`objects-*.json`、`Privileges.java`、`ownership.sql`、`schema-owners.sql`、`agent-streams.sql` 与 `functions.sql`。Flyway 分别记录在 `java_framework_history` 与 `java_business_history` 的 `flyway_schema_history` 表中。
 - **业务迁移计划**：位于 `app-business/src/main/resources/db/business/plan.json`（初始为空数组）。新增业务修订时按连续整数版本命名脚本（如 `V1__orders.sql`），并在数组项中完整声明：
   - `script`：修订脚本名；
   - `objects`：该版本完整对象清单（含约束与索引，格式为 `kind`/`object_name`/`parent_name`）；
   - `grants`：按对象名声明大写权限（表用逗号分隔 DML，视图/物化视图仅 `SELECT`，显式序列按需列 `USAGE` 或 `USAGE,SELECT`，标识列隐式序列默认不列）；增量修订仅校验必需权限，不自动授权；
   - `framework`：非空兼容框架版本列表。兼容性变更须新增修订，不得改写旧声明。框架调整列结构时，先将旧结构归档到 `shape.json` 的 `frameworkRevisions` 对应旧版本键下再更新 `framework`。框架升级不得覆盖既有业务计划与修订，空业务流不创建虚假历史。
-- **配套 Agent 审核清单**：`reviewed.json` 与 `reviewed.sql` 独立保存配套 Agent `84a0e92` 已审核的 v2 结构（覆盖 `agentscope` 的 `0004_sops`、`0005_voice_profiles` 以及 `agent_app` 的 `0009_tool_confirmation`、`0010_embedded_mcp_service`）。追加或升级对端版本时须同步复审，禁止从目标库反向生成批准清单。
+- **配套 Agent 审核清单**：`reviewed.json` 保存已审核的 Agent v2 结构，`reviewed.sql` 按清单比对数据库目录（覆盖 `agentscope` 的 `0004_sops`、`0005_voice_profiles` 以及 `agent_app` 的 `0009_tool_confirmation`、`0010_embedded_mcp_service`、`0011_native_thinking`）。追加或升级对端版本时须同步复审，禁止从目标库反向生成批准清单。
 
 ## 5. 同库 Agent 业务域
 

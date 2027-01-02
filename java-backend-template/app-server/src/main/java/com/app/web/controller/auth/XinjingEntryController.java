@@ -59,11 +59,11 @@ public class XinjingEntryController
         Long target = null;
         try
         {
-            String subject = navigation(request) ? verifier.subject(request.getParameterValues("xj_token")) : null;
-            if (subject != null)
+            var prior = navigation(request) ? Credential.select(request, sessions, false) : null;
+            var ticket = prior == null ? null : verifier.verify(request.getParameterValues("xj_token"));
+            if (ticket != null && access.consumeTicket(ticket.jti(), ticket.expiresAt()))
             {
-                var prior = Credential.select(request, sessions, false);
-                var visit = visit(subject);
+                var visit = visit(ticket.subject());
                 if (visit == null) outcome = "denied";
                 else if (visit.memberId() == null)
                 {

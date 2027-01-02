@@ -2,7 +2,7 @@
 
 主库基线 PostgreSQL 14+，推荐 17.x。环境提供方准备专库、应用账号及基础权限。先按[首次启动与数据库交付](../startup.md)核准目标，禁止自动接管存量库。
 
-- **受控 PostgreSQL** 用 `prepare` 或独立 `db-migrate` 执行 Flyway 版本化修订。`V1` 含缓存表，`V2` 含芯境身份表，`V3` 登记助手权限，`V4` 约束首管保留号。结构版本与功能开关分开管理。首次由 `prepare` 引导或用 `admin-init` 开通首管，不导入下面的手工 SQL。
+- **受控 PostgreSQL** 用 `prepare` 或独立 `db-migrate` 执行 Flyway 版本化修订。`V1` 含缓存表，`V2` 含芯境身份表，`V3` 登记助手权限，`V4` 约束首管保留号，`V5` 记录已消费的芯境票据标识。结构版本与功能开关分开管理。首次由 `prepare` 引导或用 `admin-init` 开通首管，不导入下面的手工 SQL。
 - **启动校验** 绑定目标后 `local` 默认 `auto`，`test` 和 `production` 默认 `validate`。独立迁移与显式 `auto` 共用当前环境的应用账号。业务接口、安装、构建、离线预检、健康探针、默认测试及打包不执行迁移。
 - **外管 PostgreSQL** 仅在 `DATABASE_MIGRATION_MODE=disabled` 且由 DBA 管理时使用下述手工输入。全量脚本仅用于全新空库。Oracle 扩展库另走 DBA 流程，不使用这些文件。
 
@@ -57,7 +57,9 @@ bash create-database-and-user.template.sql
 
 ## 芯境身份与首管
 
-受控库随框架修订交付。外管空库脚本包含 `sys_xinjing_identity`。仅外管存量库需要 DBA 备份并确认表不存在后审核[独立增量](postgresql-xinjing.template.sql)。增量只增加身份表与待授权索引。
+受控库随框架修订交付。外管空库脚本包含身份表和票据消费表。外管存量库由 DBA 备份后审核[独立增量](postgresql-xinjing.template.sql)，已有身份表时只追加 `sys_xinjing_ticket_jti` 及其过期索引。运行账号需要该表的 `SELECT, INSERT, DELETE` 权限。
+
+每次消费按发行方与 `jti` 唯一登记，先清理最多 128 条已到期的记录。消费事务在成员准入前独立提交。票据原文不落库，记录到期不影响应用会话。
 
 登记由数据库记录首次时间，用唯一键防重。确认时先锁定身份行并核对完整主体，再锁定目标成员或角色。建号、授权、关联与成功审计同事务提交，冲突返回 409，失败审计独立写入。已有绑定只复核原成员，不缓存票据和关联，不重复授予角色。
 
@@ -71,7 +73,7 @@ bash create-database-and-user.template.sql
 | --- | --- |
 | 用户与组织 | `sys_user`、`sys_dept`、`sys_post` |
 | 角色与菜单 | `sys_role`、`sys_menu` |
-| 芯境身份 | `sys_xinjing_identity` |
+| 芯境身份与票据消费 | `sys_xinjing_identity`、`sys_xinjing_ticket_jti` |
 | 授权关联 | `sys_user_role`、`sys_role_menu`、`sys_role_dept`、`sys_user_post` |
 | 字典与参数 | `sys_dict_type`、`sys_dict_data`、`sys_config` |
 | 审计日志 | `sys_oper_log`、`sys_logininfor` |

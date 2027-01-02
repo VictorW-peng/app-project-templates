@@ -179,6 +179,7 @@ class AuthService:
             session_ref = str(uuid4())
             now = self.clock()
             deadline = now + self.duration
+            tx.purge_expired_sessions(self.scope, now)
             tx.create_session(
                 {
                     **self._key(access),
@@ -222,6 +223,7 @@ class AuthService:
         with self.repository.transaction() as tx:
             record = tx.session(key)
             now = self.clock()
+            tx.purge_expired_sessions(self.scope, now)
             if record and record["expires_at"] - now >= timedelta(seconds=1):
                 if not tx.revoke(key, now):
                     if required:

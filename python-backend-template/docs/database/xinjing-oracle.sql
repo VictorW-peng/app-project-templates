@@ -16,3 +16,14 @@ CREATE UNIQUE INDEX uq_xj_member ON sys_xinjing_identity (
     member_id
 );
 CREATE INDEX ix_xj_pending ON sys_xinjing_identity (application, environment, member_id, id);
+
+CREATE TABLE sys_xinjing_ticket_jti (
+    application VARCHAR2(128 CHAR) NOT NULL,
+    environment VARCHAR2(12 CHAR) NOT NULL,
+    issuer VARCHAR2(32 CHAR) NOT NULL CHECK (issuer = 'xinjing'),
+    jti VARCHAR2(512 BYTE) NOT NULL CHECK (TRIM(jti) IS NOT NULL),
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    consumed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT pk_xj_ticket_jti PRIMARY KEY (application, environment, issuer, jti)
+);
+CREATE INDEX ix_xj_jti_expires ON sys_xinjing_ticket_jti (application, environment, expires_at);

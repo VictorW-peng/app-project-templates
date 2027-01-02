@@ -37,6 +37,7 @@ class AccessPersistenceTest
         }
         var postgres = new com.alibaba.druid.wall.spi.PGWallProvider();
         for (String statement : List.of("XinjingMapper.register", "XinjingMapper.lockSubject", "XinjingMapper.lockId",
+                "XinjingMapper.purgeExpiredTickets", "XinjingMapper.consumeTicket",
                 "XinjingMapper.pending", "XinjingMapper.sources", "XinjingMapper.bind", "XinjingMapper.baseRole",
                 "XinjingMapper.protectedMember", "XinjingMapper.unavailable", "SysUserMapper.entryMember", "SysUserMapper.current", "SysUserMapper.lockMember",
                 "SysUserMapper.changeStatus", "SysUserMapper.changePassword", "SysUserMapper.confirmLogin", "SysRoleMapper.selected",
@@ -48,6 +49,10 @@ class AccessPersistenceTest
         }
         assertThat(config.getMappedStatement(XinjingMapper.class.getName() + ".register")
                 .getBoundSql(Map.of()).getSql()).contains("on conflict (issuer, subject) do nothing");
+        assertThat(config.getMappedStatement(XinjingMapper.class.getName() + ".purgeExpiredTickets")
+                .getBoundSql(Map.of()).getSql()).contains("expires_at <= current_timestamp", "limit 128");
+        assertThat(config.getMappedStatement(XinjingMapper.class.getName() + ".consumeTicket")
+                .getBoundSql(Map.of()).getSql()).contains("on conflict (issuer, jti) do nothing");
         for (String name : List.of("lockId", "lockSubject"))
             assertThat(config.getMappedStatement(XinjingMapper.class.getName() + "." + name)
                     .getBoundSql(Map.of()).getSql()).contains("for update");

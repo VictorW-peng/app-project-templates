@@ -157,6 +157,9 @@ class SystemTransaction:
     def create_session(self, values: Row) -> None:
         self.sql.execute(self.db, "system.auth.create_session", values)
 
+    def purge_expired_sessions(self, scope: Row, now: datetime) -> None:
+        self.sql.execute(self.db, "system.auth.purge_expired_sessions", {**scope, "now_utc": now})
+
     def session(self, key: Row) -> Row | None:
         row = self.sql.fetch_one(self.db, "system.auth.find_session", key)
         self._utc(row, "expires_at")
@@ -182,6 +185,20 @@ class SystemTransaction:
         )
         row = self.db.execute(stmt).mappings().first()
         return dict(row) if row else None
+
+    def consume_ticket(self, scope: Row, jti: str, expires_at: datetime, now: datetime) -> bool:
+        params = {**scope, "now_utc": now}
+        self.sql.execute(self.db, "system.xinjing.purge_expired_tickets", params)
+        try:
+            result = self.sql.execute(
+                self.db, "system.xinjing.consume_ticket", {**params, "jti": jti, "expires_at": expires_at}
+            )
+            return result.rowcount == 1
+        except IntegrityError as exc:
+            # Oracle 唯一冲突回滚单条 INSERT，PostgreSQL 使用 ON CONFLICT。
+            if is_unique_violation(exc.orig):
+                return False
+            raise
 
     def identity(self, scope: Row, *, subject: str | None = None, pending_id: int | None = None) -> Row | None:
         cols = identities.c

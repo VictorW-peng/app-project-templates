@@ -1,10 +1,12 @@
 """离线核对语句选择、参数、事务归属与 DBA 输入。"""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy.dialects import oracle, postgresql
+from sqlalchemy.exc import IntegrityError
 
 from app.db.sql_mapper import SqlCatalog, SqlMapper
 from app.system.repository import SystemTransaction
@@ -30,6 +32,17 @@ def test_application_statements_compile_without_connections(dialect):
     assert "s.revoked_at IS NULL" in by_ref and "u.session_version = s.session_version" in by_ref
     assert ("SYS_EXTRACT_UTC" in by_ref) == (dialect.name == "oracle")
     assert ("SYS_EXTRACT_UTC" in session_sql) == (dialect.name == "oracle")
+    for name in ("system.auth.purge_expired_sessions", "system.xinjing.purge_expired_tickets"):
+        purge = mapper.statement(name).text
+        assert "application = :application AND environment = :environment" in purge
+        assert "expires_at <=" in purge and ":now_utc" in purge
+        assert ("FETCH FIRST 128 ROWS ONLY" if dialect.name == "oracle" else "LIMIT 128") in purge
+        assert ("FROM_TZ" in purge) == (dialect.name == "oracle")
+    consume = mapper.statement("system.xinjing.consume_ticket").text
+    assert ("ON CONFLICT (application, environment, issuer, jti) DO NOTHING" in consume) == (
+        dialect.name == "postgresql"
+    )
+    assert ("FROM_TZ" in consume) == (dialect.name == "oracle")
     grants = mapper.statement("system.auth.find_permissions")
     assert set(grants.compile(dialect=dialect).params) == {
         "application", "environment", "session_ref", "user_id", "session_version",
@@ -68,6 +81,22 @@ def test_application_statements_compile_without_connections(dialect):
     db.rollback.assert_not_called()
 
 
+def test_consume_ticket_rejects_conflicts_and_propagates_other_storage_errors():
+    mapper = MagicMock()
+    db = MagicMock()
+    tx = SystemTransaction(db, mapper)
+    now = datetime.now(UTC)
+    scope = {"application": "test", "environment": "local", "issuer": "xinjing"}
+    for result in (MagicMock(rowcount=0), IntegrityError(None, None, Exception("ORA-00001"))):
+        mapper.execute.side_effect = [None, result]
+        assert not tx.consume_ticket(scope, "once", now + timedelta(seconds=60), now)
+    mapper.execute.side_effect = [None, IntegrityError(None, None, Exception("ORA-02290"))]
+    with pytest.raises(IntegrityError):
+        tx.consume_ticket(scope, "once", now + timedelta(seconds=60), now)
+    db.commit.assert_not_called()
+    db.rollback.assert_not_called()
+
+
 def test_permission_read_distinguishes_invalid_session_from_no_grants():
     mapper = MagicMock()
     tx = SystemTransaction(MagicMock(), mapper)
@@ -94,6 +123,7 @@ def test_dba_inputs_reserve_bootstrap_ids_and_permissions(dialect):
     assert ddl.count("session_version") == 2
     assert "sys_access_audit" in ddl
     assert "UNIQUE (session_ref)" in ddl
+    assert "ix_login_session_expires" in ddl
     assert "business:agent:use" in seed
     assert ", 10, 'bootstrap'" not in seed
     assert "REPLACE_WITH_ADMIN_USERNAME" in seed and "REPLACE_WITH_ADMIN_PASSWORD_HASH" in seed
@@ -127,6 +157,8 @@ def test_xinjing_registration_locks_and_unique_links(dialect):
     ddl = (ROOT / "docs/database" / f"xinjing-{dialect.name}.sql").read_text(encoding="utf-8")
     assert "IDENTITY (START WITH 100)" in ddl and "REFERENCES" in ddl
     assert "UNIQUE (application, environment, issuer, subject)" in ddl
+    assert "PRIMARY KEY (application, environment, issuer, jti)" in ddl
+    assert "ix_xj_jti_expires" in ddl
     if dialect.name == "oracle":
         assert ddl.count("CASE WHEN member_id IS NOT NULL") == 2
     else:

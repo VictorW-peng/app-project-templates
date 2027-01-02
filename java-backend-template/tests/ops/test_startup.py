@@ -112,7 +112,8 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(spec["template"], "java-backend")
         self.assertIn("prepare", spec["actions"])
         self.assertEqual(spec["database"]["dba"], "docs/startup.md")
-        self.assertEqual(spec["database"]["revisions"][0]["to"], "4")
+        self.assertEqual(spec["database"]["revisions"][0]["to"], "5")
+        self.assertIn({"domain": "application", "from": "4", "to": "5"}, spec["database"]["revisions"])
         inputs = {item["key"]: item for item in spec["inputs"]}
         self.assertEqual(inputs["XJ_FIRST_VISIT"]["choices"], ["pending","prelinked","base_role"])
         self.assertEqual(inputs["REDIS_PASSWORD"]["when"]["cache"], ["redis"])

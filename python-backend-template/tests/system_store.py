@@ -85,6 +85,14 @@ class Store:
     def create_session(self, values):
         self.sessions[values["token_hash"]] = values
 
+    def purge_expired_sessions(self, scope, now):
+        expired = sorted(
+            (row["expires_at"], key) for key, row in self.sessions.items()
+            if scope.items() <= row.items() and row["expires_at"] <= now
+        )
+        for _, key in expired[:128]:
+            del self.sessions[key]
+
     def session(self, key):
         record = self.sessions.get(key["token_hash"])
         return self._session(record, key)

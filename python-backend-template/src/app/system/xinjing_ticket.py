@@ -2,7 +2,8 @@
 
 import json
 import re
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import jwt
@@ -41,6 +42,13 @@ def subject(value: str) -> str:
     return value
 
 
+@dataclass(frozen=True, repr=False)
+class VerifiedTicket:
+    subject: str
+    jti: str
+    expires_at: datetime
+
+
 class TicketVerifier:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -53,6 +61,9 @@ class TicketVerifier:
         self.key = key
 
     def verify(self, token: str, now: datetime) -> str:
+        return self.verify_ticket(token, now).subject
+
+    def verify_ticket(self, token: str, now: datetime) -> VerifiedTicket:
         if len(token) > 8192 or not re.fullmatch(r"[\w-]+\.[\w-]+\.[\w-]+", token, flags=re.ASCII):
             raise ValueError("invalid ticket")
         header, payload, _ = token.split(".")
@@ -81,10 +92,14 @@ class TicketVerifier:
             },
         )
         json.loads(jwt.utils.base64url_decode(payload).decode("utf-8"), object_pairs_hook=_unique)
+        jti = claims["jti"]
         if (
             claims["resource_code"] != self.settings.xj_resource_code
-            or not isinstance(claims["jti"], str)
-            or not claims["jti"].strip()
+            or not isinstance(jti, str)
+            or not jti
+            or jti != jti.strip()
+            or "\x00" in jti
+            or len(jti.encode("utf-8")) > 512
             or not isinstance(claims["sub"], str)
             or any(type(claims[k]) is not int for k in ("iat", "exp", "nbf") if k in claims)
             or any(not -(2**63) <= claims[k] < 2**63 for k in ("iat", "exp"))
@@ -92,4 +107,4 @@ class TicketVerifier:
             or claims.get("nbf", claims["iat"]) > now.timestamp()
         ):
             raise ValueError("invalid claims")
-        return subject(claims["sub"])
+        return VerifiedTicket(subject(claims["sub"]), jti, datetime.fromtimestamp(claims["exp"], UTC))

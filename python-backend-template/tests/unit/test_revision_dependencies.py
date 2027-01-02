@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.db.startup.streams import check_dependents
+from app.db.startup.streams import check_dependents, plans
 from app.db.startup.target import Blocked, check_namespaces
 
 
@@ -19,6 +19,18 @@ class Reader:
     def scalars(self, query):
         assert str(query).lstrip().startswith("SELECT")
         return self.rows
+
+
+def test_upgrade_checks_only_the_installed_framework_permissions():
+    framework = plans()[0]
+    assert framework.head == "005"
+    framework.config(None)  # Compare the declared stream with Alembic's actual revision chain.
+    old = framework.permissions("004")
+    assert "sys_xinjing_ticket_jti" not in old
+    assert "DELETE" not in old["sys_login_session"][1]
+    current = framework.permissions("005")
+    assert current["sys_xinjing_ticket_jti"] == ("table", {"SELECT", "INSERT", "DELETE"})
+    assert current["sys_login_session"] == ("table", {"SELECT", "INSERT", "UPDATE", "DELETE"})
 
 
 def test_reserved_schema_must_be_approved_and_empty():

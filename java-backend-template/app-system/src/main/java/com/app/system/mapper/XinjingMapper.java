@@ -15,6 +15,8 @@ public interface XinjingMapper
         @Override public String toString() { return "Origin[" + memberId + "]"; }
     }
 
+    int purgeExpiredTickets();
+    int consumeTicket(@Param("jti") String jti, @Param("expiresAt") Instant expiresAt);
     int register(@Param("subject") String subject);
     Identity lockSubject(@Param("subject") String subject);
     Identity lockId(@Param("id") long id);

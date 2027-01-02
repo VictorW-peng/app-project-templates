@@ -2593,7 +2593,12 @@
       {
         "domain": "application",
         "from": "empty",
-        "to": "4"
+        "to": "5"
+      },
+      {
+        "domain": "application",
+        "from": "4",
+        "to": "5"
       }
     ],
     "privileges": [

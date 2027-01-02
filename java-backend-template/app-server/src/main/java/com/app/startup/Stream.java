@@ -25,6 +25,8 @@ record Stream(String name, List<Revision> releases)
             new Revision("V2__xinjing.sql",second,Privileges.LEGACY,null),
             new Revision("V3__agent_permission.sql",second,Privileges.LEGACY,null),
             new Revision("V4__reserved_admin.sql",List.of(JSON.readValue(resource("objects-4.json"),Item[].class)),
+                Privileges.FRAMEWORK,null),
+            new Revision("V5__xinjing_ticket_jti.sql",List.of(JSON.readValue(resource("objects-5.json"),Item[].class)),
                 Privileges.FRAMEWORK,null))));
         var business = List.of(JSON.readValue(resource("business/plan.json"),Revision[].class));
         if (!business.isEmpty()) plans.add(new Stream("business",business));

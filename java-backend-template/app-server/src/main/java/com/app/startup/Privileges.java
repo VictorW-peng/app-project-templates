@@ -28,6 +28,7 @@ final class Privileges
     {
         var grants = new java.util.HashMap<>(LEGACY);
         grants.put("sys_menu","SELECT");
+        grants.put("sys_xinjing_ticket_jti","SELECT,INSERT,DELETE");
         FRAMEWORK = Map.copyOf(grants);
     }
 

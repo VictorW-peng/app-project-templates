@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.app.system.mapper.XinjingMapper">
+    <delete id="purgeExpiredTickets">
+        delete from sys_xinjing_ticket_jti
+        where issuer = 'xinjing' and jti in (
+            select jti from sys_xinjing_ticket_jti
+            where issuer = 'xinjing' and expires_at &lt;= current_timestamp
+            order by expires_at limit 128
+        )
+    </delete>
+    <insert id="consumeTicket">
+        insert into sys_xinjing_ticket_jti (issuer, jti, expires_at, consumed_at)
+        select 'xinjing', #{jti}, #{expiresAt}, current_timestamp
+        where #{expiresAt} > current_timestamp
+        on conflict (issuer, jti) do nothing
+    </insert>
     <insert id="register">
         insert into sys_xinjing_identity (issuer, subject) values ('xinjing', #{subject})
         on conflict (issuer, subject) do nothing
