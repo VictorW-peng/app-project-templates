@@ -7,7 +7,6 @@ import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 import com.app.common.core.service.AccessAudit;
-import com.app.system.service.ISysLogininforService;
 import com.app.system.service.ISysUserService;
 import com.app.system.mapper.*;
 import com.app.system.service.impl.AccessAuditImpl;
@@ -93,8 +92,7 @@ class AccessPersistenceTest
     void currentAggregatesAUsersEffectiveGrantsInOneRead()
     {
         var users = mock(SysUserMapper.class);
-        var directory = new UserDirectoryImpl(mock(ISysUserService.class), users,
-                mock(ISysLogininforService.class), mock(AccessAudit.class));
+        var directory = new UserDirectoryImpl(mock(ISysUserService.class), users, mock(AccessAudit.class));
         when(users.current(8, 7)).thenReturn(List.of(
                 new SysUserMapper.Grant(8L, "reader", "读者", null, 2L, "member-manager", "system:user:list"),
                 new SysUserMapper.Grant(8L, "reader", "读者", null, 2L, "member-manager", "system:user:add"),
@@ -160,7 +158,7 @@ class AccessPersistenceTest
     {
         var users = mock(SysUserMapper.class);
         var audit = mock(AccessAudit.class);
-        var directory = new UserDirectoryImpl(mock(ISysUserService.class), users, mock(ISysLogininforService.class), audit);
+        var directory = new UserDirectoryImpl(mock(ISysUserService.class), users, audit);
         when(users.changePassword(8L, 7L, "verified", "encoded")).thenReturn(1, 0);
         assertThat(directory.updatePassword(8L, 7L, "verified", "encoded")).isTrue();
         assertThat(directory.updatePassword(8L, 7L, "verified", "encoded")).isFalse();

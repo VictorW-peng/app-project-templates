@@ -14,18 +14,14 @@ import com.app.common.core.service.AccessAudit;
 import com.app.common.constant.Constants;
 import com.app.common.core.domain.entity.SysRole;
 import com.app.common.core.domain.entity.SysUser;
-import com.app.common.core.domain.model.LoginAuditRecord;
 import com.app.common.core.domain.model.LoginUser;
 import com.app.common.core.service.UserDirectory;
-import com.app.common.utils.ip.AddressUtils;
-import com.app.system.domain.SysLogininfor;
 import com.app.system.mapper.SysUserMapper;
-import com.app.system.service.ISysLogininforService;
 import com.app.system.service.ISysUserService;
 
 /**
  * 用户目录默认实现：登录认证所需的最小用户与权限查询，
- * IP 黑名单来自环境变量，登录审计只写 sys_logininfor。
+ * IP 黑名单来自环境变量。
  */
 @Component
 @DataSource(DataSourceType.MASTER)
@@ -33,15 +29,12 @@ public class UserDirectoryImpl implements UserDirectory
 {
     private final ISysUserService userService;
     private final SysUserMapper users;
-    private final ISysLogininforService logininforService;
     private final AccessAudit audit;
 
-    public UserDirectoryImpl(ISysUserService userService, SysUserMapper users,
-            ISysLogininforService logininforService, AccessAudit audit)
+    public UserDirectoryImpl(ISysUserService userService, SysUserMapper users, AccessAudit audit)
     {
         this.userService = userService;
         this.users = users;
-        this.logininforService = logininforService;
         this.audit = audit;
     }
 
@@ -104,20 +97,6 @@ public class UserDirectoryImpl implements UserDirectory
     public String loginIpDenylist()
     {
         return loginIpDenylist;
-    }
-
-    @Override
-    public void recordLoginAudit(LoginAuditRecord record)
-    {
-        SysLogininfor logininfor = new SysLogininfor();
-        logininfor.setUserName(record.username());
-        logininfor.setIpaddr(record.ip());
-        logininfor.setLoginLocation(AddressUtils.getRealAddressByIP(record.ip()));
-        logininfor.setBrowser(record.browser());
-        logininfor.setOs(record.os());
-        logininfor.setMsg(record.message());
-        logininfor.setStatus(record.success() ? Constants.SUCCESS : Constants.FAIL);
-        logininforService.insertLogininfor(logininfor);
     }
 
     @Override

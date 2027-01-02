@@ -115,6 +115,13 @@ class SystemOpenApiTest
         assertThat(schemas.at("/LoginRequest/properties").properties()).extracting(java.util.Map.Entry::getKey)
                 .containsExactlyInAnyOrder("username", "password");
         assertThat(schemas.at("/LoginRequest/required").size()).isEqualTo(2);
+        for (String path : java.util.List.of("/LoginRequest/properties/password",
+                "/PasswordChangeRequest/properties/old_password", "/PasswordChangeRequest/properties/new_password",
+                "/CreateMember/properties/password"))
+        {
+            assertThat(schemas.at(path + "/minLength").asInt()).as(path).isEqualTo(8);
+            assertThat(schemas.at(path + "/maxLength").asInt()).as(path).isEqualTo(256);
+        }
         assertThat(schemas.at("/LoginRequest/additionalProperties").asBoolean(true)).isFalse();
         assertThat(schemas.at("/BrowserLogin/properties").properties()).extracting(java.util.Map.Entry::getKey)
                 .containsExactlyInAnyOrder("user", "expires_in");

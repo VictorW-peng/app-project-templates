@@ -1,5 +1,7 @@
 package com.app.web.domain.request.auth;
 
+import com.app.web.domain.request.PasswordInput;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -10,11 +12,6 @@ public record LoginRequest(
         String username,
 
         @NotBlank(message = "密码不能为空")
-        @Size(min = 8, max = 256, message = "密码长度必须在8到256个字符之间")
-        String password)
-{
-    public LoginRequest
-    {
-        com.app.web.domain.request.PasswordInput.check(password);
-    }
-}
+        @PasswordInput.Valid
+        @Schema(minLength = PasswordInput.MIN_LENGTH, maxLength = PasswordInput.MAX_LENGTH)
+        String password) {}

@@ -171,18 +171,26 @@ final class Migration
         }
         require(approved.dedicated() && (!startup || approved.database_id()!=null),"permission");
         lock(c);
-        var target = new DatabaseTarget(c);
-        require(target.route.equals(pre.route) && target.schema.equals(pre.schema)
-            && java.util.Objects.equals(pre.binding,target.binding) && (pre.id==null || pre.id.equals(target.id)), "target");
-        if (target.id!=null) require(target.instance.equals(approved.instance_id()),"target");
-        preflight(target,approved);
-        var checked = new DatabaseTarget(c);
-        require(approved.equals(checked.binding) && checked.route.equals(pre.route),"target");
-        UUID id = checked.id == null ? UUID.randomUUID() : checked.id;
-        c.setReadOnly(false);
-        migrate(c,checked,approved,id);
-        persist(checked,approved,id);
-        new DatabaseTarget(c).validate(c);
+        try
+        {
+            var target = new DatabaseTarget(c);
+            require(target.route.equals(pre.route) && target.schema.equals(pre.schema)
+                && java.util.Objects.equals(pre.binding,target.binding) && (pre.id==null || pre.id.equals(target.id)), "target");
+            if (target.id!=null) require(target.instance.equals(approved.instance_id()),"target");
+            preflight(target,approved);
+            var checked = new DatabaseTarget(c);
+            require(approved.equals(checked.binding) && checked.route.equals(pre.route),"target");
+            UUID id = checked.id == null ? UUID.randomUUID() : checked.id;
+            c.setReadOnly(false);
+            migrate(c,checked,approved,id);
+            persist(checked,approved,id);
+            new DatabaseTarget(c).validate(c);
+        }
+        finally
+        {
+            // prepare 复用此连接开通首管。会话锁不会随迁移事务提交而释放。
+            execute(c,"SELECT pg_catalog.pg_advisory_unlock(1095782476,1)");
+        }
     }
 
     static java.util.Map<Stream,Stream.State> inspect(Connection c, DatabaseTarget t, String role) throws Exception

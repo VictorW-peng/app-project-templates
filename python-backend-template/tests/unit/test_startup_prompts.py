@@ -1,4 +1,4 @@
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import json
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -64,6 +64,75 @@ def test_machine_mode_never_prompts(terminal, monkeypatch):
     with pytest.raises(Blocked, match="admin"):
         first_admin._enrollment(False)
     terminal.assert_not_called()
+
+
+@pytest.mark.parametrize("username", ["xj-admin", "Xj-admin", "XJ-admin"])
+def test_reserved_username_is_rejected(terminal, monkeypatch, username):
+    terminal.side_effect = [username, "Test"]
+    monkeypatch.setattr(first_admin.getpass, "getpass", lambda _: "test-password")
+    with pytest.raises(Blocked, match="admin"):
+        first_admin._enrollment(False)
+
+
+@pytest.mark.parametrize("mode", ["validate", "disabled"])
+@pytest.mark.parametrize("states", [[True], [False, True], [False, False, True]])
+def test_enrollment_rechecks_after_locking_and_skips_concurrent_insert(monkeypatch, mode, states):
+    settings = SimpleNamespace(
+        app=SimpleNamespace(env="test", service_name="sample"),
+        auth_login_mode="local", database_migration_mode=mode,
+    )
+    events = []
+
+    @contextmanager
+    def transaction():
+        events.append("begin")
+        yield
+        events.append("commit")
+
+    conn = Mock(begin=transaction)
+    conn.exec_driver_sql.side_effect = events.append
+    target = Mock()
+    target.validate.side_effect = lambda _: events.append("validate")
+    target.external.side_effect = lambda _: events.append("external")
+    inspect = Mock(return_value=target)
+    monkeypatch.setattr(first_admin, "inspect", inspect)
+    readiness = iter(states)
+
+    def ready(conn, settings):
+        events.append("ready")
+        return next(readiness)
+
+    def enrollment(link):
+        events.append("input")
+        return dict(username="tester", display_name="Test", password="test-password")
+
+    def hash_password(password):
+        events.append("hash")
+        return "encoded"
+
+    monkeypatch.setattr(first_admin, "ready", ready)
+    monkeypatch.setattr(first_admin, "_enrollment", enrollment)
+    monkeypatch.setattr(first_admin, "hash_password", hash_password)
+    first_admin.enroll(conn, settings)
+
+    check = "external" if mode == "disabled" else "validate"
+    expected = ["begin", "SET TRANSACTION READ ONLY", check, "ready", "commit"]
+    if not states[0]:
+        expected += [
+            "input", "hash", "begin", "SET LOCAL lock_timeout='30s'",
+            "SELECT pg_advisory_xact_lock(1095782476,1)",
+            "SELECT pg_advisory_xact_lock(1095782476,2)", check, "ready",
+        ]
+        if not states[1]:
+            expected.append("ready")
+        expected.append("commit")
+    assert events == expected
+    assert inspect.call_count == expected.count(check)
+    if len(states) == 3:
+        assert conn.execute.call_count == 3
+        assert conn.execute.call_args_list[0].args[1]["password_hash"] == "encoded"
+    else:
+        conn.execute.assert_not_called()
 
 
 def test_file_does_not_prompt_or_expose_invalid_password(tmp_path, terminal, monkeypatch):

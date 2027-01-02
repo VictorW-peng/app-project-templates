@@ -8,13 +8,13 @@ import com.app.common.core.domain.entity.SysUser;
 import com.app.common.utils.SecurityUtils;
 import com.app.core.web.service.XinjingTicketVerifier;
 import com.app.web.domain.request.PasswordInput;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.sql.Connection;
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -22,9 +22,13 @@ import java.util.stream.Collectors;
 /** No HTTP endpoint. An empty environment is the only permitted initialization state. */
 final class FirstAdmin
 {
-    private static final String PASSWORD_TOO_LONG = "密码太长，UTF-8 编码后最多 72 字节。";
+    record Input(String username, String display_name, String password, String xinjing_subject) {}
 
-    private record Input(String username, String display_name, String password, String xinjing_subject) {}
+    @FunctionalInterface
+    interface InputReader
+    {
+        Input read(boolean link) throws Exception;
+    }
 
     static final class PasswordError extends IllegalArgumentException
     {
@@ -82,20 +86,13 @@ final class FirstAdmin
 
     private static void checkPassword(String password)
     {
-        if (password == null || password.isBlank())
-            throw new PasswordError("密码不能为空或只包含空白字符。");
-        if (password.length() < 8)
-            throw new PasswordError("密码太短，至少需要 8 个字符。");
-        if (password.length() > 256) throw new PasswordError(PASSWORD_TOO_LONG);
         try
         {
             PasswordInput.check(password);
         }
         catch (IllegalArgumentException invalid)
         {
-            if (!StandardCharsets.UTF_8.newEncoder().canEncode(password))
-                throw new PasswordError("密码包含无法用 UTF-8 编码的字符。");
-            throw new PasswordError(PASSWORD_TOO_LONG);
+            throw new PasswordError(invalid.getMessage());
         }
     }
 
@@ -143,7 +140,34 @@ final class FirstAdmin
 
     static void open(Connection c) throws Exception
     {
-        var channel = channel();
+        open(c, channel(), FirstAdmin::input);
+    }
+
+    static void open(Connection c, XinjingSettings channel, InputReader input) throws Exception
+    {
+        c.setAutoCommit(false);
+        try
+        {
+            execute(c,"SET TRANSACTION READ ONLY");
+            StartupCommand.checkCurrent(c);
+            boolean available = ready(c,channel);
+            c.commit();
+            if (available) return;
+        }
+        catch (Exception error) { c.rollback(); throw error; }
+        finally { c.setAutoCommit(true); }
+
+        boolean link = !passwordAllowed(channel,"pending");
+        require(!link || channel.entryEnabled(),"admin");
+        var admin = input.read(link);
+        require(admin.username != null && admin.username.equals(admin.username.strip())
+            && !admin.username.isBlank() && admin.username.length() <= 30
+            && !admin.username.toLowerCase(Locale.ROOT).startsWith("xj-")
+            && admin.display_name != null && !admin.display_name.isBlank() && admin.display_name.length() <= 30,"admin");
+        if (link || admin.xinjing_subject != null)
+            require(channel.entryEnabled() && XinjingSettings.validSubject(admin.xinjing_subject),"admin");
+        String passwordHash = SecurityUtils.encryptPassword(admin.password);
+
         c.setAutoCommit(false);
         try
         {
@@ -153,18 +177,10 @@ final class FirstAdmin
             StartupCommand.checkCurrent(c);
             if (!ready(c,channel))
             {
-                boolean link = !passwordAllowed(channel,"pending");
-                require(!link || channel.entryEnabled(),"admin");
-                var admin = input(link);
-                require(admin.username != null && admin.username.equals(admin.username.strip())
-                    && !admin.username.isBlank() && admin.username.length() <= 30
-                    && admin.display_name != null && !admin.display_name.isBlank() && admin.display_name.length() <= 30,"admin");
-                if (link || admin.xinjing_subject != null)
-                    require(channel.entryEnabled() && XinjingSettings.validSubject(admin.xinjing_subject),"admin");
                 execute(c,"""
                     INSERT INTO sys_user(user_id,dept_id,user_name,nick_name,password,pwd_update_date,create_by,create_time)
                     VALUES(1,100,?,?,?,CURRENT_TIMESTAMP,'bootstrap',CURRENT_TIMESTAMP)
-                    """,admin.username,admin.display_name,SecurityUtils.encryptPassword(admin.password));
+                    """,admin.username,admin.display_name,passwordHash);
                 execute(c,"INSERT INTO sys_user_role(user_id,role_id) VALUES (1,1)");
                 if (admin.xinjing_subject != null)
                     execute(c,"INSERT INTO sys_xinjing_identity(issuer,subject,member_id) VALUES ('xinjing',?,1)",admin.xinjing_subject);

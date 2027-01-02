@@ -1,14 +1,18 @@
-"""Bootstrap and safely sync one standalone template's local environment. Python 3.13, stdlib only."""
+"""Bootstrap and safely sync one standalone template's local environment.
+
+Python 3.13, stdlib only.
+"""
+
 import getpass
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
 import sys
 import tempfile
 import warnings
+from pathlib import Path
 
 ENVIRONMENTS = ("local", "test", "production")
 PENDING = ".startup/setup-local.pending"
@@ -52,7 +56,9 @@ def inspect_env(raw, name=".env.local"):
     if text.startswith("\ufeff"):
         raise ValueError(f"{name} 包含 UTF-8 BOM：请转换为无 BOM 的 UTF-8 文件后重试")
     if "\r" in text or "\0" in text:
-        raise ValueError(f"{name} 包含孤立回车或空字符：请统一为 LF 或 CRLF 换行并移除异常字符后重试")
+        raise ValueError(
+            f"{name} 包含孤立回车或空字符：请统一为 LF 或 CRLF 换行并移除异常字符后重试"
+        )
     values = {}
     commented = set()
     for index, line in enumerate(text.split("\n"), 1):
@@ -73,7 +79,9 @@ def inspect_env(raw, name=".env.local"):
         if key in RESERVED:
             raise ValueError(forbidden_guidance(name, index, key))
         if key in values:
-            raise ValueError(f"{name} 第 {index} 行存在重复键 {key}：请保留唯一生效项并删除多余定义后重试")
+            raise ValueError(
+                f"{name} 第 {index} 行存在重复键 {key}：请保留唯一生效项并删除多余定义后重试"
+            )
         if value.startswith(("'", '"')):
             if len(value) < 2 or value[-1] != value[0]:
                 raise ValueError(f"{name} 第 {index} 行键 {key} 的引号未闭合：请补齐配对引号后重试")
@@ -174,7 +182,9 @@ def git_guard(root):
 def read(path):
     if (path.is_symlink() or path.is_junction()
             or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1))):
-        raise ValueError(f"{path.name} 必须是普通文件，不能使用符号链接、目录联接或硬链接；请替换后重试")
+        raise ValueError(
+            f"{path.name} 必须是普通文件，不能使用符号链接、目录联接或硬链接；请替换后重试"
+        )
     return path.read_bytes() if path.exists() else None
 
 
@@ -226,7 +236,9 @@ def load_declaration(root):
             continue
         if (not isinstance(old_key, str) or not KEY_PATTERN.fullmatch(old_key)
                 or old_key in RESERVED or old_key in declared_keys or old_key in renames):
-            raise ValueError(f"startup.json 中 {item['key']} 的 renamed_from 声明冲突或无效；请修正后重试")
+            raise ValueError(
+                f"startup.json 中 {item['key']} 的 renamed_from 声明冲突或无效；请修正后重试"
+            )
         renames[old_key] = item["key"]
     return data, items, renames
 
@@ -236,7 +248,9 @@ def collect(items, stored, renames=None):
     effective = {
         i["key"]: os.environ.get(
             i["key"],
-            stored.get(i["key"], None if i.get("sensitive") else i.get("defaults", {}).get("local")),
+            stored.get(
+                i["key"], None if i.get("sensitive") else i.get("defaults", {}).get("local")
+            ),
         )
         for i in items
     }
@@ -297,7 +311,9 @@ def sync_environment(root, mode="setup"):
     git_guard(root)
     state = root / ".startup"
     if state.is_symlink() or state.is_junction() or (state.exists() and not state.is_dir()):
-        raise ValueError(".startup 必须是普通目录，不能使用符号链接、目录联接或普通文件；请修正后重试")
+        raise ValueError(
+            ".startup 必须是普通目录，不能使用符号链接、目录联接或普通文件；请修正后重试"
+        )
     data, items, renames = load_declaration(root)
     originals = {env: read(root / (".env." + env)) for env in ENVIRONMENTS}
     pending = read(root / PENDING)
@@ -335,14 +351,17 @@ def sync_environment(root, mode="setup"):
     for old_key, new_key in renames.items():
         if old_key in os.environ and new_key in os.environ:
             raise ValueError(
-                f"进程环境存在新旧键冲突：{old_key} 与 {new_key} 同时存在；请移除旧键 {old_key} 后重试"
+                f"进程环境存在新旧键冲突：{old_key} 与 {new_key} 同时存在；"
+                f"请移除旧键 {old_key} 后重试"
             )
         if old_key in os.environ:
             rename_notices.append(("进程环境", old_key, new_key))
 
     edits, missing, blank = collect(items, parsed["local"], renames)
     if blank:
-        raise ValueError("必填项已显式留空，请核对进程或 .env.local 并补齐有效值后重试：" + ", ".join(blank))
+        raise ValueError(
+            "必填项已显式留空，请核对进程或 .env.local 并补齐有效值后重试：" + ", ".join(blank)
+        )
 
     writes = {}
     for env, raw in originals.items():
@@ -385,8 +404,12 @@ def sync_environment(root, mode="setup"):
 
     if missing:
         old_for_new = {new: old for old, new in renames.items()}
-        migrated = [f"{old_for_new[k]}->{k}" for k in missing if old_for_new.get(k) in parsed["local"]]
-        hint = f"（检测到旧键 {', '.join(migrated)}，请手工迁移为新键并删除旧键）" if migrated else ""
+        migrated = [
+            f"{old_for_new[k]}->{k}" for k in missing if old_for_new.get(k) in parsed["local"]
+        ]
+        hint = (
+            f"（检测到旧键 {', '.join(migrated)}，请手工迁移为新键并删除旧键）" if migrated else ""
+        )
         raise ValueError("请补齐 .env.local 或进程配置后重试：" + ", ".join(missing) + hint)
     return data, ready
 
@@ -397,7 +420,9 @@ def configure(root):
 
 def service(root, *args, update=False):
     if os.name == "nt":
-        command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ".\\service.ps1"]
+        command = [
+            "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ".\\service.ps1"
+        ]
     else:
         command = ["bash", "service.sh"]
     env = os.environ.copy()

@@ -5,7 +5,6 @@ import java.util.Optional;
 
 import com.app.common.core.domain.entity.SysUser;
 import com.app.common.core.domain.model.LoginUser;
-import com.app.common.core.domain.model.LoginAuditRecord;
 
 /**
  * 认证端口：登录与安全组件只依赖本接口查询用户与权限。
@@ -24,8 +23,6 @@ public interface UserDirectory
     Optional<LoginUser> current(long userId, long version);
 
     String loginIpDenylist();
-
-    void recordLoginAudit(LoginAuditRecord record);
 
     void updateLoginInfo(Long userId, String loginIp, Date loginDate);
 

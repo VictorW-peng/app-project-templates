@@ -3,7 +3,7 @@ name = "python-service-template"
 version = "0.1.0"
 description = "Independent Python service template"
 requires-python = ">=3.13,<3.14"
-dependencies = ["pydantic-settings==2.13.1"]
+dependencies = ["pydantic==2.13.1"]
 
 [project.optional-dependencies]
 http = [

@@ -85,42 +85,58 @@ def _enrollment(link: bool) -> dict[str, str]:
             raise EnrollmentError("已取消输入。") from None
     require(all(isinstance(v, str) and v.strip() for v in data.values()), "admin")
     require(data["username"].strip() == data["username"] and len(data["username"]) <= 30
+            and not data["username"].lower().startswith("xj-")
             and len(data["display_name"]) <= 128, "admin")
     require(not link or "xinjing_subject" in data, "admin")
     return data
 
 
+def _check_current(conn, settings):
+    target = inspect(conn, settings.app.env)
+    if settings.database_migration_mode == "disabled":
+        target.external(conn)
+    else:
+        target.validate(conn)
+
+
 def enroll(conn, settings):
+    with conn.begin():
+        conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+        _check_current(conn, settings)
+        if ready(conn, settings):
+            return
+
+    link = not _local(settings)
+    require(not link or settings.xj_entry_enabled, "admin")
+    data = _enrollment(link)
+    xinjing_subject = None
+    if "xinjing_subject" in data:
+        require(settings.xj_entry_enabled, "admin")
+        xinjing_subject = subject(data["xinjing_subject"])
+    password_hash = hash_password(data["password"])
+
     with conn.begin():
         conn.exec_driver_sql("SET LOCAL lock_timeout='30s'")
         conn.exec_driver_sql("SELECT pg_advisory_xact_lock(1095782476,1)")
         conn.exec_driver_sql("SELECT pg_advisory_xact_lock(1095782476,2)")
-        target = inspect(conn, settings.app.env)
-        if settings.database_migration_mode == "disabled":
-            target.external(conn)
-        else:
-            target.validate(conn)
+        _check_current(conn, settings)
         if ready(conn, settings):
             return
-        link = not _local(settings)
-        require(not link or settings.xj_entry_enabled, "admin")
-        data = _enrollment(link)
         conn.execute(text("""
             INSERT INTO app.sys_user(id,username,display_name,password_hash,created_by,updated_by)
             VALUES(1,:username,:display_name,:password_hash,'bootstrap','bootstrap')
         """), dict(username=data["username"], display_name=data["display_name"],
-                   password_hash=hash_password(data["password"])))
+                   password_hash=password_hash))
         conn.execute(text("""
             INSERT INTO app.sys_user_role(user_id,role_id,created_by,updated_by)
             VALUES(1,1,'bootstrap','bootstrap')
         """))
         scope = dict(app=settings.app.service_name, env=settings.app.env)
-        if "xinjing_subject" in data:
-            require(settings.xj_entry_enabled, "admin")
+        if xinjing_subject is not None:
             conn.execute(text("""
                 INSERT INTO app.sys_xinjing_identity(application,environment,issuer,subject,member_id)
                 VALUES(:app,:env,'xinjing',:subject,1)
-            """), dict(**scope, subject=subject(data["xinjing_subject"])))
+            """), dict(**scope, subject=xinjing_subject))
         conn.execute(text("""
             INSERT INTO app.sys_access_audit(occurred_at,application,environment,request_id,action_key,target_id,http_status)
             VALUES(CURRENT_TIMESTAMP,:app,:env,:request,'first-admin',1,200)
