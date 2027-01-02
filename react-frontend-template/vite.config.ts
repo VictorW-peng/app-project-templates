@@ -207,6 +207,9 @@ function inputs(environment: string, build: boolean): Record<string, string> {
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(values.PROJECT_ID)
     || !/^[a-zA-Z0-9._:-]+$/.test(values.SERVER_HOST)
     || !/^[1-9]\d{0,4}$/.test(values.SERVER_PORT)) throw new Error('Invalid project or listener.');
+  if (values.AGENT_LIGHT_ENABLED !== 'true' && values.AGENT_LIGHT_ENABLED !== 'false') {
+    throw new Error('Invalid AGENT_LIGHT_ENABLED.');
+  }
   return values;
 }
 
@@ -234,8 +237,14 @@ export default defineConfig(({ mode, command }) => {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('SERVER_PORT must be an integer between 1 and 65535.');
   }
-  const apiProxyTarget = values.API_PROXY_TARGET ?? 'http://127.0.0.1:15011';
+  const lightMode = values.AGENT_LIGHT_ENABLED === 'true';
+  const apiProxyTarget = lightMode
+    ? values.API_PROXY_TARGET
+    : (values.API_PROXY_TARGET ?? 'http://127.0.0.1:15011');
   const agentProxyTarget = values.AGENT_PROXY_TARGET;
+  if (lightMode && (!apiProxyTarget || apiProxyTarget !== agentProxyTarget)) {
+    throw new Error('Light application requires one upstream.');
+  }
   for (const target of agentProxyTarget ? [apiProxyTarget, agentProxyTarget] : [apiProxyTarget]) {
     if (!/^https?:\/\/[A-Za-z0-9._-]+(?::[1-9]\d{0,4})?$/.test(target) || !URL.canParse(target)) {
       throw new Error('Proxy target must be an HTTP(S) origin without credentials or a path.');
@@ -248,15 +257,17 @@ export default defineConfig(({ mode, command }) => {
   if (agentProxyTarget) {
     proxy[`${paths.apiBaseUrl}/agent/`] = {
       target: agentProxyTarget,
-      rewrite: (url) => rewriteAgentPath(url, paths.base),
+      rewrite: (url) => rewriteAgentPath(url, paths.base, lightMode ? 'shared' : 'service'),
     };
   }
   proxy[`^${paths.apiBaseUrl}(?:/|\\?|$)`] = {
     target: apiProxyTarget,
-    rewrite: (url) => rewriteApiPath(url, paths.base),
+    rewrite: (url) => (lightMode ? url.slice(paths.base.length - 1) : rewriteApiPath(url, paths.base)),
   };
-  proxy['/health'] = { target: apiProxyTarget };
-  proxy['/metrics'] = { target: apiProxyTarget };
+  if (!lightMode) {
+    proxy['/health'] = { target: apiProxyTarget };
+    proxy['/metrics'] = { target: apiProxyTarget };
+  }
 
   return {
     base: paths.base,

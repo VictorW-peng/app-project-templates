@@ -66,8 +66,7 @@ http {
         }
         location = ${BASE}api/agent { return 404; }
         ${AGENT_LOCATION}
-        location = ${BASE}api/health { proxy_pass ${API_PROXY_TARGET}/health; }
-        location ^~ ${BASE}api/health/ { proxy_pass ${API_PROXY_TARGET}/health/; }
+        ${HEALTH_LOCATION}
         location = ${BASE}api { proxy_pass ${API_PROXY_TARGET}/api; }
         location ^~ ${BASE}api/ { proxy_pass ${API_PROXY_TARGET}/api/; }
 

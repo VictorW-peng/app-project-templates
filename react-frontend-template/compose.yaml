@@ -10,6 +10,7 @@ services:
       SERVER_PORT: "15010"
       API_PROXY_TARGET: ${API_PROXY_TARGET:-http://host.docker.internal:15011}
       AGENT_PROXY_TARGET: ${AGENT_PROXY_TARGET:-}
+      AGENT_LIGHT_ENABLED: ${AGENT_LIGHT_ENABLED:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

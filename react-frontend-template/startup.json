@@ -245,6 +245,38 @@
       "derive": "agent_proxy",
       "group": "助手接入",
       "defaults": {}
+    },
+    {
+      "key": "AGENT_LIGHT_ENABLED",
+      "kind": "boolean",
+      "scope": "public",
+      "sensitive": false,
+      "when": {},
+      "required": "blocking",
+      "sources": {
+        "native": [
+          "process",
+          "environment_private"
+        ],
+        "compose": [
+          "process",
+          "environment_private"
+        ],
+        "deployment": [
+          "process",
+          "environment_private"
+        ]
+      },
+      "purpose": "是否启用同端口轻量应用代理（由同一 Agent 服务承载 /api 与 /api/agent）",
+      "remedy": "核对当前环境的 AGENT_LIGHT_ENABLED",
+      "empty_allowed": false,
+      "derive": "light_enabled",
+      "group": "助手接入",
+      "defaults": {
+        "local": "false",
+        "test": "false",
+        "production": "false"
+      }
     }
   ],
   "identity": [],

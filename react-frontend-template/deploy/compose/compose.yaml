@@ -8,6 +8,7 @@ services:
       APP_ENV: production
       API_PROXY_TARGET:
       AGENT_PROXY_TARGET:
+      AGENT_LIGHT_ENABLED:
       SERVER_HOST: "0.0.0.0"
       SERVER_PORT: "15010"
     ports:

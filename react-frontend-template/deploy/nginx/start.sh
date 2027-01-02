@@ -43,8 +43,9 @@ SERVER_HOST=$(printf %s "$settings" | jq -er .SERVER_HOST)
 SERVER_PORT=$(printf %s "$settings" | jq -er .SERVER_PORT)
 API_PROXY_TARGET=$(printf %s "$settings" | jq -er .API_PROXY_TARGET) || fail 'Provide API_PROXY_TARGET.'
 AGENT_PROXY_TARGET=$(printf %s "$settings" | jq -r '.AGENT_PROXY_TARGET // ""')
+AGENT_LIGHT_ENABLED=$(printf %s "$settings" | jq -er .AGENT_LIGHT_ENABLED)
 unset settings
-export BASE SERVER_HOST SERVER_PORT API_PROXY_TARGET AGENT_PROXY_TARGET
+export BASE SERVER_HOST SERVER_PORT API_PROXY_TARGET AGENT_PROXY_TARGET AGENT_LIGHT_ENABLED
 
 # Only allow validated literals in the generated Nginx directives.
 jq -e '
@@ -56,7 +57,8 @@ jq -e '
   (env.BASE | test("^/([A-Za-z0-9_-]+/)*\\z")) and
   (env.SERVER_HOST | test("^[A-Za-z0-9._-]+\\z")) and
   (env.SERVER_PORT | port) and (env.API_PROXY_TARGET | origin) and
-  (env.AGENT_PROXY_TARGET == "" or (env.AGENT_PROXY_TARGET | origin))
+  (env.AGENT_PROXY_TARGET == "" or (env.AGENT_PROXY_TARGET | origin)) and
+  (env.AGENT_LIGHT_ENABLED | IN("true", "false"))
 ' dist/runtime-config.json >/dev/null || fail 'Invalid production config, listener or proxy target.'
 
 XJ_GATE='return 404;'
@@ -64,6 +66,15 @@ if jq -e '.auth.loginMode == "xinjing"' dist/runtime-config.json >/dev/null; the
     XJ_GATE='error_page 400 401 403 404 405 408 413 414 429 500 501 502 503 504 = @xj_failed;'
 fi
 export XJ_GATE
+AGENT_UPSTREAM_PATH="/api/"
+HEALTH_LOCATION="location = ${BASE}api/health { proxy_pass ${API_PROXY_TARGET}/health; }
+        location ^~ ${BASE}api/health/ { proxy_pass ${API_PROXY_TARGET}/health/; }"
+if [ "$AGENT_LIGHT_ENABLED" = true ]; then
+    [ -n "$API_PROXY_TARGET" ] && [ "$API_PROXY_TARGET" = "$AGENT_PROXY_TARGET" ] ||
+        fail 'Light application requires one upstream.'
+    AGENT_UPSTREAM_PATH="/api/agent/"
+    HEALTH_LOCATION=""
+fi
 AGENT_LOCATION="location ^~ ${BASE}api/agent/ { return 404; }"
 if [ -n "$AGENT_PROXY_TARGET" ]; then
     AGENT_LOCATION="location ^~ ${BASE}api/agent/ {
@@ -72,7 +83,7 @@ if [ -n "$AGENT_PROXY_TARGET" ]; then
             proxy_hide_header Cache-Control;
             add_header Cache-Control no-store always;
             proxy_read_timeout 1h;
-            proxy_pass ${AGENT_PROXY_TARGET}/api/;
+            proxy_pass ${AGENT_PROXY_TARGET}${AGENT_UPSTREAM_PATH};
         }"
 fi
 TLS_SETTINGS=''
@@ -87,13 +98,13 @@ case "$API_PROXY_TARGET $AGENT_PROXY_TARGET" in
         [ -n "$TLS_SETTINGS" ] || fail 'Missing trusted CA bundle.'
         ;;
 esac
-export AGENT_LOCATION TLS_SETTINGS
+export AGENT_LOCATION HEALTH_LOCATION TLS_SETTINGS
 dir=.runtime/nginx
 [ ! -L .runtime ] && [ ! -L "$dir" ] || fail 'Invalid nginx runtime directory.'
 mkdir -p "$dir"
 [ -z "$(find "$dir" -type l -print -quit)" ] || fail 'Unexpected link in nginx runtime directory.'
 conf="$dir/site.conf"
-envsubst '${BASE} ${SERVER_HOST} ${SERVER_PORT} ${API_PROXY_TARGET} ${AGENT_LOCATION} ${TLS_SETTINGS} ${XJ_GATE}' \
+envsubst '${BASE} ${SERVER_HOST} ${SERVER_PORT} ${API_PROXY_TARGET} ${AGENT_LOCATION} ${HEALTH_LOCATION} ${TLS_SETTINGS} ${XJ_GATE}' \
     < deploy/nginx/site.conf.template > "$conf.next"
 mv "$conf.next" "$conf"
 printf '%s\n' "$SERVER_PORT" > "$dir/port"

@@ -25,8 +25,9 @@ describe('tool configuration', () => {
     assert.match(viteConfig, /react\(\)/);
     assert.match(
       viteConfig,
-      /apiProxyTarget\s*=\s*values\.API_PROXY_TARGET\s*\?\?\s*['"]http:\/\/127\.0\.0\.1:15011['"]/,
+      /apiProxyTarget\s*=\s*lightMode\s*\?\s*values\.API_PROXY_TARGET\s*:\s*\(values\.API_PROXY_TARGET\s*\?\?\s*['"]http:\/\/127\.0\.0\.1:15011['"]\)/,
     );
+    assert.match(viteConfig, /Light application requires one upstream\./);
     assert.match(viteConfig, /target:\s*apiProxyTarget/);
   });
 

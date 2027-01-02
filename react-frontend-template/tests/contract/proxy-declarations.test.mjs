@@ -14,7 +14,10 @@ describe('module dev proxy declarations', () => {
         process.env.PUBLIC_PATH = base;
         process.env.API_PROXY_TARGET = 'http://127.0.0.1:1';
         process.env.AGENT_PROXY_TARGET = 'http://127.0.0.1:2';
+        process.env.AGENT_LIGHT_ENABLED = 'false';
         const { config } = await loadConfigFromFile({ command: 'serve', mode: 'local' });
+        assert.equal(Object.hasOwn(config.server.proxy, '/health'), true);
+        assert.equal(Object.hasOwn(config.server.proxy, '/metrics'), true);
         const plugin = config.plugins.find((item) => item.name === 'public-api-boundary');
         let check;
         plugin.configureServer({
@@ -80,7 +83,119 @@ describe('module dev proxy declarations', () => {
           assert.equal(response.statusCode, 404);
         }
       } finally {
-        for (const name of ['PUBLIC_PATH', 'API_PROXY_TARGET', 'AGENT_PROXY_TARGET']) {
+        for (const name of [
+          'PUBLIC_PATH',
+          'API_PROXY_TARGET',
+          'AGENT_PROXY_TARGET',
+          'AGENT_LIGHT_ENABLED',
+        ]) {
+          if (original[name] === undefined) delete process.env[name];
+          else process.env[name] = original[name];
+        }
+      }
+    });
+
+    it(`supports shared-upstream light mode at ${base} without opening an upstream connection`, async () => {
+      const { loadConfigFromFile } = await import('vite');
+      const original = { ...process.env };
+      try {
+        process.env.PUBLIC_PATH = base;
+        process.env.AGENT_LIGHT_ENABLED = 'true';
+        process.env.API_PROXY_TARGET = 'http://127.0.0.1:1';
+        delete process.env.AGENT_PROXY_TARGET;
+        await assert.rejects(
+          loadConfigFromFile({ command: 'serve', mode: 'local' }, undefined, undefined, 'silent'),
+          /Light application requires one upstream/,
+        );
+
+        process.env.AGENT_PROXY_TARGET = 'http://127.0.0.1:2';
+        await assert.rejects(
+          loadConfigFromFile({ command: 'serve', mode: 'local' }, undefined, undefined, 'silent'),
+          /Light application requires one upstream/,
+        );
+
+        process.env.AGENT_LIGHT_ENABLED = 'yes';
+        process.env.AGENT_PROXY_TARGET = 'http://127.0.0.1:1';
+        await assert.rejects(
+          loadConfigFromFile({ command: 'serve', mode: 'local' }, undefined, undefined, 'silent'),
+          /Invalid AGENT_LIGHT_ENABLED/,
+        );
+
+        process.env.AGENT_LIGHT_ENABLED = 'true';
+        process.env.AGENT_PROXY_TARGET = 'http://127.0.0.1:1';
+        const { config } = await loadConfigFromFile({ command: 'serve', mode: 'local' });
+        assert.equal(Object.hasOwn(config.server.proxy, '/health'), false);
+        assert.equal(Object.hasOwn(config.server.proxy, '/metrics'), false);
+        const plugin = config.plugins.find((item) => item.name === 'public-api-boundary');
+        let check;
+        plugin.configureServer({
+          middlewares: {
+            use(handler) {
+              check = handler;
+            },
+          },
+        });
+        const headers = {
+          cookie: 'test',
+          authorization: 'test',
+          origin: 'http://localhost',
+          'x-chat-viewer': 'sample',
+          'last-event-id': 'sample',
+          'x-app-client': 'browser',
+          'x-request-id': 'sample',
+        };
+        for (const [path, expected] of [
+          ['api/business/example', '/api/business/example'],
+          ['api/health', '/api/health'],
+          ['api/health/liveness', '/api/health/liveness'],
+          ['api/agent/events?cursor=12', '/api/agent/events?cursor=12'],
+        ]) {
+          const url = base + path;
+          const request = { url, headers: { ...headers, 'x-agent-service-token': 'discard' } };
+          let forwarded = false;
+          const response = {};
+          check(
+            request,
+            {
+              setHeader(name, value) {
+                response[name] = value;
+              },
+            },
+            () => {
+              forwarded = true;
+            },
+          );
+          assert.equal(forwarded, true);
+          assert.deepEqual(request.headers, headers);
+          const key = Object.keys(config.server.proxy).find((prefix) =>
+            prefix.startsWith('^') ? new RegExp(prefix).test(url) : url.startsWith(prefix),
+          );
+          const rule = config.server.proxy[key];
+          assert.equal(rule.target, process.env.API_PROXY_TARGET);
+          assert.equal(rule.rewrite(url), expected);
+          if (path.includes('/agent/')) assert.equal(response['Cache-Control'], 'no-store');
+        }
+        for (const path of [
+          'api/internal/agent',
+          'api/agent/internal/agent',
+          'api/agent/mcp',
+          'api/actuator',
+          'api/actuator/prometheus',
+          'mcp',
+        ]) {
+          const response = { end() {} };
+          check({ url: base + path, headers: {} }, response, () =>
+            assert.fail('private path forwarded'),
+          );
+          assert.equal(response.statusCode, 404);
+        }
+      } finally {
+        for (const name of [
+          'PUBLIC_PATH',
+          'API_PROXY_TARGET',
+          'AGENT_PROXY_TARGET',
+          'AGENT_LIGHT_ENABLED',
+        ]) {
           if (original[name] === undefined) delete process.env[name];
           else process.env[name] = original[name];
         }
@@ -246,11 +361,24 @@ describe('module dev proxy declarations', () => {
   it('preserves Agent routing, streaming and separate production errors', () => {
     const nginx = readFileSync(join(process.cwd(), 'deploy/nginx/site.conf.template'), 'utf8');
     const render = readFileSync(join(process.cwd(), 'deploy/nginx/start.sh'), 'utf8');
-    assert.match(nginx, /\$\{AGENT_LOCATION\}[\s\S]+location \^~ \$\{BASE\}api\//);
+    assert.match(
+      nginx,
+      /\$\{AGENT_LOCATION\}[\s\S]+\$\{HEALTH_LOCATION\}[\s\S]+location \^~ \$\{BASE\}api\//,
+    );
+    assert.doesNotMatch(nginx, /location = \$\{BASE\}api\/health/);
+    assert.match(render, /AGENT_LIGHT_ENABLED.*IN\("true", "false"\)/);
+    assert.match(render, /Light application requires one upstream\./);
+    assert.match(render, /AGENT_UPSTREAM_PATH="\/api\/"/);
+    assert.match(render, /AGENT_UPSTREAM_PATH="\/api\/agent\/"/);
     assert.match(
       render,
-      /api\/agent\/[\s\S]+proxy_buffering off;[\s\S]+AGENT_PROXY_TARGET\}\/api\//,
+      /api\/agent\/[\s\S]+proxy_buffering off;[\s\S]+proxy_pass \$\{AGENT_PROXY_TARGET\}\$\{AGENT_UPSTREAM_PATH\};/,
     );
+    assert.match(
+      render,
+      /HEALTH_LOCATION="location = \$\{BASE\}api\/health \{ proxy_pass \$\{API_PROXY_TARGET\}\/health; \}/,
+    );
+    assert.match(render, /envsubst '[^']*\$\{HEALTH_LOCATION\}[^']*'/);
     assert.match(nginx, /try_files \/runtime-config\.json =404;/);
     assert.match(nginx, /proxy_pass \$\{API_PROXY_TARGET\}\/api\//);
     assert.match(nginx, /try_files \$uri =404;/);
