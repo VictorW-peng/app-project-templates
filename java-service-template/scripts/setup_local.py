@@ -1,14 +1,18 @@
-"""Bootstrap and safely sync one standalone template's local environment. Python 3.13, stdlib only."""
+"""Bootstrap and safely sync one standalone template's local environment.
+
+Python 3.13, stdlib only.
+"""
+
 import getpass
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
 import sys
 import tempfile
 import warnings
+from pathlib import Path
 
 ENVIRONMENTS = ("local", "test", "production")
 PENDING = ".startup/setup-local.pending"
@@ -47,12 +51,16 @@ def inspect_env(raw, name=".env.local"):
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        raise ValueError(f"{name} 编码无效：请转换为无 BOM 的 UTF-8 文件后重试") from None
+        raise ValueError(
+            f"{name} 编码无效：请转换为无 BOM 的 UTF-8 文件后重试",
+        ) from None
     text = text.replace("\r\n", "\n")
     if text.startswith("\ufeff"):
         raise ValueError(f"{name} 包含 UTF-8 BOM：请转换为无 BOM 的 UTF-8 文件后重试")
     if "\r" in text or "\0" in text:
-        raise ValueError(f"{name} 包含孤立回车或空字符：请统一为 LF 或 CRLF 换行并移除异常字符后重试")
+        raise ValueError(
+            f"{name} 包含孤立回车或空字符：请统一为 LF 或 CRLF 换行并移除异常字符后重试"
+        )
     values = {}
     commented = set()
     for index, line in enumerate(text.split("\n"), 1):
@@ -73,10 +81,14 @@ def inspect_env(raw, name=".env.local"):
         if key in RESERVED:
             raise ValueError(forbidden_guidance(name, index, key))
         if key in values:
-            raise ValueError(f"{name} 第 {index} 行存在重复键 {key}：请保留唯一生效项并删除多余定义后重试")
+            raise ValueError(
+                f"{name} 第 {index} 行存在重复键 {key}：请保留唯一生效项并删除多余定义后重试"
+            )
         if value.startswith(("'", '"')):
             if len(value) < 2 or value[-1] != value[0]:
-                raise ValueError(f"{name} 第 {index} 行键 {key} 的引号未闭合：请补齐配对引号后重试")
+                raise ValueError(
+                    f"{name} 第 {index} 行键 {key} 的引号未闭合：请补齐配对引号后重试",
+                )
             value = value[1:-1]
         values[key] = value
     return values, commented
@@ -109,10 +121,12 @@ def render(items, env, edits):
         key = item["key"]
         default = None if item.get("sensitive") else item.get("defaults", {}).get(env)
         value = edits.get(key, default) if env == "local" else default
-        lines.extend((
-            comment_line(item.get("purpose", key)),
-            assignment(key, value) if value is not None else "# " + key + "=",
-        ))
+        lines.extend(
+            (
+                comment_line(item.get("purpose", key)),
+                assignment(key, value) if value is not None else "# " + key + "=",
+            )
+        )
     return ("\n".join(lines).lstrip() + "\n").encode()
 
 
@@ -125,14 +139,20 @@ def append_entries(raw, items, env, stored, commented, edits, blocked_active):
         if key in blocked_active:
             value = None
         else:
-            default = None if item.get("sensitive") else item.get("defaults", {}).get(env)
+            default = (
+                None  # Never seed secrets from declared defaults.
+                if item.get("sensitive")
+                else item.get("defaults", {}).get(env)
+            )
             value = edits.get(key, default) if env == "local" else default
         if value is None and key in commented:
             continue
-        lines.extend((
-            comment_line(item.get("purpose", key)),
-            assignment(key, value) if value is not None else "# " + key + "=",
-        ))
+        lines.extend(
+            (
+                comment_line(item.get("purpose", key)),
+                assignment(key, value) if value is not None else "# " + key + "=",
+            )
+        )
     if not lines:
         return None
     nl = b"\r\n" if b"\r\n" in raw else b"\n"
@@ -143,25 +163,40 @@ def append_entries(raw, items, env, stored, commented, edits, blocked_active):
 def git_guard(root):
     def git(*args):
         try:
-            return subprocess.run(["git", *args], cwd=root, capture_output=True, check=False)
+            return subprocess.run(
+                ["git", *args],
+                cwd=root,
+                capture_output=True,
+                check=False,
+            )
         except OSError:
-            raise ValueError("git_unavailable 请安装 Git 并确认已加入 PATH 后重试") from None
+            raise ValueError(
+                "git_unavailable 请安装 Git 并确认已加入 PATH 后重试",
+            ) from None
 
     if git("rev-parse", "--show-toplevel").returncode:
-        raise ValueError("git_root 请从独立模板的 Git 源码工作区执行；部署产物请使用原启动入口")
+        raise ValueError(
+            "git_root 请从独立模板的 Git 源码工作区执行；部署产物请使用原启动入口",
+        )
     names = [".env." + env for env in ENVIRONMENTS] + [PENDING]
     tracked = git("ls-files", "-z", "--", *names)
     if tracked.returncode:
         raise ValueError("git_unavailable 无法检查 Git 索引，请确认仓库状态正常后重试")
     if tracked.stdout:
-        files = [item for item in tracked.stdout.decode("utf-8", "replace").split("\0") if item]
+        files = [
+            item
+            for item in tracked.stdout.decode("utf-8", "replace").split("\0")
+            if item  # Ignore the trailing NUL delimiter.
+        ]
         raise ValueError(
             f"tracked_private 请先执行 git rm --cached -- {' '.join(files)} "
             "解除私有配置跟踪并确认已忽略，切勿提交私有配置"
         )
     ignored = git("check-ignore", "--", *names)
     if ignored.returncode not in (0, 1):
-        raise ValueError("git_unavailable 无法检查 Git 忽略规则，请确认仓库状态正常后重试")
+        raise ValueError(
+            "git_unavailable 无法检查 Git 忽略规则，请确认仓库状态正常后重试",
+        )
     ignored_set = set(ignored.stdout.decode("utf-8", "replace").splitlines())
     missing_ignore = [name for name in names if name not in ignored_set]
     if missing_ignore:
@@ -172,9 +207,14 @@ def git_guard(root):
 
 
 def read(path):
-    if (path.is_symlink() or path.is_junction()
-            or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1))):
-        raise ValueError(f"{path.name} 必须是普通文件，不能使用符号链接、目录联接或硬链接；请替换后重试")
+    if (
+        path.is_symlink()
+        or path.is_junction()
+        or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1))
+    ):
+        raise ValueError(
+            f"{path.name} 必须是普通文件，不能使用符号链接、目录联接或硬链接；请替换后重试"
+        )
     return path.read_bytes() if path.exists() else None
 
 
@@ -224,9 +264,16 @@ def load_declaration(root):
         old_key = item.get("renamed_from")
         if old_key is None:
             continue
-        if (not isinstance(old_key, str) or not KEY_PATTERN.fullmatch(old_key)
-                or old_key in RESERVED or old_key in declared_keys or old_key in renames):
-            raise ValueError(f"startup.json 中 {item['key']} 的 renamed_from 声明冲突或无效；请修正后重试")
+        if (
+            not isinstance(old_key, str)
+            or not KEY_PATTERN.fullmatch(old_key)
+            or old_key in RESERVED
+            or old_key in declared_keys
+            or old_key in renames
+        ):
+            raise ValueError(
+                f"startup.json 中 {item['key']} 的 renamed_from 声明冲突或无效；请修正后重试"
+            )
         renames[old_key] = item["key"]
     return data, items, renames
 
@@ -236,12 +283,17 @@ def collect(items, stored, renames=None):
     effective = {
         i["key"]: os.environ.get(
             i["key"],
-            stored.get(i["key"], None if i.get("sensitive") else i.get("defaults", {}).get("local")),
+            stored.get(
+                i["key"],
+                None if i.get("sensitive") else i.get("defaults", {}).get("local"),
+            ),
         )
         for i in items
     }
     context = {
-        "action": "start", "target": "native", "environment": "local",
+        "action": "start",
+        "target": "native",
+        "environment": "local",
         "storage": effective.get("DATABASE_TYPE", "none"),
         "login_mode": effective.get("AUTH_LOGIN_MODE", "local"),
         "bridge": effective.get("AGENT_BRIDGE_ENABLED", "false"),
@@ -255,10 +307,18 @@ def collect(items, stored, renames=None):
     ask_database = (
         interactive
         and context["storage"] in ("postgresql", "oracle")
-        and any(effective.get(k) is None for k in ("DATABASE_USERNAME", "DATABASE_PASSWORD"))
+        and any(
+            effective.get(k) is None
+            for k in (
+                "DATABASE_USERNAME",
+                "DATABASE_PASSWORD",
+            )
+        )
     )
     for item in items:
-        if not all(context.get(k) in choices for k, choices in item.get("when", {}).items()):
+        if not all(
+            (context.get(k) in choices for k, choices in item.get("when", {}).items()),
+        ):
             continue
         key = item["key"]
         value = effective[key]
@@ -274,8 +334,13 @@ def collect(items, stored, renames=None):
         if value is not None:
             if not value and not item.get("empty_allowed"):
                 blank.append(key)
-            elif (ask_database and key in ("DATABASE_HOST", "DATABASE_PORT", "DATABASE_NAME")
-                  and key not in stored and key not in os.environ and not has_legacy):
+            elif (
+                ask_database
+                and key in ("DATABASE_HOST", "DATABASE_PORT", "DATABASE_NAME")
+                and key not in stored
+                and key not in os.environ
+                and not has_legacy
+            ):
                 answer = input(f"{item.get('purpose', key)} {key} [{value}] ").strip()
                 if answer:
                     edits[key] = answer
@@ -285,7 +350,11 @@ def collect(items, stored, renames=None):
             continue
         if interactive:
             prompt = f"{item.get('purpose', key)} {key} > "
-            answer = getpass.getpass(prompt) if item.get("sensitive") else input(prompt).strip()
+            answer = (
+                getpass.getpass(prompt)  # Keep whitespace in secrets.
+                if item.get("sensitive")
+                else input(prompt).strip()
+            )
             if answer:
                 edits[key] = answer
                 continue
@@ -296,15 +365,25 @@ def collect(items, stored, renames=None):
 def sync_environment(root, mode="setup"):
     git_guard(root)
     state = root / ".startup"
-    if state.is_symlink() or state.is_junction() or (state.exists() and not state.is_dir()):
-        raise ValueError(".startup 必须是普通目录，不能使用符号链接、目录联接或普通文件；请修正后重试")
+    if (
+        state.is_symlink()
+        or state.is_junction()  # Junctions are distinct from symlinks on Windows.
+        or (state.exists() and not state.is_dir())
+    ):
+        raise ValueError(
+            ".startup 必须是普通目录，不能使用符号链接、目录联接或普通文件；请修正后重试"
+        )
     data, items, renames = load_declaration(root)
     originals = {env: read(root / (".env." + env)) for env in ENVIRONMENTS}
     pending = read(root / PENDING)
     ready = all(raw is not None for raw in originals.values()) and pending is None
 
     active_by_env = {
-        env: [i for i in items if env in i.get("when", {}).get("environment", ENVIRONMENTS)]
+        env: [
+            i
+            for i in items  # Other conditions depend on runtime inputs.
+            if env in i.get("when", {}).get("environment", ENVIRONMENTS)
+        ]
         for env in ENVIRONMENTS
     }
     parsed, commented = {}, {}
@@ -329,20 +408,28 @@ def sync_environment(root, mode="setup"):
             if old_key in stored_env:
                 blocked_by_env[env].add(new_key)
                 rename_notices.append((f".env.{env}", old_key, new_key))
-        unknown = [key for key in stored_env if key not in active_keys and key not in renames]
+        unknown = [
+            key
+            for key in stored_env
+            if key not in active_keys and key not in renames  # Handled separately.
+        ]
         if unknown:
             unknown_notices.append((f".env.{env}", unknown))
     for old_key, new_key in renames.items():
         if old_key in os.environ and new_key in os.environ:
             raise ValueError(
-                f"进程环境存在新旧键冲突：{old_key} 与 {new_key} 同时存在；请移除旧键 {old_key} 后重试"
+                f"进程环境存在新旧键冲突：{old_key} 与 {new_key} 同时存在；"
+                f"请移除旧键 {old_key} 后重试"
             )
         if old_key in os.environ:
             rename_notices.append(("进程环境", old_key, new_key))
 
     edits, missing, blank = collect(items, parsed["local"], renames)
     if blank:
-        raise ValueError("必填项已显式留空，请核对进程或 .env.local 并补齐有效值后重试：" + ", ".join(blank))
+        raise ValueError(
+            "必填项已显式留空，请核对进程或 .env.local 并补齐有效值后重试："
+            + ", ".join(blank)  # Report keys only.
+        )
 
     writes = {}
     for env, raw in originals.items():
@@ -352,13 +439,19 @@ def sync_environment(root, mode="setup"):
             writes[env] = render(active, env, env_edits)
         else:
             updated = append_entries(
-                raw, active, env, parsed[env], commented[env], env_edits, blocked_by_env[env]
+                raw,
+                active,
+                env,
+                parsed[env],
+                commented[env],
+                env_edits,
+                blocked_by_env[env],
             )
             if updated is not None:
                 writes[env] = updated
 
     if mode == "setup":
-        write_pending = (pending is None) or (bool(writes) and pending != b"installed\n")
+        write_pending = pending is None or (bool(writes) and pending != b"installed\n")
     else:
         write_pending = (not ready) and (pending is None)
 
@@ -385,9 +478,19 @@ def sync_environment(root, mode="setup"):
 
     if missing:
         old_for_new = {new: old for old, new in renames.items()}
-        migrated = [f"{old_for_new[k]}->{k}" for k in missing if old_for_new.get(k) in parsed["local"]]
-        hint = f"（检测到旧键 {', '.join(migrated)}，请手工迁移为新键并删除旧键）" if migrated else ""
-        raise ValueError("请补齐 .env.local 或进程配置后重试：" + ", ".join(missing) + hint)
+        migrated = [
+            f"{old_for_new[k]}->{k}"
+            for k in missing
+            if old_for_new.get(k) in parsed["local"]  # Exclude process-only values.
+        ]
+        hint = (
+            f"（检测到旧键 {', '.join(migrated)}，请手工迁移为新键并删除旧键）"
+            if migrated  # Never migrate a secret automatically.
+            else ""
+        )
+        raise ValueError(
+            "请补齐 .env.local 或进程配置后重试：" + ", ".join(missing) + hint,
+        )
     return data, ready
 
 
@@ -397,7 +500,14 @@ def configure(root):
 
 def service(root, *args, update=False):
     if os.name == "nt":
-        command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ".\\service.ps1"]
+        command = [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            ".\\service.ps1",
+        ]
     else:
         command = ["bash", "service.sh"]
     env = os.environ.copy()
@@ -433,7 +543,14 @@ def main():
             raise ValueError(f"请先移除环境变量 {key} 后再执行本地向导")
     if os.environ.get("APP_ENV", "local") != "local" or "APP_ENV_FILE" in os.environ:
         raise ValueError("仅支持独立模板本地环境，请移除 APP_ENV_FILE 或使用原启动命令")
-    if any((p / "project-manifest.json").exists() for p in (root, root.parent, root.parent.parent)):
+    if any(
+        (p / "project-manifest.json").exists()
+        for p in (
+            root,
+            root.parent,
+            root.parent.parent,
+        )
+    ):
         raise ValueError("已装配的项目请使用项目根目录的 dev start")
     warnings.simplefilter("error", getpass.GetPassWarning)
 
@@ -453,7 +570,9 @@ def main():
         if phase is not None:
             save(root, PENDING, phase, b"installed\n")
             if "prepare" in actions:
-                print("本地配置与依赖已更新。首次运行请继续执行 start local 完成受控准备。")
+                print(
+                    "本地配置与依赖已更新。首次运行请继续执行 start local 完成受控准备。",
+                )
             else:
                 print("本地配置与依赖已更新。下一步执行 start local。")
         else:
