@@ -43,9 +43,11 @@ export function UserMenu({ routes, from }: { routes: MenuDestination[]; from: st
   const { themeMode, density, setThemeMode, setDensity } = useThemePreferences();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const user = current?.status === 'authenticated' ? current.user : undefined;
+  const displayName = user?.display_name?.trim() || user?.username || '';
+  const avatarText = Array.from(displayName)[0] ?? '';
   const isStandalone = config.platform.embedMode !== 'iframe';
 
-  const preferenceItems: MenuProps['items'] = isStandalone
+  const preferenceItems: NonNullable<MenuProps['items']> = isStandalone
     ? [
         {
           key: 'appearance',
@@ -82,36 +84,45 @@ export function UserMenu({ routes, from }: { routes: MenuDestination[]; from: st
             ),
           })),
         },
-        { type: 'divider' },
       ]
     : [];
 
-  const items: MenuProps['items'] = [
-    {
-      key: 'profile',
-      disabled: true,
-      label: (
-        <div className="user-profile">
-          <strong>{user?.display_name}</strong>
-          <small>@{user?.username}</small>
-        </div>
+  const routeItems: NonNullable<MenuProps['items']> = routes.map((route) => ({
+    key: route.path,
+    label: route.title,
+    icon:
+      route.managementPermission === 'system:user:list' ? (
+        <Users size={14} />
+      ) : (
+        <Shield size={14} />
       ),
-    },
-    { type: 'divider' },
-    ...routes.map((route) => ({
-      key: route.path,
-      label: route.title,
-      icon:
-        route.managementPermission === 'system:user:list' ? (
-          <Users size={14} />
-        ) : (
-          <Shield size={14} />
+  }));
+
+  const logoutItems: NonNullable<MenuProps['items']> = isStandalone
+    ? [{ key: 'logout', danger: true, label: '退出登录', icon: <LogOut size={14} /> }]
+    : [];
+
+  const sections: NonNullable<MenuProps['items']>[] = [
+    [
+      {
+        key: 'profile',
+        disabled: true,
+        label: (
+          <div className="user-profile">
+            <strong>{displayName}</strong>
+            {user?.username ? <small>@{user.username}</small> : null}
+          </div>
         ),
-    })),
-    ...(routes.length ? [{ type: 'divider' as const }] : []),
-    ...preferenceItems,
-    { key: 'logout', danger: true, label: '退出登录', icon: <LogOut size={14} /> },
-  ];
+      },
+    ],
+    routeItems,
+    preferenceItems,
+    logoutItems,
+  ].filter((section) => section.length > 0);
+
+  const items: MenuProps['items'] = sections.flatMap((section, index) =>
+    index > 0 ? [{ type: 'divider' as const }, ...section] : section,
+  );
 
   return (
     <Dropdown
@@ -125,15 +136,15 @@ export function UserMenu({ routes, from }: { routes: MenuDestination[]; from: st
         items,
         onClick: ({ key }) => {
           if (key === 'logout') {
-            if (current) void auth.session?.logout(current).catch(() => undefined);
+            if (isStandalone && current) void auth.session?.logout(current).catch(() => undefined);
             return;
           }
           if (key.startsWith('theme:')) {
-            setThemeMode(key.slice('theme:'.length) as ThemeMode);
+            if (isStandalone) setThemeMode(key.slice('theme:'.length) as ThemeMode);
             return;
           }
           if (key.startsWith('density:')) {
-            setDensity(key.slice('density:'.length) as DensityMode);
+            if (isStandalone) setDensity(key.slice('density:'.length) as DensityMode);
             return;
           }
           if (routes.some((route) => route.path === key)) void navigate(key, { state: { from } });
@@ -148,9 +159,9 @@ export function UserMenu({ routes, from }: { routes: MenuDestination[]; from: st
         aria-haspopup="menu"
       >
         <span className="user-avatar" aria-hidden="true">
-          {user?.display_name.slice(0, 1)}
+          {avatarText}
         </span>
-        <span className="user-name">{user?.display_name}</span>
+        <span className="user-name">{displayName}</span>
         <ChevronDown size={14} aria-hidden="true" />
       </button>
     </Dropdown>
